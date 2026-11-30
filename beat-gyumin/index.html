@@ -187,7 +187,7 @@ const TEARS = [['t',4,13],['t',4,14],['t',15,13],['t',15,14]];
 
 const BASE_PAL = { k: P.ink, h: '#2b2238', H: '#5a4a78', s: '#ffd2a8', S: '#e8a07a', e: P.ink, w: '#ffffff',
   c: P.pink, m: '#e0475b', g: P.ink, l: '#d7ecff', L: '#ffffff', t: '#73c7f7', q: '#29366f', y: P.yellow,
-  b: '#e0475b', B: P.red, z: '#c98e6c', p: '#f2d0a0', v: '#1f2a57', d: '#2b2238', a: P.blue, n: P.yellow, o: P.green };
+  b: '#e0475b', B: P.red, z: '#c98e6c', p: '#f2d0a0', v: '#1f2a57', d: '#2b2238', a: P.blue, n: P.yellow, o: P.green, f: '#d98a7a' };
 const CAP_ROWS = HEAD_ROWS.map((r, y) => (y === 5 ? 'kvvvvvvvvvvvvvvvvvvk' : (y === 6 || y === 7) ? r.replace(/h/g, 'd') : r));
 const LONG_ROWS = HEAD_ROWS.map((r, y) => {
   if (y < 8 || y > 15) return r;
@@ -262,6 +262,47 @@ const HEAD_DEFS = {
       taunt: [['k',5,10],['k',6,10],['e',5,11],['e',6,11],['k',13,10],['k',14,10],['e',13,11],['e',14,11], ...GRIN],
       hit: [...X_EYES, ...O_MOUTH] },
   },
+};
+// ---- 외전 ----
+// 임소리의 동그란 안경: 모서리를 깎은 로즈골드 테 (규민이의 각진 검은 테와 구별)
+const ROUND_GLASSES = [];
+for (const [x0, x1] of [[3, 8], [11, 16]]) {
+  for (let x = x0 + 1; x < x1; x++) ROUND_GLASSES.push(['f', x, 8], ['f', x, 12]);
+  for (const y of [9, 10, 11]) { ROUND_GLASSES.push(['f', x0, y], ['f', x1, y]); for (let x = x0 + 1; x < x1; x++) ROUND_GLASSES.push(['l', x, y]); }
+}
+ROUND_GLASSES.push(['f', 9, 10], ['f', 10, 10], ['f', 1, 10], ['f', 2, 10], ['f', 17, 10], ['f', 18, 10], ['L', 7, 9], ['L', 15, 9]);
+const HAIRPIN = [['b', 14, 3], ['b', 15, 3], ['B', 15, 4], ['b', 16, 4]];
+const SORI_ROWS = rowsWith({ 6: 'khhhhhhhhhhhhhhhhhhk', 7: 'khhhsshhhhhhsshhhhhk' }).map((r, y) => LONG_ROWS[y] !== HEAD_ROWS[y] && y > 7 ? LONG_ROWS[y] : r);
+HEAD_DEFS.sori = {
+  rows: SORI_ROWS, pal: { h: '#6b4226', H: '#9a6a3c', b: P.pink, B: '#e0607e' },
+  faces: {
+    normal: [...ROUND_GLASSES, ...EYES, ...CHEEKS, ['k',9,15],['k',10,15], ...HAIRPIN],
+    hit:    [...ROUND_GLASSES, ['k',4,10],['k',5,10],['k',6,10],['k',7,10],['k',12,10],['k',13,10],['k',14,10],['k',15,10], ...TEARS, ...O_MOUTH, ...HAIRPIN],
+    win:    [...ROUND_GLASSES, ['k',4,11],['k',5,10],['k',6,10],['k',7,11],['k',12,11],['k',13,10],['k',14,10],['k',15,11], ...CHEEKS, ...GRIN, ...HAIRPIN],
+    angry:  [...ROUND_GLASSES, ...EYES, ['k',4,7],['k',5,7],['k',12,7],['k',13,7], ...O_MOUTH, ...HAIRPIN],
+  },
+};
+HEAD_DEFS.minji = {
+  rows: rowsWith({ 4: '.kbbbbbbbbbbbbbbbbk.' }), pal: { h: '#2b2238', H: '#4a3d5c', b: P.pink },
+  faces: { normal: [...EYES, ...CHEEKS, ...GRIN], taunt: [...WINK_R, ...CHEEKS, ...TONGUE], hit: [...X_EYES, ...O_MOUTH] },
+};
+const TIRED = [['e',5,11],['e',6,11],['e',13,11],['e',14,11],['z',5,12],['z',6,12],['z',13,12],['z',14,12]];
+HEAD_DEFS.jaehyun = {
+  rows: CAP_ROWS, pal: { h: P.gray, H: P.lgray, v: P.dgray },
+  faces: { normal: [...TIRED, ...FLAT], taunt: [...TIRED, ...GRIN], hit: [...X_EYES, ...O_MOUTH] },
+};
+HEAD_DEFS.hangyeol = {
+  rows: SLICK_ROWS, pal: { h: '#3b3b5a', H: '#6a6a8a' },
+  faces: { normal: [...EYES, ...BROWS, ...FLAT], taunt: [...EYES, ...BROWS, ...SMIRK], hit: [...X_EYES, ...O_MOUTH] },
+};
+// 스트리머 이규민: 원래 얼굴들에 헤드셋을 얹어요
+const HEADSET = [];
+for (let x = 4; x <= 15; x++) HEADSET.push(['q', x, 1]);
+for (const y of [8, 9, 10, 11]) HEADSET.push(['q', 0, y], ['q', 1, y], ['q', 18, y], ['q', 19, y]);
+HEADSET.push(['q', 2, 12], ['q', 3, 13], ['q', 4, 14], ['n', 5, 14]);
+HEAD_DEFS.gyuminStream = {
+  rows: HEAD_ROWS, pal: { q: '#e0475b', n: P.white },
+  faces: Object.fromEntries(Object.entries(HEAD_DEFS.gyumin.faces).map(([k, v]) => [k, [...v, ...HEADSET]])),
 };
 function headSprite(rows, pal, face) {
   const a = rows.map(r => r.split(''));
@@ -428,6 +469,63 @@ const BG_MAKERS = {
     return c;
   },
   roofNight() { return BG_MAKERS.roof(true); },
+  // ---- 외전 ----
+  fanmeet() {
+    const [c, g] = bgCanvas(); const rnd = seeded(71);
+    g.fillStyle = '#2b1d42'; g.fillRect(0, 0, W, 116);
+    g.fillStyle = 'rgba(255,205,117,0.12)';
+    for (const sx of [40, 128, 216]) { g.beginPath(); g.moveTo(sx - 4, 0); g.lineTo(sx + 4, 0); g.lineTo(sx + 30, 116); g.lineTo(sx - 30, 116); g.fill(); }
+    g.fillStyle = P.ink; g.fillRect(56, 12, 144, 34);
+    g.fillStyle = P.pink; g.fillRect(58, 14, 140, 30);
+    g.fillStyle = P.white; // 현수막의 안경 로고
+    for (const cx of [116, 140]) for (let a = 0; a < 32; a++) { const t = a / 32 * Math.PI * 2; g.fillRect(Math.round(cx + Math.cos(t) * 7), Math.round(29 + Math.sin(t) * 6), 2, 2); }
+    g.fillRect(124, 28, 8, 2);
+    g.fillStyle = '#3b2a5a'; g.fillRect(0, 84, W, 32);
+    for (let i = 0; i < 26; i++) { // 응원봉 든 관객 실루엣
+      const x = 4 + i * 10 + (rnd() * 4 | 0), y = 94 + (rnd() * 6 | 0);
+      g.fillStyle = '#1a1328'; g.fillRect(x - 3, y, 7, 22); g.fillRect(x - 2, y - 5, 5, 5);
+      g.fillStyle = [P.pink, P.cyan, P.yellow][i % 3]; g.fillRect(x + 3, y - 10, 2, 6);
+    }
+    floor(g, '#5a3f2a', '#7a5a3c', '#4a3220', rnd);
+    return c;
+  },
+  editroom() {
+    const [c, g] = bgCanvas(); const rnd = seeded(81);
+    g.fillStyle = '#141526'; g.fillRect(0, 0, W, 116);
+    g.fillStyle = '#1d1f36'; for (let x = 0; x < W; x += 24) g.fillRect(x, 0, 1, 116);
+    g.fillStyle = P.ink; g.fillRect(40, 92, 180, 24);
+    g.fillStyle = '#2b2238'; g.fillRect(41, 93, 178, 6);
+    for (const [mx, mw] of [[50, 52], [108, 56], [170, 44]]) { // 모니터와 편집 타임라인
+      g.fillStyle = P.ink; g.fillRect(mx - 1, 50, mw + 2, 36);
+      g.fillStyle = '#29366f'; g.fillRect(mx, 51, mw, 34);
+      for (let r = 0; r < 4; r++) for (let x = mx + 2; x < mx + mw - 4; x += 4 + (rnd() * 8 | 0)) {
+        g.fillStyle = [P.orange, P.lgreen, P.sky, P.pink][r]; g.fillRect(x, 66 + r * 4, 2 + (rnd() * 6 | 0), 2);
+      }
+      g.fillStyle = P.red; g.fillRect(mx + (mw / 2 | 0), 62, 1, 20);
+      g.fillStyle = P.dgray; g.fillRect(mx + mw / 2 - 2, 86, 4, 6);
+    }
+    g.fillStyle = P.yellow; g.fillRect(16, 24, 18, 24); g.fillStyle = P.ink; g.fillRect(19, 28, 12, 2); g.fillRect(19, 34, 8, 2);
+    floor(g, '#262d42', '#333c57', '#1d2236', rnd);
+    return c;
+  },
+  studio() {
+    const [c, g] = bgCanvas(); const rnd = seeded(91);
+    g.fillStyle = P.dgray; g.fillRect(0, 0, W, 116);
+    for (let y = 4; y < 84; y += 8) for (let x = (y / 8) % 2 ? 0 : 4; x < 150; x += 8) { g.fillStyle = '#29304a'; g.fillRect(x, y, 6, 6); } // 흡음재
+    g.fillStyle = P.white; // 링라이트
+    for (let a = 0; a < 48; a++) { const t = a / 48 * Math.PI * 2; g.fillRect(Math.round(30 + Math.cos(t) * 14), Math.round(40 + Math.sin(t) * 14), 2, 2); }
+    g.fillStyle = P.gray; g.fillRect(29, 54, 2, 62);
+    g.fillStyle = P.ink; g.fillRect(160, 14, 90, 66); // 방송 화면
+    g.fillStyle = '#141526'; g.fillRect(162, 16, 86, 62);
+    g.fillStyle = P.red; g.fillRect(166, 20, 18, 7); g.fillStyle = P.white; g.fillRect(169, 22, 12, 3);
+    for (let i = 0; i < 9; i++) { g.fillStyle = [P.lgreen, P.cyan, P.pink, P.yellow][i % 4]; g.fillRect(166, 32 + i * 5, 6, 2); g.fillStyle = P.lgray; g.fillRect(174, 32 + i * 5, 12 + (rnd() * 50 | 0), 2); }
+    g.fillStyle = P.ink; g.fillRect(70, 94, 90, 22);
+    g.fillStyle = '#3b2a5a'; g.fillRect(71, 95, 88, 21);
+    g.fillStyle = P.ink; g.fillRect(100, 82, 3, 13); g.fillRect(97, 78, 9, 5); // 마이크
+    g.fillStyle = P.lgray; g.fillRect(98, 79, 7, 3);
+    floor(g, '#333c57', '#41496a', '#262d42', rnd);
+    return c;
+  },
   stationery() {
     const [c, g] = bgCanvas(); const rnd = seeded(21);
     g.fillStyle = P.sky; g.fillRect(0, 0, W, 40);
@@ -589,6 +687,7 @@ const SFX = {
   perfect() { tone(1568, 0.12, { type: 'triangle', vol: 0.12 }); tone(2349, 0.2, { type: 'triangle', vol: 0.09, delay: 0.05 }); noise(0.04, 0.08, 0, 4000); },
   pop() { tone(420, 0.05, { type: 'triangle', slide: 260, vol: 0.05 }); },
   blip() { tone(660 + Math.random() * 120, 0.025, { type: 'square', vol: 0.025 }); },
+  shout() { tone(880, 0.4, { type: 'square', slide: 900, vol: 0.06 }); tone(1320, 0.35, { type: 'triangle', slide: 600, vol: 0.05, delay: 0.05 }); noise(0.2, 0.05, 0.1, 3000); },
   tag() { tone(523, 0.06, { type: 'triangle', vol: 0.08 }); tone(784, 0.06, { type: 'triangle', vol: 0.08, delay: 0.05 }); tone(1047, 0.08, { type: 'triangle', vol: 0.07, delay: 0.1 }); },
   select() { tone(880, 0.06, { type: 'triangle', vol: 0.08 }); tone(1320, 0.08, { type: 'triangle', vol: 0.06, delay: 0.05 }); },
 };
@@ -665,6 +764,8 @@ const POSES = {
   rush:    { hip: [1, -15], neck: [9, -26], eF: [10, -20], hF: [13, -24], eB: [5, -20], hB: [9, -18], kF: [6, -8], fF: [10, 0], kB: [-5, -7], fB: [-11, 0] },
   dash:    { hip: [2, -15], neck: [8, -28], eF: [10, -22], hF: [13, -26], eB: [2, -21], hB: [-4, -18], kF: [8, -8], fF: [12, 0], kB: [-6, -8], fB: [-11, -1] },
   backstep:{ hip: [-2, -16], neck: [-6, -29], eF: [3, -26], hF: [6, -31], eB: [-8, -25], hB: [-11, -21], kF: [2, -9], fF: [4, 0], kB: [-7, -6], fB: [-12, 0] },
+  shoutW:  { hip: [-1, -16], neck: [-2, -30], eF: [5, -35], hF: [3, -39], eB: [-3, -33], hB: [1, -38], kF: [5, -9], fF: [8, 0], kB: [-5, -8], fB: [-8, 0] },
+  shout:   { hip: [1, -17], neck: [3, -31], eF: [9, -34], hF: [14, -38], eB: [-6, -33], hB: [-11, -38], kF: [6, -9], fF: [10, 0], kB: [-5, -9], fB: [-9, 0] },
   airdash: { hip: [0, -18], neck: [6, -30], eF: [9, -26], hF: [13, -29], eB: [-2, -26], hB: [-7, -24], kF: [4, -12], fF: [0, -6], kB: [-5, -11], fB: [-10, -7] },
   airback: { hip: [0, -18], neck: [-5, -30], eF: [4, -27], hF: [8, -31], eB: [-7, -26], hB: [-10, -22], kF: [5, -12], fF: [8, -6], kB: [-2, -11], fB: [1, -5] },
   taunt:   { hip: [0, -17], neck: [0, -31], eF: [6, -22], hF: [3, -18], eB: [-6, -22], hB: [-3, -18], kF: [4, -9], fF: [6, 0], kB: [-4, -9], fB: [-6, 0] },
@@ -685,6 +786,12 @@ const LOOK = {
   gangcheol: { shirt: P.dgray, shirtB: '#262d42', pants: P.ink, pantsB: '#0f1019', shoe: P.ink, deco: 'ruler' },
   jiwoon:    { shirt: P.pink, shirtB: '#d46a82', pants: P.white, pantsB: '#c2c8d0', shoe: P.ink, deco: 'goldtie' },
   gyuminEvil:{ shirt: P.dgray, shirtB: P.ink, pants: P.ink, pantsB: '#0f1019', shoe: P.ink, deco: 'tie' },
+  // ---- 외전 ----
+  sori:      { shirt: '#7b5cc4', shirtB: '#4f3a8a', pants: P.navy, pantsB: '#1f2a57', shoe: P.white, deco: 'hood' },
+  minji:     { shirt: P.pink, shirtB: '#d46a82', pants: P.blue, pantsB: P.navy, shoe: P.white, deco: 'stripe' },
+  jaehyun:   { shirt: P.gray, shirtB: P.dgray, pants: P.ink, pantsB: '#0f1019', shoe: P.orange, deco: 'hood' },
+  hangyeol:  { shirt: '#2b2238', shirtB: '#16121f', pants: '#2b2238', pantsB: '#16121f', shoe: P.ink, deco: 'tie' },
+  gyuminStream: { shirt: '#262d42', shirtB: '#14182a', pants: P.dgray, pantsB: '#262d42', shoe: P.white, deco: 'hood' },
 };
 
 /* ---------------- attacks ---------------- */
@@ -694,8 +801,18 @@ const ATK = {
   airkick: { start: .05, active: .30, rec: .05, dmg: 7,  range: 20, h: [-22, -2],  kb: 60,  stun: .45, lag: .08, air: true, sfx: 'kick' },
   special: { start: .38, active: .12, rec: .40, dmg: 24, range: 34, h: [-56, 0],   kb: 170, stun: .82, lag: .14, chip: .35, cost: 100, sfx: 'smash' },
   beam:    { start: .42, active: .05, rec: .35, dmg: 9,  proj: true,               kb: 70,  stun: .45, lag: .07, chip: .15, cost: 50 },
+  shout:   { start: .30, active: .05, rec: .35, dmg: 20, proj: true,               kb: 120, stun: .60, lag: .10, chip: .3, cost: 100, sfx: 'kick' },
   rush:    { start: .32, active: .32, rec: .35, dmg: 12, range: 14, h: [-40, -2],  kb: 130, stun: .77, lag: .09, chip: .25, cost: 50, sfx: 'kick' },
 };
+
+/* ---------------- 플레이어 캐릭터 스타일 ---------------- */
+// scale: 몸 크기, height: 맞는 판정 높이, atkRate: 공격 속도 배율, dmg: 데미지 배율
+const HERO_STYLE = {
+  me:     { name: HERO,     hp: 100, speed: 62, atkRate: 1,    dmg: 1,   jump: 215, dash: 170, scale: 1,    height: 44, special: 'special', cost: 100, label: '필살' },
+  gyumin: { name: '이규민', hp: 90,  speed: 60, atkRate: 1,    dmg: 1,   jump: 215, dash: 170, scale: 1,    height: 44, special: 'beam',    cost: 50,  label: '안경빔' },
+  sori:   { name: '임소리', hp: 85,  speed: 76, atkRate: 1.25, dmg: 0.8, jump: 235, dash: 195, scale: 0.85, height: 38, special: 'shout',   cost: 100, label: '샤우팅' },
+};
+const heroStyle = f => (f && f.side === 'me' && HERO_STYLE[f.id]) || HERO_STYLE.me;
 
 /* ---------------- enemies & difficulty ---------------- */
 const OUCH = ['아야!', '왜 때려!', '으악!', '살려줘~', '그만해!', '안경 깨져!', '억!', 'ㅠㅠ'];
@@ -727,6 +844,17 @@ const ENEMIES = {
   jiwoon:    { skill: 0.78, name: '보스 김지운', short: '김지운', hp: 130, speed: 54, aggr: 1.15, block: 0.45, dmg: 1.1, special: 'beam', specialName: '지우개 가루 폭풍',
                beamColor: 'eraser', beamDmg: 1.1, boss: true, bodyW: 10, hit: ['내 정장!', '감히!', '지워버리겠다!'], taunt: ['네 존재를 지워주마', '지우개는 내 거야~'], ko: '내... 지우개...' },
 };
+// ---- 외전 적 ----
+Object.assign(ENEMIES, {
+  minji:     { skill: 0.2, name: '열혈팬 민지', short: '민지', hp: 80, speed: 62, aggr: 0.9, block: 0.15, dmg: 0.6, special: 'none', dashy: true, bodyW: 8,
+               hit: ['오빠한테 이를 거야!', '아얏!', '응원봉 부러져!'], taunt: ['규민 오빠 최고~!', '줄 서세요~'], ko: '오빠... 미안...' },
+  jaehyun:   { skill: 0.4, name: '편집자 컷맨 재현', short: '재현', hp: 110, speed: 48, aggr: 1.0, block: 0.3, dmg: 0.9, special: 'rush', specialName: '점프컷 돌진', bodyW: 9,
+               hit: ['이 장면 통편집!', '렌더링 중이야!', '억!'], taunt: ['NG! 다시!', '컷! 컷!'], ko: '...저장 안 했는데...' },
+  hangyeol:  { skill: 0.55, name: '매니저 한결', short: '한결', hp: 120, speed: 50, aggr: 1.0, block: 0.5, dmg: 1.0, special: 'beam', specialName: '계약서 날리기',
+               beamColor: 'paper', beamDmg: 0.8, bodyW: 10, hit: ['광고 문의는 메일로!', '일정에 없던 일인데!', '크윽'], taunt: ['스케줄이 꽉 찼어요', '사인은 줄 서서'], ko: '...휴가 쓸게요...' },
+  gyuminStream: { skill: 0.72, name: '스트리머 이규민', short: '이규민', hp: 120, speed: 54, aggr: 1.15, block: 0.45, dmg: 1.05, special: 'beam', specialName: '안경빔',
+               beamDmg: 1.05, boss: true, bodyW: 9, hit: ['방송 사고야!', '채팅창 진정해!', '아야!'], taunt: ['구독 좋아요~', '확성기 등장~'], ko: '...방송 종료합니다...' },
+});
 const DIFF = [
   // skill: AI 실력(0~1). 반응 속도, 방어, 반격, 대공, 콤보 확률이 여기서 정해져요.
   { name: '순한 맛',     skill: 0,    aggr: 0.6,  block: 0.3, dmg: 0.7,  speed: 0.8,  hp: 0.8 },
@@ -931,13 +1059,85 @@ const STAGES2 = [
       { who: 'nar', text: '그런데 정우의 필통은... 대체 누가 가져간 걸까?' },
     ] },
 ];
+/* ---------------- 외전: 임소리의 복수 ---------------- */
+// 임소리와 양정우는 중학교 동창. 서로 성까지 붙여 부르는 티격태격 사이예요.
+const SORI_HINT = () => touchUI()
+  ? '(팁) 임소리는 작고 빨라요. 공격이 빠른 대신 약하니 연타로 몰아붙이세요! 게이지가 차면 필살 버튼으로 고음 샤우팅!'
+  : '(팁) 임소리는 작고 빨라요. 공격이 빠른 대신 약하니 연타로 몰아붙이세요! 게이지가 차면 I 키로 고음 샤우팅!';
+const PROLOGUE3 = [
+  { who: 'nar', fb: true, text: '10년 전, 고등학교 축제 무대.' },
+  { who: 'sori', face: 'win', fb: true, text: '라라라~ 라~!!' },
+  { who: 'gyumin', face: 'taunt', fb: true, text: '와~ 고막 터지는 줄! 확성기다, 확성기~' },
+  { who: 'nar', fb: true, text: '그날부터 임소리의 별명은 \'확성기\'가 되었다.' },
+  { who: 'nar', text: '그리고 10년 뒤.' },
+  { who: 'nar', text: '구독자 50만 \'안경맨 규민\' 채널에 새 영상이 올라왔다.' },
+  { who: 'nar', text: '"고딩 시절 레전드: 확성기 노래 리액션" 조회수 500만.' },
+  { who: 'sori', face: 'angry', text: '이규민... 아직도 그걸 우려먹어?!' },
+  { who: 'sori', face: 'angry', text: '이번엔 내 목소리로 날려버린다!' },
+];
+const STAGES3 = [
+  { place: '팬미팅 현장', enemy: 'minji', bg: 'fanmeet', team: 'solo',
+    pre: [
+      { who: 'minji', face: 'taunt', text: '규민 오빠 팬미팅은 이쪽 줄이에요~ 새치기 금지!' },
+      { who: 'sori', face: 'normal', text: '팬미팅 말고, 이규민 본인한테 볼일 있어.' },
+      { who: 'minji', face: 'normal', text: '팬클럽 회장 민지가 허락 못 해요! 오빠는 내가 지켜!' },
+      { who: 'nar', text: CTRL_HINT },
+      { who: 'nar', text: SORI_HINT },
+    ],
+    post: [
+      { who: 'minji', face: 'hit', text: '오빠는... 편집실에 재현 씨랑 있어요...' },
+    ] },
+  { place: '편집실', enemy: 'jaehyun', bg: 'editroom', team: 'solo',
+    pre: [
+      { who: 'jaehyun', face: 'normal', text: '...뭐야, 지금 마감 중인데.' },
+      { who: 'sori', face: 'angry', text: '그 확성기 영상, 네가 편집했지?' },
+      { who: 'jaehyun', face: 'taunt', text: '조회수 500만 찍은 내 걸작? 이 장면은 통편집해 주지!' },
+    ],
+    post: [
+      { who: 'jaehyun', face: 'hit', text: '...저장 안 했는데... 매니저님은 위층에...' },
+    ] },
+  { place: '매니저 사무실', enemy: 'hangyeol', bg: 'office', team: 'solo',
+    pre: [
+      { who: 'hangyeol', face: 'normal', text: '광고 문의는 메일로 주세요. 아, 광고가 아니신가?' },
+      { who: 'sori', face: 'normal', text: '이규민 만나러 왔어요. 지금 당장.' },
+      { who: 'hangyeol', face: 'taunt', text: '스케줄이 꽉 찼어요. 계약서로 정중히 돌려보내 드리죠.' },
+    ],
+    post: [
+      { who: 'hangyeol', face: 'hit', text: '...지금 생방송 중이에요. 스튜디오는 복도 끝...' },
+      { who: 'sori', face: 'normal', text: '생방송? 딱 좋네.' },
+    ] },
+  { place: '방송 스튜디오', enemy: 'gyuminStream', bg: 'studio', team: 'solo', rounds: 2,
+    pre: [
+      { who: 'gyuminStream', face: 'taunt', text: '시청자 여러분~ 오늘 특별 게스트! 확성기 등장~' },
+      { who: 'sori', face: 'angry', text: '그 별명 부르지 마!!' },
+      { who: 'gyuminStream', face: 'normal', text: '어? 안경 캐릭터는 나 하나로 충분한데?' },
+      { who: 'sori', face: 'angry', text: '10년 치 복수, 생방송으로 보여줄게!' },
+    ],
+    post: [
+      { who: 'gyuminStream', face: 'hit', text: '크윽... 채팅창이 전부 임소리 응원이야...' },
+      { who: 'gyuminStream', face: 'hit', text: '...사실 그때 노래 좋았어. 그래서 자꾸 틀었던 거야.' },
+      { who: 'sori', face: 'angry', text: '그게 더 짜증나!!' },
+      { who: 'nar', text: '방송은 그대로 끝났다. 역대 최고 동시 시청자 수와 함께.' },
+      { who: 'nar', scene: 'market', foe: 'gyuminStream', partner: 'me', text: '며칠 뒤, 떡볶이집.' },
+      { who: 'me', face: 'normal', text: '임소리? 너도 이규민한테 당했냐?' },
+      { who: 'sori', face: 'normal', text: '양정우... 하필 여기서 너를 만나네.' },
+      { who: 'me', face: 'normal', text: '난 푸딩 피해자 1호거든. 중학교 때 말했잖아.' },
+      { who: 'sori', face: 'normal', text: '그 얘기 백 번은 들었어. 지겹다, 양정우.' },
+      { who: 'me', face: 'win', text: '떡볶이 내가 사려고 했는데, 임소리는 빼야겠다.' },
+      { who: 'sori', face: 'angry', text: '...누가 얻어먹는대? 내가 살 거야, 양정우.' },
+      { who: 'gyuminStream', face: 'taunt', text: '그럼 나는 공짜로 먹어도 되는 거지?' },
+      { who: 'nar', text: '임소리의 다음 노래는, 50만 명이 들었다.' },
+    ] },
+];
 const CHAPTERS = [
   { title: '1편 · 안경파 소탕 작전', prologue: PROLOGUE, stages: STAGES, names: {}, saveKey: 'gyumin-story' },
   { title: '2편 · 지우개 원정대', prologue: PROLOGUE2, stages: STAGES2, names: { gyumin: '이규민', gyuminEvil: '이규민', jiwoon: '김지운' }, saveKey: 'gyumin-story2' },
+  { title: '외전 · 소리의 복수', short: '외전', hero: 'sori', alwaysOpen: true, prologue: PROLOGUE3, stages: STAGES3,
+    names: { gyumin: '고딩 이규민', gyuminStream: '이규민' }, saveKey: 'gyumin-story3' },
 ];
 const CH = () => CHAPTERS[G.ch];
-const speakerName = ln => ln.name || (ln.who === 'me' ? HERO : (CH().names[ln.who] || ENEMIES[ln.who].name));
-const allyName = f => (f.id === 'me' ? HERO : '이규민');
+const speakerName = ln => ln.name || CH().names[ln.who] || (HERO_STYLE[ln.who] && !ENEMIES[ln.who] ? HERO_STYLE[ln.who].name : ln.who === 'me' ? HERO : ENEMIES[ln.who].name);
+const allyName = f => (HERO_STYLE[f.id] || HERO_STYLE.me).name;
 
 /* ---------------- state ---------------- */
 const G = {
@@ -965,13 +1165,17 @@ function enemyCfg(id) {
 // side: 'me'(플레이어 팀) | 'cpu'. 규민이는 2편에서 플레이어 팀으로도 나와요.
 function newFighter(id, x, face, gauge = 0, side = id === 'me' ? 'me' : 'cpu') {
   const cfg = side === 'cpu' ? enemyCfg(id) : null;
-  const hp = side === 'me' ? (id === 'me' ? 100 : 90) : Math.round(cfg.hp);
+  const st = side === 'me' ? (HERO_STYLE[id] || HERO_STYLE.me) : null;
+  const hp = st ? st.hp : Math.round(cfg.hp);
   return { id, side, cfg, x, y: 0, vx: 0, vy: 0, face, hp, maxHp: hp, dispHp: hp, state: 'idle', t: 0, onGround: true,
     atk: null, gauge, flash: 0, invuln: 0, blockstun: 0, stun: 0, bubble: null, justAtk: null, justJump: false,
-    raged: false, speed: side === 'me' ? (id === 'me' ? 62 : 60) : cfg.speed,
+    raged: false, speed: st ? st.speed : cfg.speed,
+    scale: st ? st.scale : 1, height: st ? st.height : 44, atkRate: st ? st.atkRate : 1, dmgMul: st ? st.dmg : 1,
+    jumpV: st ? st.jump : JUMP, dashV: st ? st.dash : 170,
     dash: null, dashCd: 0, dashCarry: 0, ghosts: [], ghostT: 0, blockStartT: -9, airDashed: false };
 }
-const newAlly = (x, face) => newFighter('gyumin', clamp(x, 12, W - 12), face, 0, 'me');
+const newAlly = (x, face, id = 'gyumin') => newFighter(id, clamp(x, 12, W - 12), face, 0, 'me');
+const heroId = () => (G.game === 'story' && CH().hero) || 'me'; // 챕터마다 주인공이 달라요(외전: 임소리)
 me = newFighter('me', 56, 1); foe = newFighter('gyumin', 200, -1);
 const TITLE_ME = newFighter('me', 56, 1), TITLE_GYU = newFighter('gyumin', 200, -1);
 
@@ -991,7 +1195,7 @@ const ch2Open = () => G.prog[0].cleared >= CHAPTERS[0].stages.length;
 function goChapterSelect() {
   setMode('chapterSelect');
   const items = CHAPTERS.map((c, i) => {
-    const open = i === 0 || ch2Open(), done = Math.min(G.prog[i].cleared, c.stages.length);
+    const open = i === 0 || c.alwaysOpen || ch2Open(), done = Math.min(G.prog[i].cleared, c.stages.length);
     return { label: c.title, sub: open ? `${done}/${c.stages.length}` : '1편을 먼저 깨요', star: done >= c.stages.length,
       disabled: !open, act: () => { G.ch = i; goStageSelect(); } };
   });
@@ -1017,7 +1221,7 @@ function goDifficulty() {
 function startStory(i) {
   const s = CH().stages[i];
   G.game = 'story'; G.stage = i; G.foeId = s.enemy; G.bgKind = s.bg; G.round = 1; G.team = null;
-  me = newFighter('me', 80, 1); foe = newFighter(s.sceneFoe || G.foeId, 176, -1);
+  me = newFighter(heroId(), 80, 1, 0, 'me'); foe = newFighter(s.sceneFoe || G.foeId, 176, -1);
   G.scenePartner = s.team === 'tag' || s.scenePartner ? newAlly(54, 1) : null;
   playDialog(i === 0 ? [...CH().prologue, ...s.pre] : s.pre, startFight);
 }
@@ -1036,7 +1240,7 @@ function startFight() {
 }
 function resetRound(fresh) {
   const mg = fresh ? 0 : me.gauge, fg = fresh ? 0 : foe.gauge;
-  me = newFighter('me', 80, 1, mg);
+  me = newFighter(heroId(), 80, 1, mg, 'me');
   G.team = G.teamMode === 'tag' ? { members: [me, newAlly(80, 1)], idx: 0, cd: 0 } : null;
   foe = newFighter(G.foeId, 176, -1, fg);
   projs = []; fx.parts.length = 0; fx.pops.length = 0;
@@ -1276,12 +1480,12 @@ function playDialog(lines, done) {
 function applyLine(ln) {
   if (ln.scene) {
     G.bgKind = ln.scene;
-    me = newFighter('me', 80, 1); foe = newFighter(ln.foe || G.foeId, 176, -1);
-    G.scenePartner = ln.partner ? newAlly(54, 1) : null;
+    me = newFighter(heroId(), 80, 1, 0, 'me'); foe = newFighter(ln.foe || G.foeId, 176, -1);
+    G.scenePartner = ln.partner ? newAlly(54, 1, ln.partner === true ? 'gyumin' : ln.partner) : null;
   } else {
     if (ln.foe && foe.id !== ln.foe) { foe = newFighter(ln.foe, foe.x, foe.face); poof(foe.x); }
-    if (ln.partner !== undefined && !!G.scenePartner !== ln.partner) {
-      if (ln.partner) { G.scenePartner = newAlly(me.x - 26 * me.face, me.face); poof(G.scenePartner.x); }
+    if (ln.partner !== undefined && !!G.scenePartner !== !!ln.partner) {
+      if (ln.partner) { G.scenePartner = newAlly(me.x - 26 * me.face, me.face, ln.partner === true ? 'gyumin' : ln.partner); poof(G.scenePartner.x); }
       else { poof(G.scenePartner.x); G.scenePartner = null; }
     }
   }
@@ -1658,12 +1862,13 @@ function startAttack(f, name) {
   f.dashCarry = 0;
   if (name === 'special') SFX.charge();
   else if (name === 'beam') { SFX.glint(); f.bubble = { text: (f.cfg || ENEMIES[f.id]).specialName + '!', t: 0.8 }; }
+  else if (name === 'shout') { SFX.shout(); f.bubble = { text: '아아아아아~!!', t: 0.9 }; }
   else if (name === 'rush') { SFX.rush(); f.bubble = { text: (f.cfg || ENEMIES[f.id]).specialName + '!', t: 0.8 }; }
   else SFX.swing();
 }
 
 function stepFighter(f, opp, it, dt) {
-  f.t += dt; f.flash -= dt; f.invuln -= dt;
+  f.t += f.state === 'attack' ? dt * (f.atkRate || 1) : dt; f.flash -= dt; f.invuln -= dt; // 공격 속도 배율
   if (f.bubble) f.bubble.t -= dt;
   f.dashCd -= dt;
   if (f.ghosts.length) f.ghosts = f.ghosts.filter(g => (g.t -= dt) > 0);
@@ -1687,7 +1892,7 @@ function stepFighter(f, opp, it, dt) {
   if (f.state === 'taunt') { if (f.t >= 0.85) f.state = 'idle'; else return; }
   if (f.state === 'airdash') {
     const fwd = f.dash === 'fwd';
-    f.vx = (fwd ? 175 : -150) * f.face; f.vy = 0;
+    f.vx = (fwd ? 175 : -150) * (f.dashV || 170) / 170 * f.face; f.vy = 0;
     f.ghostT -= dt;
     if (f.ghostT <= 0) { f.ghostT = 0.05; f.ghosts.push({ x: f.x, y: f.y, t: 0.12 }); if (f.ghosts.length > 2) f.ghosts.shift(); }
     if (f.t > 0.08 && it.attack) f.state = 'jump';            // 공중 대시 → 점프킥으로 바로 연결
@@ -1696,7 +1901,7 @@ function stepFighter(f, opp, it, dt) {
   }
   if (f.state === 'dash') {
     const fwd = f.dash === 'fwd', dur = fwd ? 0.22 : 0.2;
-    f.vx = (fwd ? 170 : -150) * f.face;
+    f.vx = (fwd ? 1 : -0.88) * (f.dashV || 170) * f.face;
     f.ghostT -= dt;
     if (f.ghostT <= 0) { f.ghostT = 0.05; f.ghosts.push({ x: f.x, y: f.y, t: 0.12 }); if (f.ghosts.length > 2) f.ghosts.shift(); }
     if (fwd && f.t > 0.08 && it.attack) { f.dashCarry = f.vx; f.state = 'idle'; } // 대시 공격으로 바로 연결
@@ -1721,7 +1926,7 @@ function stepFighter(f, opp, it, dt) {
   if (f.onGround) f.face = opp.x >= f.x ? 1 : -1;
   if (it.attack) {
     let name = it.attack;
-    if (name === 'special' && f.side === 'me' && f.id === 'gyumin') name = 'beam'; // 규민이 필살기 = 안경빔
+    if (name === 'special' && f.side === 'me') name = heroStyle(f).special; // 주인공마다 필살기가 달라요
     if (!f.onGround) name = name === 'kick' || name === 'punch' ? 'airkick' : null;
     if (name) {
       const cost = ATK[name].cost || 0;
@@ -1735,7 +1940,7 @@ function stepFighter(f, opp, it, dt) {
     return;
   }
   if (it.dash && f.dashCd <= 0) { startDash(f, it.dash); return; }
-  if (it.jump) { f.vy = -JUMP; f.onGround = false; f.state = 'jump'; f.vx = it.move * f.speed * 1.1; f.justJump = true; SFX.jump(); return; }
+  if (it.jump) { f.vy = -(f.jumpV || JUMP); f.onGround = false; f.state = 'jump'; f.vx = it.move * f.speed * 1.1; f.justJump = true; SFX.jump(); return; }
   if (it.block) { if (f.state !== 'block') f.blockStartT = T; f.state = 'block'; f.vx = 0; return; }
   f.vx = it.move * f.speed * (it.move === -f.face ? 0.8 : 1);
   f.state = it.move ? 'walk' : 'idle';
@@ -1743,7 +1948,7 @@ function stepFighter(f, opp, it, dt) {
 
 function startAirDash(f, dir) {
   f.state = 'airdash'; f.t = 0; f.dash = dir; f.atk = null; f.ghostT = 0; f.airDashed = true; f.vy = 0;
-  f.vx = (dir === 'fwd' ? 175 : -150) * f.face;
+  f.vx = (dir === 'fwd' ? 175 : -150) * (f.dashV || 170) / 170 * f.face;
   f.justDash = true;
   for (let i = 0; i < 6; i++) fx.parts.push({ x: f.x - f.face * (dir === 'fwd' ? 6 : -6), y: GROUND + f.y - rand(4, 30), vx: -f.face * (dir === 'fwd' ? 60 : -60), vy: 0, g: 0, life: 0.2, max: 0.2, color: '#c9d4df', size: 1, kind: 'px' });
   SFX.dash();
@@ -1764,13 +1969,13 @@ function tryHit(att, def) {
   const dx = (def.x - att.x) * att.face;
   if (dx < -4 || dx > d.range + 6) return;
   const top = att.y + d.h[0], bot = att.y + d.h[1];
-  if (bot < def.y - 44 || top > def.y) return;
+  if (bot < def.y - (def.height || 44) || top > def.y) return;
   a.hasHit = true;
   applyHit(att, def, d, att.x + att.face * Math.min(Math.max(dx, 6), d.range), GROUND + att.y + (d.h[0] + d.h[1]) / 2, a.name);
 }
 
 function applyHit(att, def, d, px, py, name) {
-  let mult = att.side === 'cpu' ? att.cfg.dmg : 1;
+  let mult = att.side === 'cpu' ? att.cfg.dmg : (att.dmgMul || 1);
   if (name === 'beam' && att.cfg) mult *= att.cfg.beamDmg || 1;
   const blocked = def.state === 'block' && def.onGround && def.face === -att.face;
   if (blocked && def.side === 'me' && T - def.blockStartT <= 0.15) { // 퍼펙트 가드
@@ -1883,16 +2088,19 @@ function updateTeam(dt) {
 }
 
 function spawnProj(att) {
-  projs.push({ x: att.x + att.face * 12, y: att.y - 27, vx: att.face * 130, owner: att, life: 2.5, col: (att.cfg && att.cfg.beamColor) || 'cyan' });
-  SFX.beam();
+  const sh = att.atk && att.atk.name === 'shout'; // 임소리 고음 샤우팅: 빠르고 위아래로 넓은 음파
+  projs.push({ x: att.x + att.face * 12, y: att.y - (sh ? 24 : 27), vx: att.face * (sh ? 190 : 130), owner: att, life: 2.5,
+    col: sh ? 'wave' : (att.cfg && att.cfg.beamColor) || 'cyan', h: sh ? 16 : 0, def: sh ? ATK.shout : ATK.beam, name: sh ? 'shout' : 'beam' });
+  if (!sh) SFX.beam();
 }
 function updateProjs(dt) {
   for (const p of projs) {
     p.x += p.vx * dt; p.life -= dt;
     if (Math.random() < 0.6) fx.parts.push({ x: p.x - Math.sign(p.vx) * 4, y: GROUND + p.y + rand(-2, 2), vx: -p.vx * 0.1, vy: 0, g: 0, life: 0.2, max: 0.2, color: beamCols(p.col)[1], size: 1, kind: 'px' });
     const def = p.owner.side === 'me' ? foe : me;
-    if (def.state !== 'ko' && def.invuln <= 0 && Math.abs(p.x - def.x) < 9 && p.y >= def.y - 44 && p.y <= def.y) {
-      applyHit(p.owner, def, ATK.beam, p.x, GROUND + p.y, 'beam');
+    if (def.state !== 'ko' && def.invuln <= 0 && Math.abs(p.x - def.x) < 9 + (p.h ? 3 : 0)
+        && p.y + (p.h || 0) >= def.y - (def.height || 44) && p.y - (p.h || 0) <= def.y) {
+      applyHit(p.owner, def, p.def || ATK.beam, p.x, GROUND + p.y, p.name || 'beam');
       p.life = 0;
     }
     if (p.x < -10 || p.x > W + 10) p.life = 0;
@@ -1937,7 +2145,7 @@ function update(rawDt) {
     G.timer -= dt; G.stats.time += dt;
     me.justAtk = null; me.justJump = false; me.justDash = false;
     stepFighter(me, foe, playerIntent(), dt);
-    if (me.justAtk) buf[me.justAtk === 'airkick' ? (T - buf.kick < 0.15 ? 'kick' : 'punch') : me.justAtk === 'beam' ? 'special' : me.justAtk] = -9;
+    if (me.justAtk) buf[me.justAtk === 'airkick' ? (T - buf.kick < 0.15 ? 'kick' : 'punch') : (me.justAtk === 'beam' || me.justAtk === 'shout') ? 'special' : me.justAtk] = -9;
     if (me.justJump) buf.up = -9;
     if (me.justDash) buf.dash = -9;
     aiRecord();
@@ -1976,7 +2184,7 @@ function update(rawDt) {
   }
   updateProjs(dt);
   for (const f of [me, foe]) f.dispHp = approach(f.dispHp, f.hp, 30 * rawDt);
-  if (specialBtn) specialBtn.classList.toggle('ready', G.mode === 'fight' && me.gauge >= (me.id === 'gyumin' ? 50 : 100));
+  if (specialBtn) specialBtn.classList.toggle('ready', G.mode === 'fight' && me.gauge >= heroStyle(me).cost);
   document.body.classList.toggle('tagmode', !!G.team && ['intro', 'fight', 'ko', 'roundEnd'].includes(G.mode));
 }
 
@@ -2006,6 +2214,7 @@ function headFor(f) {
   const id = f.id;
   if (f.state === 'hit' || f.state === 'ko') return headOf(id, 'hit');
   if (f.state === 'attack' && f.atk.name === 'beam' && f.t < f.atk.d.start + 0.1) return headOf(id, 'glint');
+  if (f.state === 'attack' && f.atk.name === 'shout') return headOf(id, 'angry');
   if (f.side === 'me') return headOf(id, f.state === 'win' ? (HEAD[id].win ? 'win' : 'taunt') : 'normal');
   if (f.raged && (T % 1.4) < 0.15) return headOf(id, 'glint');
   if (f.state === 'taunt' || f.state === 'win') return headOf(id, 'taunt');
@@ -2035,7 +2244,8 @@ function drawFighter(f, ox, oy) {
   const bx = Math.round(ox ?? f.x), by = Math.round(oy ?? (GROUND + f.y));
   const face = f.face, bodyW = (f.cfg && f.cfg.bodyW) || 9, big = bodyW > 10;
   const armT = big ? 4 : 3, legT = big ? 5 : 4;
-  const J = k => [bx + pose[k][0] * face, by + pose[k][1]];
+  const sc = f.scale || 1; // 임소리는 작게
+  const J = k => [bx + Math.round(pose[k][0] * face * sc), by + Math.round(pose[k][1] * sc)];
   const col = c => (white ? '#ffffff' : c);
   const neck = J('neck'), sh = [neck[0], neck[1] + 3], hip = J('hip');
   const limb = (a, b, c, t, color) => {
@@ -2097,7 +2307,7 @@ function drawFighterOverlay(f) {
   const lying = f.state === 'ko' && f.onGround;
   if (lying) for (let i = 0; i < 3; i++) { const a = T * 7 + i * 2.094; star(Math.round(bx - f.face * 22 + Math.cos(a) * 8), Math.round(by - 8 + Math.sin(a) * 3), P.yellow); }
   if (f.state === 'attack' && f.atk.name === 'beam' && f.t < f.atk.d.start && (T * 20 | 0) % 2) star(bx + f.face * 4, by - 40, P.white);
-  if (f.bubble && f.bubble.t > 0) drawBubble(f.bubble.text, bx, (lying ? by - 16 : by - 50) - 2);
+  if (f.bubble && f.bubble.t > 0) drawBubble(f.bubble.text, bx, (lying ? by - 16 : by - (f.height || 44) - 6) - 2);
 }
 
 function drawBubble(str, cx, bottom) {
@@ -2114,12 +2324,32 @@ function drawBubble(str, cx, bottom) {
 function beamCols(k) {
   if (k === 'sun') return [P.orange, P.yellow];
   if (k === 'eraser') return ['#e0607e', '#ffd0d8'];
+  if (k === 'paper') return [P.lgray, P.white];
+  if (k === 'wave') return [P.pink, P.white];
   if (k === 'paint') { const c = [P.red, P.yellow, P.green, P.blue], i = (T * 12 | 0) % 4; return [c[i], c[(i + 1) % 4]]; }
   return [P.sky, P.cyan];
 }
 function drawProjs() {
   for (const p of projs) {
     const x = Math.round(p.x), y = Math.round(GROUND + p.y), fl = (T * 20 | 0) % 2, [c1, c2] = beamCols(p.col);
+    if (p.col === 'wave') { // ))) 모양 음파
+      const dir = Math.sign(p.vx);
+      for (let a = 0; a < 3; a++) {
+        const ox = x - dir * a * 6, hh = 8 + a * 3 + fl;
+        for (let dy = -hh; dy <= hh; dy++) {
+          const bend = Math.round((dy * dy) / (hh * hh) * 4) * -dir;
+          ctx.fillStyle = a === 0 ? P.white : c1; ctx.fillRect(ox + bend, y + dy, 2, 1);
+        }
+      }
+      continue;
+    }
+    if (p.col === 'paper') { // 날아오는 계약서
+      ctx.fillStyle = P.ink; ctx.fillRect(x - 5, y - 4, 10, 8);
+      ctx.fillStyle = P.white; ctx.fillRect(x - 4, y - 3, 8, 6);
+      ctx.fillStyle = P.lgray; ctx.fillRect(x - 3, y - 2, 6, 1); ctx.fillRect(x - 3, y, 6, 1);
+      ctx.fillStyle = P.red; ctx.fillRect(x + 1, y + 1, 2, 1);
+      continue;
+    }
     ctx.fillStyle = c1; ctx.fillRect(x - 6, y - 3, 12, 6);
     ctx.fillStyle = c2; ctx.fillRect(x - 5, y - 2, 10, 4);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 3 + fl, y - 1, 5, 2);
@@ -2200,7 +2430,7 @@ function drawHUD() {
     const { x, y } = PAUSE_BTN;
     ctx.fillStyle = P.white; ctx.fillRect(x + 3, y + 2, 3, 10); ctx.fillRect(x + 8, y + 2, 3, 10);
   }
-  const sCost = me.id === 'gyumin' ? 50 : 100, sName = me.id === 'gyumin' ? '안경빔' : '필살';
+  const sCost = heroStyle(me).cost, sName = heroStyle(me).label;
   const myLabel = me.gauge >= sCost ? (touchUI() ? `${sName} OK!` : `${sName} OK! (I)`) : sName;
   gaugeBar(6, 136, 60, me.gauge, false, myLabel);
   if (G.team) {
@@ -2247,7 +2477,7 @@ function drawTitle(full) {
   text('안경파 소탕 작전', W / 2, 42, 10, P.white);
   drawMenu(W / 2, 50, 96, 15, 4);
   const info = [];
-  CHAPTERS.forEach((c, i) => { if (G.prog[i].cleared) info.push(`${i + 1}편 ${Math.min(G.prog[i].cleared, c.stages.length)}/${c.stages.length}`); });
+  CHAPTERS.forEach((c, i) => { if (G.prog[i].cleared) info.push(`${c.short || (i + 1) + '편'} ${Math.min(G.prog[i].cleared, c.stages.length)}/${c.stages.length}`); });
   if (G.rec.w || G.rec.l) info.push(`대전 ${G.rec.w}승 ${G.rec.l}패`);
   if (info.length) text(info.join('  ·  '), W / 2, 114, 8, P.cyan);
   if (!touchUI()) text((T % 8) < 4 ? '↑↓ 선택  ·  스페이스/엔터 결정  ·  M 소리' : '←← →→ / Shift 대시  ·  타이밍 맞춰 막기 = 퍼펙트 가드', W / 2, 138, 8, P.white);
@@ -2262,8 +2492,8 @@ function drawStageSelect() {
 function drawChapterSelect() {
   ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 0, W, H);
   text('스토리 모드', W / 2, 13, 12, P.yellow);
-  drawMenu(W / 2, 34, 184, 18, 5);
-  if (!ch2Open()) text('1편을 끝까지 깨면 2편이 열려요', W / 2, 112, 8, P.lgray);
+  drawMenu(W / 2, 28, 184, 18, 4);
+  if (!ch2Open()) text('1편을 끝까지 깨면 2편이 열려요', W / 2, 135, 8, P.lgray);
 }
 function drawDifficulty() {
   ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 0, W, H);
@@ -2403,6 +2633,12 @@ function drawTheEnd() {
     text('2편 「지우개 원정대」가 열렸어요!', W / 2, 58, 10, P.white);
     ctx.drawImage(HEAD.me.win, W / 2 - 46, 70, 40, 36);
     ctx.drawImage(HEAD.gyumin.normal, W / 2 + 6, 70, 40, 36);
+  } else if (G.ch === 2) {
+    text('외전 끝', W / 2, 30, 26, P.yellow);
+    text('임소리의 복수는... 성공?', W / 2, 58, 10, P.white);
+    ctx.drawImage(HEAD.sori.win, W / 2 - 66, 70, 40, 36);
+    ctx.drawImage(HEAD.gyuminStream.hit, W / 2 - 20, 70, 40, 36);
+    ctx.drawImage(HEAD.me.normal, W / 2 + 26, 70, 40, 36);
   } else {
     text('2편 끝', W / 2, 30, 26, P.yellow);
     text('3편 「사라진 필통」... 과연?', W / 2, 58, 10, P.white);
