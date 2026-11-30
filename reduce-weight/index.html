@@ -842,7 +842,19 @@ const Runner = {
 const R_LANE_X = [-2.1, -0.7, 0.7, 2.1];
 const R_COLORS = [0xff6b8b, 0xffb84d, 0x5ad17a, 0x4db8ff];
 const R_MOVES = ['스쿼트', '점프', '팔벌려뛰기', '런지'];
-const JUDGE_Z = 4, SPAWN_Z = -7, TRAVEL = 1.5;
+const JUDGE_Z = 4, SPAWN_Z = -7;
+// Rhythm difficulty 1–10: tempo, scroll speed, note density, junk notes, timing window, rewards
+const RDIFF = d => ({
+  bpm: 96 + (d - 1) * 8,                 // 96 → 168 BPM
+  travel: 1.9 - (d - 1) * 0.11,          // note fall time 1.9s → 0.91s
+  extra: 0.06 + (d - 1) * 0.05,          // off-beat notes
+  dbl: 0.04 + (d - 1) * 0.04,            // two-lane chords
+  junk: 0.08 + (d - 1) * 0.02,           // 🍔 trap notes
+  win: 1 - (d - 1) * 0.04,               // timing window scale
+  rew: 1.15 ** (d - 1),
+});
+const RTIER = d => d <= 3 ? '입문' : d <= 6 ? '중급' : d <= 9 ? '고급' : '지옥';
+const rhythmCfg = () => ({ diff: 3, ...(SAVE && SAVE.rhythmCfg) });
 function mulberry32(a) { return () => { a |= 0; a = a + 0x6D2B79F5 | 0; let t = Math.imul(a ^ a >>> 15, 1 | a); t = t + Math.imul(t ^ t >>> 7, 61 | t) ^ t; return ((t ^ t >>> 14) >>> 0) / 4294967296; }; }
 function makeSign(text) {
   const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
@@ -884,19 +896,24 @@ const Rhythm = {
     player.g.position.set(0, 0.08, -10); player.g.rotation.set(0, 0, 0); player.g.scale.setScalar(1.8); world.add(player.g);
 
     // chart
-    const rng = mulberry32(20261130), bpm = 112, beat = 60 / bpm, startT = 2.4;
+    const diff = rhythmCfg().diff, RD = RDIFF(diff);
+    this.diff = diff; this.RD = RD; this.travel = RD.travel;
+    G.bestKey = `rhythm_d${diff}`;
+    this.hint = `난이도 ${diff} (${RTIER(diff)}) · D F J K 또는 ← ↓ ↑ → · 🍔 노트는 누르지 마세요!`;
+    const rng = mulberry32(20261130 + diff), bpm = RD.bpm, beat = 60 / bpm, startT = 2.4;
+    const nBeats = Math.round(56 * bpm / 60), mid = Math.floor(nBeats * 0.45);
     this.beat = beat; this.startT = startT;
     this.notes = []; let last = -1, lastJunk = -10;
-    for (let b = 0; b < 100; b++) {
-      const t = startT + b * beat;
-      const dens = b < 16 ? (b % 2 === 0 ? 1 : 0) : b < 48 ? 0.85 : 1;
+    for (let b = 0; b < nBeats; b++) {
+      const t = startT + b * beat, late = b >= mid;
+      const dens = b < 16 ? (b % 2 === 0 ? 1 : 0) : late ? 1 : 0.85;
       if (rng() < dens) {
         let lane = Math.floor(rng() * 4); if (lane === last && rng() < 0.6) lane = (lane + 1 + Math.floor(rng() * 3)) % 4; last = lane;
-        const junk = b > 10 && b - lastJunk > 5 && rng() < 0.14; if (junk) lastJunk = b;
+        const junk = b > 10 && b - lastJunk > 4 && rng() < RD.junk; if (junk) lastJunk = b;
         this.notes.push({ t, lane, junk });
-        if (b >= 48 && !junk && rng() < 0.18) this.notes.push({ t, lane: (lane + 2) % 4, junk: false });
+        if (b >= 16 && !junk && rng() < RD.dbl * (late ? 1 : 0.5)) this.notes.push({ t, lane: (lane + 2) % 4, junk: false });
       }
-      if (b >= 32 && rng() < 0.22) this.notes.push({ t: t + beat / 2, lane: Math.floor(rng() * 4), junk: false });
+      if (b >= 16 && rng() < RD.extra * (late ? 1 : 0.6)) this.notes.push({ t: t + beat / 2, lane: Math.floor(rng() * 4), junk: false });
     }
     this.notes.sort((a, b) => a.t - b.t);
     this.end = this.notes[this.notes.length - 1].t + 1.8;
@@ -904,7 +921,7 @@ const Rhythm = {
     this.songT = 0; this.nextTick = 0; this.tick = 0; this.combo = 0; this.maxCombo = 0;
     this.anim = null; this.animT = 0; this.cursor = 0; this.counts = { perfect: 0, good: 0, miss: 0 };
     this.said = 0;
-    this.win = 0.17 + 0.006 * G.S.sta; this.pwin = 0.06 + 0.003 * G.S.sta; // stamina widens timing windows
+    this.win = 0.17 * RD.win + 0.006 * G.S.sta; this.pwin = 0.06 * RD.win + 0.003 * G.S.sta; // difficulty narrows, stamina widens
   },
   onKey(code) {
     const map = { KeyD: 0, ArrowLeft: 0, KeyF: 1, ArrowDown: 1, KeyJ: 2, ArrowUp: 2, KeyK: 3, ArrowRight: 3 };
@@ -956,14 +973,14 @@ const Rhythm = {
     if (this.said === 1 && this.songT > this.startT - 0.5) { judge('시작!'); this.said = 2; }
 
     for (const n of this.notes) {
-      if (n.t - this.songT > TRAVEL + 0.2) break;
+      if (n.t - this.songT > this.travel + 0.2) break;
       if (!n.m && !n.res && !n.gone) {
         n.m = n.junk ? makeFood('burger') : mesh(NOTE_G, M(R_COLORS[n.lane], { emissive: R_COLORS[n.lane], emissiveIntensity: 0.35 }));
         if (n.junk) n.m.scale.setScalar(1.1);
         world.add(n.m);
       }
       if (n.m) {
-        const z = JUDGE_Z - (n.t - this.songT) / TRAVEL * (JUDGE_Z - SPAWN_Z);
+        const z = JUDGE_Z - (n.t - this.songT) / this.travel * (JUDGE_Z - SPAWN_Z);
         n.m.position.set(R_LANE_X[n.lane], n.junk ? 0.05 : 0.15, z);
         if (n.junk) n.m.rotation.y += dt * 3;
         if (!n.res && this.songT - n.t > this.win) {
@@ -1662,10 +1679,14 @@ function grantRewards(success) {
   const n = G.name, m = G.mode;
   let coins = 0, mat, matN = 0, kg = 0;
   if (n === 'runner') { coins = G.score / 20; mat = 'agi'; matN = 2 + Math.floor(m.dist / 300); kg = 0.6 + m.dist / 1000; }
-  else if (n === 'rhythm') { coins = G.score / 150; mat = 'str'; matN = 2 + Math.floor(m.counts.perfect / 12); kg = 0.5 + m.counts.perfect * 0.02 + m.counts.good * 0.01; }
+  else if (n === 'rhythm') {
+    // accuracy-based so denser charts don't double-count difficulty (the RD.rew multiplier covers it)
+    const total = Math.max(1, m.notes.filter(x => !x.junk).length), acc = (m.counts.perfect + m.counts.good * 0.5) / total;
+    coins = 30 + acc * 120; mat = 'str'; matN = 2 + Math.round(acc * 8); kg = 0.5 + acc * 2.2;
+  }
   else { coins = G.score / 12 + (m.bossKills || 0) * 40; mat = 'sta'; matN = 2 + Math.floor(m.t / 30) + (m.bossKills || 0); kg = Math.min(8, 0.5 + m.t / 60 * 0.8 + m.kills * 0.004); }
   if (success) { coins += n === 'boss' ? 300 * SAVE.chapter : 50; matN += 3; kg += n === 'boss' ? 2.5 : n === 'arena' ? 1.5 : 1.0; }
-  const dm = n === 'arena' ? m.D.rew : 1; // higher survival difficulty pays more
+  const dm = n === 'arena' ? m.D.rew : n === 'rhythm' ? m.RD.rew : 1; // higher difficulty pays more
   coins = Math.round(coins * dm * (1 + G.S.coin)); matN = Math.round(matN * dm);
   kg = Math.round(kg * 10) / 10;
   SAVE.coins += coins; SAVE.mat[mat] += matN;
@@ -1767,7 +1788,7 @@ function openHome() {
       <div class="stat"><b>💪${s.str} 👟${s.agi} ❤️${s.sta}</b><small>스탯 (장비 포함)</small></div>
       <div class="stat"><b>👟${SAVE.mat.agi} 💪${SAVE.mat.str} ❤️${SAVE.mat.sta}</b><small>보유 재료</small></div>
     </div>
-    <p class="reason">🏆 최고 기록 · 러너 ${rec('runner')} · 리듬 ${rec('rhythm')}<br>서바이벌 일반 ${survBest('normal')} · 무한 ${survBest('endless')}</p>
+    <p class="reason">🏆 최고 기록 · 러너 ${rec('runner')} · 리듬 ${bestOf('rhythm_d')}<br>서바이벌 일반 ${survBest('normal')} · 무한 ${survBest('endless')}</p>
     <div class="btns"><button class="btn" id="hRest">😴 쉬고 나가기</button><button class="btn alt" id="hTitle">타이틀로</button></div>`, body => {
     body.querySelector('#hRest').onclick = () => { sfx.click(); closeModal(); };
     body.querySelector('#hTitle').onclick = () => { sfx.click(); startMode('menu'); };
@@ -1863,11 +1884,28 @@ function makeWeaponRack() {
   const lab = makeLabel('⚔️ 무기 거치대', 5); lab.position.y = 3; g.add(lab);
   return g;
 }
-function survBest(mode) {
+function bestOf(prefix) {
   const best = store.get('rw_best', {});
-  let top = null;
-  for (let d = 10; d >= 1; d--) { const b = best[`arena_${mode}_d${d}`]; if (b) { top = `난이도 ${d} · ${b.score.toLocaleString()}점`; break; } }
-  return top || '-';
+  for (let d = 10; d >= 1; d--) { const b = best[`${prefix}${d}`]; if (b) return `난이도 ${d} · ${b.score.toLocaleString()}점`; }
+  return '-';
+}
+const survBest = mode => bestOf(`arena_${mode}_d`);
+function openRhythmSetup(draft) {
+  const cfg = draft || rhythmCfg(), RD = RDIFF(cfg.diff);
+  const b = store.get('rw_best', {})[`rhythm_d${cfg.diff}`];
+  const diffs = Array.from({ length: 10 }, (_, i) => i + 1).map(d =>
+    `<button class="dbtn ${d === cfg.diff ? 'on' : ''}" data-d="${d}" style="--h:${120 - (d - 1) * 13}">${d}</button>`).join('');
+  const winMs = Math.round((0.17 * RD.win + 0.006 * G.S.sta) * 1000);
+  openModal(`<h2>💪 피트니스 리듬</h2><p class="reason">난이도를 고르세요 · 높을수록 빠르고 노트가 많아져요</p>
+    <h4 class="slotTitle">난이도 <b class="dnum">${cfg.diff}</b> / 10 · ${RTIER(cfg.diff)}</h4>
+    <div class="diffs">${diffs}</div>
+    <div class="dinfo">🎵 ${RD.bpm} BPM · 노트 속도 ×${(1.9 / RD.travel).toFixed(2)} · 판정 ±${winMs}ms<br>
+      추가 노트 ${Math.round(RD.extra * 100)}% · 동시 노트 ${Math.round(RD.dbl * 100)}% · 🍔 함정 ${Math.round(RD.junk * 100)}%<br><b>보상 ×${RD.rew.toFixed(2)}</b></div>
+    <p class="reason">🏆 이 난이도 최고 기록: ${b ? `${b.score.toLocaleString()}점` : '없음'}</p>
+    <div class="btns"><button class="btn big" id="rhStart">시작! ▶</button></div>`, body => {
+    body.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { sfx.click(); openRhythmSetup({ ...cfg, diff: +x.dataset.d }); });
+    body.querySelector('#rhStart').onclick = () => { SAVE.rhythmCfg = cfg; save(); startMode('rhythm'); };
+  });
 }
 function openSurvivalSetup(draft) {
   const cfg = draft || survivalCfg(), D = DIFF(cfg.diff);
@@ -1924,7 +1962,7 @@ const Town = {
 
     const B = [
       { id: 'runner', kind: 'gate', x: -20, z: 0, color: 0xff922b, label: '🏃 러닝 트랙', prompt: '러닝 트랙 들어가기 (다이어트 러너 · 👟 획득)', act: () => startMode('runner') },
-      { id: 'rhythm', kind: 'house', x: -12, z: -16, w: 8, d: 6, h: 4.5, wall: 0xffc9de, roof: 0xff6b9a, label: '💪 체육관', prompt: '체육관 들어가기 (피트니스 리듬 · 💪 획득)', act: () => startMode('rhythm') },
+      { id: 'rhythm', kind: 'house', x: -12, z: -16, w: 8, d: 6, h: 4.5, wall: 0xffc9de, roof: 0xff6b9a, label: '💪 체육관', prompt: '체육관 들어가기 (피트니스 리듬 · 💪 획득)', act: () => openRhythmSetup() },
       { id: 'arena', kind: 'gate', leafy: true, x: 12, z: -16, color: 0x9c6b3e, label: '🌳 공원', prompt: '공원 들어가기 (공원 서바이벌 · ❤️ 획득)', act: () => openSurvivalSetup() },
       { id: 'train', kind: 'house', x: 20, z: 0, w: 7, d: 6, h: 4, wall: 0xd0ebff, roof: 0x4dabf7, label: '🏋️ 트레이닝 센터', prompt: '트레이닝 센터 (스탯 강화)', act: openTraining },
       { id: 'shop', kind: 'house', x: -12, z: 14, w: 6.5, d: 5, h: 3.6, wall: 0xfff3bf, roof: 0xf59f00, label: '🛍️ 장비 상점', prompt: '장비 상점 (장비 구매 · 장착)', act: openShop },
