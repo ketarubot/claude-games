@@ -29,6 +29,18 @@
   #pad button[data-k="special"] { background: #a07a00; }
   #pad button[data-k="special"].ready { background: #ffcd75; color: #1a1c2c; animation: glow .5s steps(2) infinite; }
   @keyframes glow { 50% { border-color: #ef7d57; } }
+  [hidden] { display: none !important; }
+  #nickBox { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+    background: rgba(26, 28, 44, .7); padding: 16px; }
+  #nickBox form { background: #f4f4f4; color: #1a1c2c; border: 4px solid #1a1c2c; box-shadow: 0 6px 0 #0d0e17;
+    padding: 16px; width: min(320px, 100%); display: grid; gap: 10px; text-align: center; }
+  #nickBox p { margin: 0; font-size: 16px; }
+  #nickBox input { font: inherit; font-size: 18px; padding: 8px; border: 3px solid #1a1c2c; text-align: center; min-width: 0; }
+  #nickBox small { color: #566c86; font-size: 12px; }
+  #nickBox #nickErr { color: #b13e53; min-height: 1em; }
+  #nickBox .row { display: flex; gap: 8px; justify-content: center; }
+  #nickBox button { font: inherit; font-size: 15px; padding: 8px 14px; border: 3px solid #1a1c2c; background: #ffcd75; cursor: pointer; }
+  #nickBox button[type=button] { background: #94b0c2; }
   #pad button[data-k="tag"] { display: none; background: #38b764; grid-column: 3; grid-row: 1 / span 2; }
   body.tagmode #pad { padding-left: 10px; padding-right: 10px; gap: 8px; }
   body.tagmode .grp { gap: 6px; }
@@ -59,6 +71,16 @@
     <button data-k="tag">교대</button>
   </div>
 </div>
+<div id="nickBox" hidden>
+  <form id="nickForm" autocomplete="off">
+    <p>랭킹에 올릴 닉네임</p>
+    <input id="nickInput" maxlength="10" placeholder="2~10글자" aria-label="닉네임">
+    <small>실명 대신 별명을 써 주세요</small>
+    <div class="row"><button type="submit">등록</button><button type="button" id="nickLater">나중에</button></div>
+    <small id="nickErr"></small>
+  </form>
+</div>
+<script src="https://cdn.jsdelivr.net/npm/@supabase/supabase-js@2.119.0/dist/umd/supabase.js"></script>
 <script>
 'use strict';
 /* =========================================================
@@ -678,37 +700,38 @@ const OUCH = ['아야!', '왜 때려!', '으악!', '살려줘~', '그만해!', '
 const TAUNTS = ['메롱~', '그게 다야?', '느려~', 'ㅋㅋㅋ', '안 아프지롱'];
 const HIT_WORDS = ['퍽!', '빡!', '쾅!', '콩!', '딱!'];
 const ENEMIES = {
-  chulsoo:   { name: '똘마니 철수', short: '철수', hp: 70, speed: 38, aggr: 0.55, block: 0.1, dmg: 0.55, special: 'none', bodyW: 9,
+  chulsoo:   { skill: 0.05, name: '똘마니 철수', short: '철수', hp: 70, speed: 38, aggr: 0.55, block: 0.1, dmg: 0.55, special: 'none', bodyW: 9,
                hit: ['아야!', '형님~!', '반칙이야!', '선글라스 조심해!'], taunt: ['덤벼!', '쫄았냐?', '선글라스 멋지지?'], ko: '형니이임~!' },
-  mansu:     { name: '덩치 만수', short: '만수', hp: 140, speed: 32, aggr: 0.85, block: 0.15, dmg: 1.1, special: 'rush', specialName: '몸통박치기', bodyW: 13,
+  mansu:     { skill: 0.2, name: '덩치 만수', short: '만수', hp: 140, speed: 32, aggr: 0.85, block: 0.15, dmg: 1.1, special: 'rush', specialName: '몸통박치기', bodyW: 13,
                hit: ['끄떡없다!', '좀 아프군', '으윽!'], taunt: ['간지럽다!', '그게 다냐?'], ko: '쿠웅...' },
-  youngchul: { name: '날쌘돌이 영철', short: '영철', hp: 80, speed: 74, aggr: 1.2, block: 0.2, dmg: 0.85, special: 'none', jumpy: true, dashy: true, bodyW: 8,
+  youngchul: { skill: 0.35, name: '날쌘돌이 영철', short: '영철', hp: 80, speed: 74, aggr: 1.2, block: 0.2, dmg: 0.85, special: 'none', jumpy: true, dashy: true, bodyW: 8,
                hit: ['헉!', '빠른데?', '아얏!'], taunt: ['느려 터졌네~', '여기야 여기~', '잡아보시지~'], ko: '헥헥... 졌다...' },
-  park:      { name: "부두목 '돋보기' 박사장", short: '박사장', hp: 110, speed: 48, aggr: 1.0, block: 0.45, dmg: 1.0, special: 'beam',
+  park:      { skill: 0.5, name: "부두목 '돋보기' 박사장", short: '박사장', hp: 110, speed: 48, aggr: 1.0, block: 0.45, dmg: 1.0, special: 'beam',
                specialName: '돋보기 광선', beamColor: 'sun', beamDmg: 0.8, bodyW: 10,
                hit: ['허허, 제법이군', '으음!', '내 돋보기가!'], taunt: ['젊은이, 아직 멀었네', '허허허'], ko: '허허... 늙었구먼...' },
-  gyumin:    { name: '보스 규민', short: '규민', hp: 100, speed: 50, aggr: 1.05, block: 0.35, dmg: 1.0, special: 'beam',
+  gyumin:    { skill: 0.55, name: '보스 규민', short: '규민', hp: 100, speed: 50, aggr: 1.05, block: 0.35, dmg: 1.0, special: 'beam',
                specialName: '안경빔', beamDmg: 1, boss: true, bodyW: 9, hit: OUCH, taunt: TAUNTS, ko: '으앙~' },
   // ---- 2편 ----
-  doyun:     { name: '샤프 도윤', short: '도윤', hp: 80, speed: 60, aggr: 0.8, block: 0.15, dmg: 0.65, special: 'none', dashy: true, bodyW: 8,
+  doyun:     { skill: 0.3, name: '샤프 도윤', short: '도윤', hp: 80, speed: 60, aggr: 0.8, block: 0.15, dmg: 0.65, special: 'none', dashy: true, bodyW: 8,
                hit: ['내 샤프심!', '아얏!', '부러졌다!'], taunt: ['샤프하게 간다!', '찌릿찌릿~'], ko: '샤프심이... 다 떨어졌어...' },
-  taeho:     { name: '스테이플러 태호', short: '태호', hp: 150, speed: 32, aggr: 0.85, block: 0.2, dmg: 1.05, special: 'rush', specialName: '스테이플러 찍기', bodyW: 13,
+  taeho:     { skill: 0.4, name: '스테이플러 태호', short: '태호', hp: 150, speed: 32, aggr: 0.85, block: 0.2, dmg: 1.05, special: 'rush', specialName: '스테이플러 찍기', bodyW: 13,
                hit: ['쉿! 여긴 도서관이야!', '끄응', '책 떨어진다!'], taunt: ['찍어주마!', '조용히 맞아라!'], ko: '...쉿...' },
-  harin:     { name: '물감 하린', short: '하린', hp: 90, speed: 54, aggr: 1.05, block: 0.3, dmg: 0.9, special: 'beam', specialName: '물감 발사',
+  harin:     { skill: 0.5, name: '물감 하린', short: '하린', hp: 90, speed: 54, aggr: 1.05, block: 0.3, dmg: 0.9, special: 'beam', specialName: '물감 발사',
                beamColor: 'paint', beamDmg: 0.85, bodyW: 8, hit: ['내 그림!', '물감 튀었잖아!', '앗!'], taunt: ['예술은 폭발이야~', '알록달록하게 해줄게'], ko: '내 걸작이...' },
-  gyuminEvil:{ name: '배신자 이규민', short: '이규민', hp: 110, speed: 56, aggr: 1.2, block: 0.45, dmg: 1.1, special: 'beam', specialName: '안경빔',
+  gyuminEvil:{ skill: 0.62, name: '배신자 이규민', short: '이규민', hp: 110, speed: 56, aggr: 1.2, block: 0.45, dmg: 1.1, special: 'beam', specialName: '안경빔',
                beamDmg: 1.1, boss: true, bodyW: 9, hit: ['미안하다 정우야!', '아야!', '푸딩을 위해서야!'], taunt: ['푸딩 평생 무료~', '메롱~ 배신 성공!'], ko: '으앙~ 내 푸딩...' },
-  gangcheol: { name: '자 선배 강철', short: '강철', hp: 120, speed: 46, aggr: 1.1, block: 0.5, dmg: 1.05, special: 'rush', specialName: '30cm 자 찌르기', bodyW: 9,
+  gangcheol: { skill: 0.68, name: '자 선배 강철', short: '강철', hp: 120, speed: 46, aggr: 1.1, block: 0.5, dmg: 1.05, special: 'rush', specialName: '30cm 자 찌르기', bodyW: 9,
                hit: ['정확히 3cm 밀렸군', '흠!', '눈금이 흔들린다!'], taunt: ['넌 1mm도 안 돼', '자로 잰 듯이!'], ko: '측정... 불가...' },
-  jiwoon:    { name: '보스 김지운', short: '김지운', hp: 130, speed: 54, aggr: 1.15, block: 0.45, dmg: 1.1, special: 'beam', specialName: '지우개 가루 폭풍',
+  jiwoon:    { skill: 0.78, name: '보스 김지운', short: '김지운', hp: 130, speed: 54, aggr: 1.15, block: 0.45, dmg: 1.1, special: 'beam', specialName: '지우개 가루 폭풍',
                beamColor: 'eraser', beamDmg: 1.1, boss: true, bodyW: 10, hit: ['내 정장!', '감히!', '지워버리겠다!'], taunt: ['네 존재를 지워주마', '지우개는 내 거야~'], ko: '내... 지우개...' },
 };
 const DIFF = [
-  { name: '순한 맛',     aggr: 0.6,  block: 0.3, dmg: 0.7,  speed: 0.8,  hp: 0.8 },
-  { name: '보통 맛',     aggr: 0.8,  block: 0.6, dmg: 0.85, speed: 0.9,  hp: 0.9 },
-  { name: '매운 맛',     aggr: 1.0,  block: 1.0, dmg: 1.0,  speed: 1.0,  hp: 1.0 },
-  { name: '아주 매운 맛', aggr: 1.2,  block: 1.4, dmg: 1.15, speed: 1.1,  hp: 1.15 },
-  { name: '지옥의 맛',   aggr: 1.45, block: 1.8, dmg: 1.3,  speed: 1.2,  hp: 1.3 },
+  // skill: AI 실력(0~1). 반응 속도, 방어, 반격, 대공, 콤보 확률이 여기서 정해져요.
+  { name: '순한 맛',     skill: 0,    aggr: 0.6,  block: 0.3, dmg: 0.7,  speed: 0.8,  hp: 0.8 },
+  { name: '보통 맛',     skill: 0.3,  aggr: 0.8,  block: 0.6, dmg: 0.85, speed: 0.9,  hp: 0.9 },
+  { name: '매운 맛',     skill: 0.6,  aggr: 1.0,  block: 1.0, dmg: 1.0,  speed: 1.0,  hp: 1.0 },
+  { name: '아주 매운 맛', skill: 0.82, aggr: 1.2,  block: 1.4, dmg: 1.15, speed: 1.1,  hp: 1.15 },
+  { name: '지옥의 맛',   skill: 1,    aggr: 1.45, block: 1.8, dmg: 1.3,  speed: 1.2,  hp: 1.3 },
 ];
 
 /* ---------------- story ---------------- */
@@ -934,7 +957,8 @@ function enemyCfg(id) {
   const m = vs ? DIFF[G.diff - 1] : { aggr: 1, block: 1, dmg: 1, speed: 1, hp: 1 };
   const ramp = 1 + ((vs || b.boss) ? 0.08 : 0) * (G.round - 1);
   return { ...b, aggr: b.aggr * m.aggr * ramp, block: Math.min(0.85, b.block * m.block * ramp),
-    dmg: b.dmg * m.dmg * ramp, speed: b.speed * m.speed, hp: b.hp * m.hp };
+    dmg: b.dmg * m.dmg * ramp, speed: b.speed * m.speed, hp: b.hp * m.hp,
+    skill: vs ? m.skill : (b.skill ?? 0.5) };
 }
 // side: 'me'(플레이어 팀) | 'cpu'. 규민이는 2편에서 플레이어 팀으로도 나와요.
 function newFighter(id, x, face, gauge = 0, side = id === 'me' ? 'me' : 'cpu') {
@@ -958,7 +982,8 @@ function setMenu(items, sel = 0, back = null, delay = 0) {
 }
 function goTitle() {
   setMode('title'); G.bgKind = 'roof'; G.team = null; G.scenePartner = null;
-  setMenu([{ label: '스토리 모드', act: goChapterSelect }, { label: '대전 모드', act: goDifficulty }], G.game === 'vs' ? 1 : 0);
+  setMenu([{ label: '스토리 모드', act: goChapterSelect }, { label: '대전 모드', act: goDifficulty }, { label: '랭킹', act: () => goRanking() }],
+    G.game === 'vs' ? 1 : 0);
 }
 const ch2Open = () => G.prog[0].cleared >= CHAPTERS[0].stages.length;
 function goChapterSelect() {
@@ -1015,7 +1040,7 @@ function resetRound(fresh) {
   projs = []; fx.parts.length = 0; fx.pops.length = 0;
   for (const k in buf) buf[k] = -9;
   Object.assign(G, { timer: 60, combo: 0, comboShow: 0, slowT: 0, roundWinner: null, koText: '', autoTagT: 0 });
-  Object.assign(AI, { t: 0.6, plan: 'wait', reacted: false, reactCd: 0 });
+  aiReset();
   setMode('intro');
   SFX.bell();
 }
@@ -1037,7 +1062,8 @@ function onMatchEnd(won) {
     G.result = { ...rec, ...res, line: pick(won ? ['안경 물어내!', '다음엔 안 져..', '항복! 항복!!'] : ['메롱~ 또 와!', '안경빔 맛 어때?', 'ㅋㅋ 내가 이김']) };
     won ? SFX.win() : SFX.lose();
     setMode('result');
-    setMenu([{ label: '다시 하기', act: () => startVs(G.diff) }, { label: '난이도', act: goDifficulty }, { label: '타이틀', act: goTitle }], 0, goTitle, 1.0);
+    setMenu([{ label: '다시 하기', act: () => startVs(G.diff) }, { label: '랭킹', act: () => goRanking(G.diff) }, { label: '타이틀', act: goTitle }], 0, goTitle, 1.0);
+    syncResult();
     return;
   }
   const c = CH(), s = c.stages[G.stage];
@@ -1070,14 +1096,16 @@ function startMidEvent(lines) {
 }
 
 /* ---- 대전 점수 & 기록 (나중에 서버 랭킹 붙일 자리) ---- */
+// 서버 함수 public.vs_score 와 같은 공식이에요. 소수 오차가 없도록 배율을 10배 정수로 계산해요.
 function computeVsScore(r) {
-  const mul = [1, 1.3, 1.7, 2.2, 3][r.difficulty - 1];
+  const mul10 = [10, 13, 17, 22, 30][r.difficulty - 1];
   let s = r.damage * 3 + r.maxCombo * 25 + r.rounds[0] * 300;
   if (r.won) s += 1000 + Math.max(0, 180 - r.timeSec) * 5 + r.hpLeft * 5;
-  return Math.round(s * mul);
+  return Math.round(s * mul10 / 10);
 }
 function submitResult(rec) {
-  // TODO(랭킹): 여기서 서버로 rec을 보내면 돼요. 지금은 이 기기에만 저장해요.
+  // 이 기기에 먼저 저장하고, 온라인 랭킹용 대기열에 넣어요(보내기는 netFlush).
+  const q = loadJSON(PENDING_KEY, []); q.push(rec); saveJSON(PENDING_KEY, q.slice(-20));
   const list = loadJSON('gyumin-vs-records', []);
   list.unshift(rec); saveJSON('gyumin-vs-records', list.slice(0, 20));
   const prev = G.vsBest[rec.difficulty] || 0, isBest = rec.score > prev;
@@ -1085,6 +1113,135 @@ function submitResult(rec) {
   rec.won ? G.rec.w++ : G.rec.l++; saveJSON('gyumin-fight', G.rec);
   return { isBest, best: Math.max(prev, rec.score) };
 }
+
+/* ---------------- 온라인 랭킹 (Supabase) ---------------- */
+// publishable 키는 브라우저에 넣도록 만든 공개 키예요. 실제 권한은 DB의 RLS와 함수가 막아요.
+const SB_URL = 'https://ibjebejrkscyinkcjaky.supabase.co';
+const SB_KEY = 'sb_publishable_OKgT9Bapovf9TO6NNZsMpw_IqxlhfxF';
+const PENDING_KEY = 'gyumin-vs-pending';
+const NICK_FLAG = 'gyumin-nick-set'; // 닉네임이 있는 기기만 시작할 때 대기 기록을 자동 전송(없는 사람에게 익명 계정을 만들지 않으려고)
+// 서버가 "잘못된 기록"이라고 답한 코드: 다시 보내도 소용없으니 대기열에서 버려요.
+const DROP_CODES = new Set(['GV001', '23514', '23505', '22P02', '22003', '22007', '22008']);
+const NET = { sb: null, ready: null, uid: null, nick: null, busy: null };
+function netInit() {
+  if (NET.ready) return NET.ready;
+  NET.ready = (async () => {
+    if (!window.supabase || !window.supabase.createClient) throw new Error('supabase sdk unavailable');
+    NET.sb = NET.sb || window.supabase.createClient(SB_URL, SB_KEY);
+    let session = (await NET.sb.auth.getSession()).data.session;
+    if (!session) {
+      const r = await NET.sb.auth.signInAnonymously();
+      if (r.error) throw r.error;
+      session = r.data.session;
+    }
+    NET.uid = session.user.id;
+    const { data, error } = await NET.sb.from('players').select('nickname').eq('id', NET.uid).maybeSingle();
+    if (error) throw error;
+    NET.nick = data ? data.nickname : null;
+    if (NET.nick) saveJSON(NICK_FLAG, 1);
+  })();
+  NET.ready.catch(() => { NET.ready = null; });
+  return NET.ready;
+}
+// 대기열의 기록을 차례로 보내요. 마지막으로 보낸 기록의 순위 정보를 돌려줘요.
+function netFlush() {
+  if (NET.busy) return NET.busy;
+  NET.busy = (async () => {
+    await netInit();
+    if (!NET.nick) return 'needNick';
+    let last = null;
+    for (let q = loadJSON(PENDING_KEY, []); q.length; q = loadJSON(PENDING_KEY, [])) {
+      const rec = q[0];
+      const { data, error } = await NET.sb.rpc('submit_vs_record', { p: rec });
+      if (error && !DROP_CODES.has(error.code)) throw error;
+      saveJSON(PENDING_KEY, q.slice(1));
+      if (!error) last = { ...data, difficulty: rec.difficulty, at: rec.at };
+    }
+    return last;
+  })();
+  NET.busy.finally(() => { NET.busy = null; }).catch(() => {});
+  return NET.busy;
+}
+function netSetNickname(nick) {
+  return netInit().then(async () => {
+    const { data, error } = await NET.sb.rpc('set_nickname', { p_nickname: nick });
+    if (error) throw error;
+    NET.nick = data;
+    saveJSON(NICK_FLAG, 1);
+    return data;
+  });
+}
+// 결과 화면의 온라인 상태: 'sending' | 'needNick' | 'later' | 'offline' | { rank, total, best, score }
+function syncResult() {
+  const res = G.result;
+  if (!res) return;
+  res.net = 'sending';
+  netFlush().then(r => {
+    if (G.result !== res) return;
+    if (r === 'needNick') { res.net = 'needNick'; openNick(syncResult, () => { res.net = 'later'; }); }
+    else res.net = r && r.at === res.at ? r : 'offline';
+  }).catch(() => { if (G.result === res) res.net = 'offline'; });
+}
+
+/* ---- 닉네임 입력 창 ---- */
+const nickBox = document.getElementById('nickBox'), nickInput = document.getElementById('nickInput');
+const nickErr = document.getElementById('nickErr');
+let nickCb = null;
+const nickOpen = () => !nickBox.hidden;
+function openNick(onDone, onLater) {
+  nickCb = { onDone, onLater };
+  nickInput.value = NET.nick || ''; nickErr.textContent = '';
+  nickBox.hidden = false;
+  for (const k in held) held[k] = false;
+  setTimeout(() => nickInput.focus(), 30);
+}
+function closeNick(later) {
+  nickBox.hidden = true; nickInput.blur();
+  const cb = nickCb; nickCb = null;
+  if (cb) (later ? cb.onLater : cb.onDone)?.();
+}
+document.getElementById('nickForm').addEventListener('submit', e => {
+  e.preventDefault();
+  const v = nickInput.value.trim().replace(/\s+/g, ' ');
+  if (v.length < 2 || v.length > 10) { nickErr.textContent = '2~10글자로 써 주세요'; return; }
+  nickErr.textContent = '등록 중...';
+  netSetNickname(v).then(() => closeNick(false))
+    .catch(err => { nickErr.textContent = err && err.code === 'GV001' ? '2~10글자로 써 주세요' : '인터넷 연결을 확인해 주세요'; });
+});
+document.getElementById('nickLater').addEventListener('click', () => closeNick(true));
+nickBox.addEventListener('keydown', e => { e.stopPropagation(); if (e.key === 'Escape') closeNick(true); });
+
+/* ---- 랭킹 화면 ---- */
+const RANK_BACK = { x: 4, y: 3, w: 30, h: 13 }, RANK_NICK = { x: W - 74, y: 3, w: 52, h: 13 };
+const rankTab = i => ({ x: 10 + i * 48, y: 20, w: 44, h: 14 });
+function goRanking(d = G.diff) {
+  setMode('ranking'); G.bgKind = 'roof';
+  G.rank = { d, rows: null, mine: null, status: 'loading', req: 0 };
+  loadRanking();
+}
+async function loadRanking() {
+  const R = G.rank, req = ++R.req;
+  R.status = 'loading';
+  try {
+    await netInit();
+    if (NET.nick && loadJSON(PENDING_KEY, []).length) await netFlush().catch(() => {});
+    const [lb, mine] = await Promise.all([
+      NET.sb.rpc('get_leaderboard', { p_difficulty: R.d, p_limit: 8 }),
+      NET.sb.rpc('get_my_rank', { p_difficulty: R.d }),
+    ]);
+    if (req !== R.req || G.rank !== R) return;
+    if (lb.error) throw lb.error;
+    if (mine.error) throw mine.error;
+    R.rows = lb.data; R.mine = mine.data; R.status = 'ok';
+  } catch (e) {
+    if (req === R.req) R.status = 'error';
+  }
+}
+function rankSetDiff(d) {
+  if (d < 1 || d > 5 || d === G.rank.d) return;
+  G.rank.d = d; G.rank.rows = null; G.rank.mine = null; SFX.pop(); loadRanking();
+}
+function rankNick() { openNick(() => { loadRanking(); }, null); }
 
 /* ---------------- dialogue ---------------- */
 const lineText = ln => (typeof ln.text === 'function' ? ln.text() : ln.text);
@@ -1198,6 +1355,11 @@ function uiInput(k) {
   }
   if (G.mode === 'story') { if (k === 'ok' || k === 'next') dlgAdvance(); else if (k === 'back') dlgSkip(); return true; }
   if (G.mode === 'theEnd') { if (G.modeT > 1.5 && (k === 'ok' || k === 'back')) goTitle(); return true; }
+  if (G.mode === 'ranking') {
+    if (k === 'prev') rankSetDiff(G.rank.d - 1); else if (k === 'next') rankSetDiff(G.rank.d + 1);
+    else if (k === 'back') { SFX.pop(); goTitle(); }
+    return true;
+  }
   return false;
 }
 const UI_KEYS = { ArrowUp: 'prev', KeyW: 'prev', ArrowLeft: 'prev', KeyA: 'prev', ArrowDown: 'next', KeyS: 'next',
@@ -1206,10 +1368,12 @@ const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'righ
   ArrowDown: 'block', KeyS: 'block', KeyL: 'block', KeyJ: 'punch', KeyZ: 'punch', KeyK: 'kick', KeyX: 'kick',
   KeyI: 'special', KeyC: 'special', KeyO: 'tag', KeyV: 'tag', ShiftLeft: 'dash', ShiftRight: 'dash' };
 addEventListener('keydown', e => {
+  if (nickOpen()) return; // 닉네임 입력 중에는 게임 키를 쓰지 않아요
   ac();
   if (e.code === 'KeyM') { if (!e.repeat) toggleMute(); return; }
   const ui = UI_KEYS[e.code];
-  if (MENU_MODES.has(G.mode) || G.mode === 'story' || G.mode === 'theEnd') {
+  if (G.mode === 'ranking' && e.code === 'KeyN') { e.preventDefault(); rankNick(); return; }
+  if (MENU_MODES.has(G.mode) || G.mode === 'story' || G.mode === 'theEnd' || G.mode === 'ranking') {
     if (ui) { e.preventDefault(); if (!e.repeat) uiInput(ui); }
     return;
   }
@@ -1254,44 +1418,157 @@ cv.addEventListener('pointerdown', e => {
   if (isMenu()) { menuTap(x, y); return; }
   if (G.mode === 'story') { if (inRect(x, y, SKIP_BTN)) dlgSkip(); else dlgAdvance(); return; }
   if (G.mode === 'theEnd') uiInput('ok');
+  if (G.mode === 'ranking') {
+    if (inRect(x, y, RANK_BACK)) { SFX.pop(); goTitle(); return; }
+    if (inRect(x, y, RANK_NICK)) { rankNick(); return; }
+    for (let i = 0; i < 5; i++) if (inRect(x, y, rankTab(i))) { rankSetDiff(i + 1); return; }
+  }
 });
 
 /* ---------------- AI ---------------- */
-const AI = { t: 0, plan: 'wait', reacted: false, reactCd: 0 };
+// 반응 속도 모델: 적은 플레이어의 '조금 전 모습'(반응 지연만큼 늦은 기록)을 보고
+// 상황(공격이 날아옴, 헛친 뒤 경직, 점프로 들어옴, 광선)에 맞게 대응해요.
+// 실력(skill 0~1)이 높을수록 반응이 빠르고, 실수가 적고, 반격·대공·콤보를 자주 해요.
+const AI = { t: 0, plan: 'wait', hist: [], jumpId: 0, seenAtk: null, answer: null, punishFor: null, punishing: null,
+  aaJump: -1, aaGo: false, comboFor: null, comboGo: false, combo: 0 };
+function aiReset() {
+  Object.assign(AI, { t: 0.6, plan: 'wait', hist: [], jumpId: 0, seenAtk: null, answer: null, punishFor: null, punishing: null,
+    aaJump: -1, aaGo: false, comboFor: null, comboGo: false, combo: 0 });
+}
+const mix = (a, b, t) => a + (b - a) * t;
+function aiSkill(R) {
+  const s = clamp(R.skill ?? 0.5, 0, 1);
+  return {
+    s,
+    react: mix(0.45, 0.12, s),     // 반응 지연(초)
+    err: mix(0.4, 0.05, s),        // 판단 실수 확률
+    guard: mix(0.3, 0.95, s),      // 보이는 공격을 막을 확률
+    stance: mix(0.04, 0.4, s),     // 가까이서 미리 막고 기다릴 확률
+    punish: mix(0.15, 0.95, s),    // 헛친 공격에 반격할 확률
+    antiAir: mix(0.05, 0.85, s),   // 점프 공격을 떨어뜨릴 확률
+    combo: s < 0.4 ? 0 : mix(0.25, 0.9, (s - 0.4) / 0.6), // 맞힌 뒤 이어치기 확률
+    interrupt: mix(0, 0.8, s),     // 필살기 준비 동작을 끊을 확률
+    taunt: mix(0.1, 0, s), wait: mix(0.2, 0.03, s),
+    footsies: s >= 0.4,            // 거리 싸움(사거리 끝에서 찌르기) 사용
+  };
+}
+// 매 프레임 플레이어 모습을 기록해 둬요(최근 0.8초).
+function aiRecord() {
+  const prev = AI.hist[AI.hist.length - 1];
+  if (prev && prev.onGround && !me.onGround) AI.jumpId++;
+  AI.hist.push({ t: T, x: me.x, y: me.y, vy: me.vy, onGround: me.onGround, state: me.state,
+    atk: me.atk, atkT: me.atk ? me.t : 0, hasHit: !!(me.atk && me.atk.hasHit), jumpId: AI.jumpId });
+  while (AI.hist.length > 2 && AI.hist[1].t < T - 0.8) AI.hist.shift();
+}
+function aiSee(delay) {
+  const h = AI.hist;
+  for (let i = h.length - 1; i >= 0; i--) if (h[i].t <= T - delay) return h[i];
+  return h[0];
+}
 function aiIntent(g, p, dt) {
-  const it = { move: 0, jump: false, block: false, attack: null };
-  const R = g.cfg;
-  AI.t -= dt; AI.reactCd -= dt;
-  const dist = Math.abs(p.x - g.x), dir = Math.sign(p.x - g.x) || 1;
-  if (p.state === 'attack' && p.t < 0.12 && !AI.reacted && dist < 44) {
-    AI.reacted = true;
-    if (AI.reactCd <= 0 || p.atk.name === 'special') {
-      AI.reactCd = 0.9;
-      const chance = p.atk.name === 'special' ? R.block * 0.7 : R.block;
-      if (Math.random() < chance) { AI.plan = 'block'; AI.t = p.atk.name === 'special' ? 0.6 : 0.35; }
+  const it = { move: 0, jump: false, block: false, attack: null, dash: null };
+  const R = g.cfg, K = aiSkill(R);
+  const ok = pr => Math.random() < pr * (1 - K.err);
+  const seen = aiSee(K.react) || { x: p.x, y: p.y, vy: 0, onGround: true, state: 'idle', atk: null, atkT: 0, hasHit: false, jumpId: 0 };
+  const dist = Math.abs(seen.x - g.x), dir = Math.sign(p.x - g.x) || 1;
+  AI.t -= dt;
+  if (g.state !== 'attack') AI.combo = 0;
+
+  // 0) 콤보: 내 펀치/킥이 맞았으면 이어치기 (펀치 → 펀치 → 킥)
+  if (g.state === 'attack' && g.atk.hasHit && (g.atk.name === 'punch' || g.atk.name === 'kick')) {
+    if (AI.comboFor !== g.atk) { AI.comboFor = g.atk; AI.comboGo = AI.combo < 2 && ok(K.combo); if (AI.comboGo) AI.combo++; }
+    if (AI.comboGo) it.attack = AI.combo >= 2 ? 'kick' : 'punch';
+    return it;
+  }
+
+  // 1) 보이는 플레이어 공격에 대응: 막기 / 필살기 끊기 / 백스텝 / 헛친 뒤 반격
+  const pa = seen.state === 'attack' ? seen.atk : null;
+  if (pa) {
+    const d = pa.d, activeEnd = d.start + d.active, total = activeEnd + d.rec;
+    if (AI.seenAtk !== pa) {
+      AI.seenAtk = pa; AI.answer = null;
+      const threat = !d.proj && dist < (d.range || 20) + 14;
+      if (threat && seen.atkT < activeEnd) {
+        if (pa.name === 'special' && seen.atkT < d.start - 0.15 && dist < 24 && ok(K.interrupt)) AI.answer = 'interrupt';
+        else if (pa.name === 'special' && g.dashCd <= 0 && ok(K.s)) AI.answer = 'backstep';
+        else if (ok(K.guard)) AI.answer = 'guard';
+      }
+    }
+    if (AI.answer === 'interrupt') { it.attack = 'punch'; AI.answer = null; return it; }
+    if (AI.answer === 'backstep') { it.dash = 'back'; AI.answer = 'guard'; return it; }
+    if (AI.answer === 'guard' && seen.atkT < activeEnd + 0.05) { it.block = true; return it; }
+    // 헛친 뒤 경직: 한 번 판단해서 반격
+    if (!seen.hasHit && seen.atkT >= activeEnd && total - seen.atkT > 0.04 && AI.punishFor !== pa) {
+      AI.punishFor = pa; AI.punishing = ok(K.punish) ? pa : null;
     }
   }
-  if (p.state !== 'attack') AI.reacted = false;
+  if (AI.punishing) {
+    if (!pa || pa !== AI.punishing || p.state !== 'attack') AI.punishing = null;
+    else {
+      const real = Math.abs(p.x - g.x);
+      if (real <= 24) it.attack = 'punch';
+      else if (real <= 29) it.attack = 'kick';
+      else if (real < 70 && K.s >= 0.5 && g.dashCd <= 0) it.dash = 'fwd';
+      else it.move = dir;
+      return it;
+    }
+  }
+
+  // 2) 대공: 점프로 들어오는 상대를 내려올 때 펀치로 떨어뜨리기
+  if (!seen.onGround && dist < 60) {
+    if (AI.aaJump !== seen.jumpId) { AI.aaJump = seen.jumpId; AI.aaGo = ok(K.antiAir); }
+    if (AI.aaGo) {
+      const real = Math.abs(p.x - g.x);
+      if (g.onGround) {
+        if (real < 24 && p.y > -34) it.attack = 'punch';                 // 낮게 내려왔으면 지상 펀치
+        else if (real < 46 && g.state !== 'attack') { it.jump = true; AI.plan = 'aaKick'; } // 마주 뛰어올라 공중 킥
+      } else if (real < 26 && g.state !== 'attack') it.attack = 'kick';
+      return it;
+    }
+    if (dist < 34 && ok(K.guard * 0.6)) { it.block = true; return it; }
+  }
+
+  // 3) 날아오는 광선: 점프로 넘거나 막기
+  for (const pr of projs) {
+    if (pr.owner.side !== 'me' || Math.sign(g.x - pr.x) !== Math.sign(pr.vx)) continue;
+    const pd = Math.abs(pr.x - g.x);
+    if (pd < 70) {
+      if (pd < 46 && g.onGround && ok(K.s * 0.8)) it.jump = true; else if (ok(K.guard)) it.block = true;
+      return it;
+    }
+  }
+
+  // 4) 중립: 일정 간격으로 행동을 정해요
   if (AI.t <= 0) {
-    const r = Math.random(), jumpy = R.jumpy ? 0.32 : 0;
+    const r = Math.random(), jumpy = R.jumpy ? 0.2 : 0;
     if (R.special === 'beam' && g.gauge >= 50 && dist > 48 && r < 0.4) AI.plan = 'beam';
     else if (R.special === 'rush' && g.gauge >= 50 && dist > 28 && dist < 110 && r < 0.45) AI.plan = 'rush';
-    else if (dist > 30) AI.plan = r < 0.72 - jumpy ? 'approach' : r < 0.84 ? 'jumpin' : 'wait';
-    else AI.plan = r < 0.36 - jumpy / 2 ? 'punch' : r < 0.6 - jumpy / 2 ? 'kick' : r < 0.72 ? 'block' : r < 0.84 ? 'retreat' : r < 0.93 + jumpy ? 'jumpin' : 'taunt';
-    AI.t = rand(0.25, 0.6) / R.aggr;
+    else if (K.footsies) { // 거리 싸움: 상대 펀치 사거리 바로 밖에서 기회를 봐요
+      if (dist > 44) AI.plan = r < 0.85 - jumpy ? 'approach' : 'jumpin';
+      else if (dist > 31) AI.plan = r < 0.35 ? 'poke' : r < 0.65 ? 'hover' : r < 0.85 - jumpy ? 'approach' : 'jumpin';
+      else AI.plan = r < 0.3 ? 'punch' : r < 0.5 ? 'kick' : r < 0.5 + K.stance ? 'guard' : r < 0.9 ? 'hover' : r < 0.9 + K.taunt ? 'taunt' : 'punch';
+    } else {
+      if (dist > 30) AI.plan = r < 0.72 - jumpy ? 'approach' : r < 0.84 ? 'jumpin' : r < 0.84 + K.wait ? 'wait' : 'approach';
+      else AI.plan = r < 0.34 ? 'punch' : r < 0.56 ? 'kick' : r < 0.56 + K.stance ? 'guard' : r < 0.76 ? 'retreat'
+        : r < 0.76 + jumpy ? 'jumpin' : r < 0.76 + jumpy + K.taunt ? 'taunt' : 'wait';
+    }
+    AI.t = rand(0.2, 0.5) / R.aggr;
     const dashP = 0.25 * R.aggr * (R.dashy ? 1.8 : 1);
     if (AI.plan === 'approach' && dist > 70 && Math.random() < dashP) it.dash = 'fwd';
     else if (AI.plan === 'retreat' && Math.random() < 0.3) it.dash = 'back';
   }
   switch (AI.plan) {
-    case 'approach': it.move = dir; if (dist < 20) AI.t = 0; break;
+    case 'approach': it.move = dir; if (dist < 22) AI.t = 0; break;
     case 'retreat': it.move = -dir; break;
-    case 'block': it.block = true; break;
+    case 'guard': it.block = true; break;
+    case 'hover': if (dist > 36) it.move = dir; else if (dist < 30) it.move = -dir; break;
+    case 'poke': if (dist <= 30) { it.attack = 'kick'; AI.plan = 'hover'; } else it.move = dir; break;
     case 'punch': case 'kick':
-      if (dist < 26) { it.attack = AI.plan; AI.plan = 'wait'; } else it.move = dir; break;
+      if (dist < (AI.plan === 'kick' ? 29 : 25)) { it.attack = AI.plan; AI.plan = K.footsies ? 'hover' : 'wait'; } else it.move = dir; break;
     case 'beam': case 'rush': it.attack = AI.plan; AI.plan = 'wait'; break;
     case 'jumpin': it.jump = true; it.move = dir; AI.plan = 'airatk'; break;
     case 'airatk': if (!g.onGround && dist < 24 && g.vy > -60) { it.attack = 'kick'; AI.plan = 'wait'; } break;
+    case 'aaKick': if (!g.onGround && Math.abs(p.x - g.x) < 26) { it.attack = 'kick'; AI.plan = 'wait'; } else if (g.onGround && g.t > 0.1) AI.plan = 'wait'; break;
     case 'taunt':
       if (g.state === 'idle') { g.state = 'taunt'; g.t = 0; g.bubble = { text: pick(R.taunt), t: 0.9 }; }
       AI.plan = 'wait'; break;
@@ -1475,7 +1752,8 @@ function timeOver() {
 
 function rage(f) {
   f.raged = true;
-  f.cfg = { ...f.cfg, aggr: f.cfg.aggr * 1.35, speed: f.cfg.speed * 1.2, block: Math.min(0.85, f.cfg.block * 1.2) };
+  f.cfg = { ...f.cfg, aggr: f.cfg.aggr * 1.35, speed: f.cfg.speed * 1.2, block: Math.min(0.85, f.cfg.block * 1.2),
+    skill: Math.min(1, (f.cfg.skill ?? 0.5) + 0.15) };
   f.speed = f.cfg.speed; f.gauge = Math.min(100, f.gauge + 50);
   f.bubble = { text: '이제 진심이다!!', t: 1.3 };
   popup('진심 모드!', f.x, GROUND - 66, P.cyan, 14, 1.2);
@@ -1567,6 +1845,7 @@ function update(rawDt) {
     if (me.justAtk) buf[me.justAtk === 'airkick' ? (T - buf.kick < 0.15 ? 'kick' : 'punch') : me.justAtk === 'beam' ? 'special' : me.justAtk] = -9;
     if (me.justJump) buf.up = -9;
     if (me.justDash) buf.dash = -9;
+    aiRecord();
     stepFighter(foe, me, aiIntent(foe, me, dt), dt);
     separate();
     if (G.team) updateTeam(dt);
@@ -1575,7 +1854,7 @@ function update(rawDt) {
     if (G.mode === 'fight' && G.game === 'story' && foe.cfg.boss && !foe.raged && foe.hp > 0 && foe.hp < foe.maxHp / 2) rage(foe);
     if (foe.raged && Math.random() < rawDt * 8) fx.parts.push({ x: foe.x + rand(-8, 8), y: GROUND + foe.y - rand(4, 44), vx: 0, vy: -20, g: 0, life: 0.4, max: 0.4, color: P.cyan, size: 1, kind: 'px' });
     if (G.mode === 'fight' && G.timer <= 0) { G.timer = 0; timeOver(); }
-  } else if (!['title', 'chapterSelect', 'stageSelect', 'difficulty', 'theEnd'].includes(G.mode)) {
+  } else if (!['title', 'chapterSelect', 'stageSelect', 'difficulty', 'theEnd', 'ranking'].includes(G.mode)) {
     stepFighter(me, foe, NO_INPUT, dt);
     stepFighter(foe, me, NO_INPUT, dt);
     if (G.scenePartner) stepFighter(G.scenePartner, foe, NO_INPUT, dt);
@@ -1866,11 +2145,11 @@ function drawTitle(full) {
   text('규민이 때리기', W / 2 + 1, 24, 24, P.red);
   text('규민이 때리기', W / 2, 22, 24, P.yellow);
   text('안경파 소탕 작전', W / 2, 42, 10, P.white);
-  drawMenu(W / 2, 56, 96, 16, 5);
+  drawMenu(W / 2, 50, 96, 15, 4);
   const info = [];
   CHAPTERS.forEach((c, i) => { if (G.prog[i].cleared) info.push(`${i + 1}편 ${Math.min(G.prog[i].cleared, c.stages.length)}/${c.stages.length}`); });
   if (G.rec.w || G.rec.l) info.push(`대전 ${G.rec.w}승 ${G.rec.l}패`);
-  if (info.length) text(info.join('  ·  '), W / 2, 104, 8, P.cyan);
+  if (info.length) text(info.join('  ·  '), W / 2, 114, 8, P.cyan);
   if (!touchUI()) text((T % 8) < 4 ? '↑↓ 선택  ·  스페이스/엔터 결정  ·  M 소리' : '←← →→ / Shift 대시  ·  타이밍 맞춰 막기 = 퍼펙트 가드', W / 2, 138, 8, P.white);
 }
 
@@ -1935,8 +2214,50 @@ function drawVsResult() {
     text(k, x, y, 8, P.gray, 'left', null);
     text(v, x + 84, y, 8, P.ink, 'right', null);
   });
-  drawBubble(r.line, W / 2, 112);
+  const n = r.net;
+  const netText = n === 'sending' ? '온라인 랭킹에 등록 중...'
+    : n === 'needNick' ? '닉네임을 정하면 랭킹에 올라가요'
+    : n === 'later' ? '나중에 랭킹 화면에서 닉네임을 정하면 등록돼요'
+    : n === 'offline' ? '오프라인이에요. 다음에 접속하면 등록해요'
+    : n && n.rank ? `온라인 랭킹 ${n.rank}위 / ${n.total}명` + (n.best > n.score ? `  (내 최고 ${n.best}점)` : '')
+    : '';
+  if (netText) text(netText, W / 2, 104, 8, n && n.rank ? P.blue : P.gray, 'center', null);
   drawMenu(W / 2, 118, 60, 15, 6, { horizontal: true });
+}
+
+function drawRanking() {
+  const R = G.rank;
+  ctx.fillStyle = 'rgba(26,28,44,0.78)'; ctx.fillRect(0, 0, W, H);
+  text('대전 랭킹', W / 2, 10, 12, P.yellow);
+  box(RANK_BACK.x, RANK_BACK.y, RANK_BACK.w, RANK_BACK.h, P.ink, P.white);
+  text('뒤로', RANK_BACK.x + RANK_BACK.w / 2, RANK_BACK.y + 7, 8, P.white, 'center', null);
+  box(RANK_NICK.x, RANK_NICK.y, RANK_NICK.w, RANK_NICK.h, P.ink, P.white);
+  text(NET.nick ? '닉네임 변경' : '닉네임 등록', RANK_NICK.x + RANK_NICK.w / 2, RANK_NICK.y + 7, 8, P.white, 'center', null);
+  for (let i = 0; i < 5; i++) {
+    const t = rankTab(i), sel = R.d === i + 1;
+    box(t.x, t.y, t.w, t.h, sel ? P.yellow : P.dgray, P.ink);
+    text(`${i + 1}단계`, t.x + t.w / 2, t.y + 8, 8, sel ? P.ink : P.lgray, 'center', null);
+  }
+  text(DIFF[R.d - 1].name, W / 2, 41, 8, P.lgray);
+  if (R.status === 'loading' && !R.rows) { text('불러오는 중...', W / 2, 84, 10, P.white); }
+  else if (R.status === 'error') { text('랭킹을 불러오지 못했어요', W / 2, 78, 10, P.pink); text('인터넷 연결을 확인해 주세요', W / 2, 92, 8, P.lgray); }
+  else if (R.rows && !R.rows.length) { text('아직 기록이 없어요. 첫 번째가 되어 보세요!', W / 2, 84, 10, P.white); }
+  else if (R.rows) {
+    R.rows.forEach((row, i) => {
+      const y = 52 + i * 10;
+      if (row.is_me) { ctx.fillStyle = 'rgba(255,205,117,0.25)'; ctx.fillRect(14, y - 5, W - 28, 10); }
+      const c = row.is_me ? P.yellow : P.white;
+      text(`${row.rank}위`, 40, y, 8, row.rank <= 3 ? P.orange : c, 'right', null);
+      text(row.nickname, 50, y, 8, c, 'left', null);
+      text(row.won ? '승' : '패', 176, y, 8, row.won ? P.lgreen : P.lgray, 'center', null);
+      text(`${row.score}점`, W - 18, y, 8, c, 'right', null);
+    });
+  }
+  const m = R.mine;
+  const mineText = !NET.nick ? '닉네임을 등록하면 대전 기록이 랭킹에 올라가요'
+    : m && m.rank ? `내 순위 ${m.rank}위 / ${m.total}명  ·  최고 ${m.best}점  (${NET.nick})`
+    : m ? `아직 이 난이도 기록이 없어요  (${NET.nick})` : '';
+  if (mineText) text(mineText, W / 2, 136, 8, P.cyan, 'center', null);
 }
 
 function drawLose() {
@@ -1976,7 +2297,7 @@ function draw() {
   ctx.save();
   if (fx.shakeT > 0) ctx.translate(Math.round(rand(-1, 1) * fx.shakeM), Math.round(rand(-1, 1) * fx.shakeM));
   ctx.drawImage(bgOf(G.bgKind), 0, 0);
-  const menuBg = ['title', 'chapterSelect', 'stageSelect', 'difficulty'].includes(G.mode);
+  const menuBg = ['title', 'chapterSelect', 'stageSelect', 'difficulty', 'ranking'].includes(G.mode);
   if (menuBg) {
     drawTitle(G.mode === 'title');
   } else {
@@ -2012,6 +2333,7 @@ function draw() {
   if (G.mode === 'chapterSelect') drawChapterSelect();
   if (G.mode === 'stageSelect') drawStageSelect();
   if (G.mode === 'difficulty') drawDifficulty();
+  if (G.mode === 'ranking') drawRanking();
   if (G.mode === 'story') drawDialog();
   if (G.mode === 'result') drawVsResult();
   if (G.mode === 'lose') drawLose();
@@ -2022,6 +2344,7 @@ function draw() {
 }
 
 goTitle();
+if (loadJSON(PENDING_KEY, []).length && loadJSON(NICK_FLAG, 0)) netFlush().catch(() => {});
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;

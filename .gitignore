@@ -1,1 +1,6 @@
 **/.DS_Store
+
+# Supabase 비밀값 (커밋 금지)
+supabase/.db-password.env
+supabase/.temp/
+supabase/.branches/
