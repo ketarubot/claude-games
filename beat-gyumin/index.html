@@ -563,6 +563,8 @@ const SFX = {
   lose() { [392, 370, 349, 330].forEach((f, i) => tone(f, 0.25, { type: 'triangle', delay: i * 0.22, vol: 0.12 })); },
   rage() { [220, 277, 330, 440].forEach((f, i) => tone(f, 0.12, { type: 'sawtooth', delay: i * 0.06, vol: 0.07 })); },
   nope() { tone(160, 0.1, { vol: 0.06 }); },
+  dash() { noise(0.08, 0.08, 0, 1800); tone(220, 0.08, { type: 'triangle', slide: 220, vol: 0.04 }); },
+  perfect() { tone(1568, 0.12, { type: 'triangle', vol: 0.12 }); tone(2349, 0.2, { type: 'triangle', vol: 0.09, delay: 0.05 }); noise(0.04, 0.08, 0, 4000); },
   pop() { tone(420, 0.05, { type: 'triangle', slide: 260, vol: 0.05 }); },
   blip() { tone(660 + Math.random() * 120, 0.025, { type: 'square', vol: 0.025 }); },
   tag() { tone(523, 0.06, { type: 'triangle', vol: 0.08 }); tone(784, 0.06, { type: 'triangle', vol: 0.08, delay: 0.05 }); tone(1047, 0.08, { type: 'triangle', vol: 0.07, delay: 0.1 }); },
@@ -639,6 +641,8 @@ const POSES = {
   beam:    { hip: [0, -17], neck: [2, -31], eF: [9, -31], hF: [16, -33], eB: [-2, -24], hB: [-5, -19], ...BASE_LEGS },
   rushW:   { hip: [-1, -15], neck: [-4, -28], eF: [0, -22], hF: [4, -24], eB: [-6, -22], hB: [-2, -20], kF: [6, -8], fF: [9, 0], kB: [-6, -8], fB: [-10, 0] },
   rush:    { hip: [1, -15], neck: [9, -26], eF: [10, -20], hF: [13, -24], eB: [5, -20], hB: [9, -18], kF: [6, -8], fF: [10, 0], kB: [-5, -7], fB: [-11, 0] },
+  dash:    { hip: [2, -15], neck: [8, -28], eF: [10, -22], hF: [13, -26], eB: [2, -21], hB: [-4, -18], kF: [8, -8], fF: [12, 0], kB: [-6, -8], fB: [-11, -1] },
+  backstep:{ hip: [-2, -16], neck: [-6, -29], eF: [3, -26], hF: [6, -31], eB: [-8, -25], hB: [-11, -21], kF: [2, -9], fF: [4, 0], kB: [-7, -6], fB: [-12, 0] },
   taunt:   { hip: [0, -17], neck: [0, -31], eF: [6, -22], hF: [3, -18], eB: [-6, -22], hB: [-3, -18], kF: [4, -9], fF: [6, 0], kB: [-4, -9], fB: [-6, 0] },
   win:     { hip: [0, -17], neck: [0, -31], eF: [5, -36], hF: [7, -43], eB: [-5, -36], hB: [-7, -43], kF: [4, -9], fF: [6, 0], kB: [-4, -9], fB: [-6, 0] },
   ko:      { hip: [0, -4], neck: [-14, -5], eF: [-10, -9], hF: [-6, -13], eB: [-12, -1], hB: [-6, 0], kF: [7, -6], fF: [14, -2], kB: [7, -3], fB: [14, -1], headRot: true },
@@ -678,7 +682,7 @@ const ENEMIES = {
                hit: ['아야!', '형님~!', '반칙이야!', '선글라스 조심해!'], taunt: ['덤벼!', '쫄았냐?', '선글라스 멋지지?'], ko: '형니이임~!' },
   mansu:     { name: '덩치 만수', short: '만수', hp: 140, speed: 32, aggr: 0.85, block: 0.15, dmg: 1.1, special: 'rush', specialName: '몸통박치기', bodyW: 13,
                hit: ['끄떡없다!', '좀 아프군', '으윽!'], taunt: ['간지럽다!', '그게 다냐?'], ko: '쿠웅...' },
-  youngchul: { name: '날쌘돌이 영철', short: '영철', hp: 80, speed: 74, aggr: 1.2, block: 0.2, dmg: 0.85, special: 'none', jumpy: true, bodyW: 8,
+  youngchul: { name: '날쌘돌이 영철', short: '영철', hp: 80, speed: 74, aggr: 1.2, block: 0.2, dmg: 0.85, special: 'none', jumpy: true, dashy: true, bodyW: 8,
                hit: ['헉!', '빠른데?', '아얏!'], taunt: ['느려 터졌네~', '여기야 여기~', '잡아보시지~'], ko: '헥헥... 졌다...' },
   park:      { name: "부두목 '돋보기' 박사장", short: '박사장', hp: 110, speed: 48, aggr: 1.0, block: 0.45, dmg: 1.0, special: 'beam',
                specialName: '돋보기 광선', beamColor: 'sun', beamDmg: 0.8, bodyW: 10,
@@ -686,7 +690,7 @@ const ENEMIES = {
   gyumin:    { name: '보스 규민', short: '규민', hp: 100, speed: 50, aggr: 1.05, block: 0.35, dmg: 1.0, special: 'beam',
                specialName: '안경빔', beamDmg: 1, boss: true, bodyW: 9, hit: OUCH, taunt: TAUNTS, ko: '으앙~' },
   // ---- 2편 ----
-  doyun:     { name: '샤프 도윤', short: '도윤', hp: 80, speed: 60, aggr: 0.8, block: 0.15, dmg: 0.65, special: 'none', bodyW: 8,
+  doyun:     { name: '샤프 도윤', short: '도윤', hp: 80, speed: 60, aggr: 0.8, block: 0.15, dmg: 0.65, special: 'none', dashy: true, bodyW: 8,
                hit: ['내 샤프심!', '아얏!', '부러졌다!'], taunt: ['샤프하게 간다!', '찌릿찌릿~'], ko: '샤프심이... 다 떨어졌어...' },
   taeho:     { name: '스테이플러 태호', short: '태호', hp: 150, speed: 32, aggr: 0.85, block: 0.2, dmg: 1.05, special: 'rush', specialName: '스테이플러 찍기', bodyW: 13,
                hit: ['쉿! 여긴 도서관이야!', '끄응', '책 떨어진다!'], taunt: ['찍어주마!', '조용히 맞아라!'], ko: '...쉿...' },
@@ -711,6 +715,9 @@ const DIFF = [
 const CTRL_HINT = () => touchUI()
   ? '(조작) ◀ ▶ 이동, ▲ 점프, 펀치·킥으로 공격, 막기 버튼으로 방어!'
   : '(조작) ← → 이동, ↑ 점프, J 펀치, K 킥, L 막기!';
+const MOVE_HINT = () => touchUI()
+  ? '(팁) ◀▶을 빠르게 두 번 탭하면 대시! 맞기 직전에 막기를 누르면 퍼펙트 가드로 피해 없이 게이지가 찬다!'
+  : '(팁) 방향키 두 번(또는 Shift)으로 대시! 맞기 직전에 막기를 누르면 퍼펙트 가드로 피해 없이 게이지가 찬다!';
 const SPECIAL_HINT = () => touchUI()
   ? '(팁) 아래 게이지가 꽉 차면 필살 버튼으로 거대 뿅망치를 휘두를 수 있다!'
   : '(팁) 아래 게이지가 꽉 차면 I 키로 거대 뿅망치를 휘두를 수 있다!';
@@ -731,6 +738,7 @@ const STAGES = [
       { who: 'me', face: 'normal', text: '규민이 어딨어?' },
       { who: 'chulsoo', face: 'taunt', text: '형님이 너 오면 혼내주랬어! 나는 안경파 막내, 철수다!' },
       { who: 'nar', text: CTRL_HINT },
+      { who: 'nar', text: MOVE_HINT },
       { who: 'chulsoo', face: 'normal', text: '선글라스 쓴 나는 무적이다!' },
     ],
     post: [
@@ -817,6 +825,7 @@ const STAGES2 = [
       { who: 'doyun', face: 'normal', text: '지운 사장님 친위대, 샤프 도윤! 샤프하게 찔러주지!' },
       { who: 'gyumin', face: 'normal', text: '정우야, 힘들면 나랑 교대해. 내 안경빔도 쓸 수 있어.' },
       { who: 'nar', text: TAG_HINT },
+      { who: 'nar', text: MOVE_HINT },
     ],
     post: [
       { who: 'doyun', face: 'hit', text: '샤프심이 다 부러졌어... 도서관에 태호 형이 있다고!' },
@@ -933,7 +942,8 @@ function newFighter(id, x, face, gauge = 0, side = id === 'me' ? 'me' : 'cpu') {
   const hp = side === 'me' ? (id === 'me' ? 100 : 90) : Math.round(cfg.hp);
   return { id, side, cfg, x, y: 0, vx: 0, vy: 0, face, hp, maxHp: hp, dispHp: hp, state: 'idle', t: 0, onGround: true,
     atk: null, gauge, flash: 0, invuln: 0, blockstun: 0, stun: 0, bubble: null, justAtk: null, justJump: false,
-    raged: false, speed: side === 'me' ? (id === 'me' ? 62 : 60) : cfg.speed };
+    raged: false, speed: side === 'me' ? (id === 'me' ? 62 : 60) : cfg.speed,
+    dash: null, dashCd: 0, dashCarry: 0, ghosts: [], ghostT: 0, blockStartT: -9 };
 }
 const newAlly = (x, face) => newFighter('gyumin', clamp(x, 12, W - 12), face, 0, 'me');
 me = newFighter('me', 56, 1); foe = newFighter('gyumin', 200, -1);
@@ -1139,8 +1149,16 @@ function updateFx(dt) {
 
 /* ---------------- input ---------------- */
 const held = { left: false, right: false, up: false, block: false };
-const buf = { punch: -9, kick: -9, special: -9, up: -9, tag: -9 };
-function press(k) { if (k in buf) buf[k] = T; if (k in held) held[k] = true; }
+const buf = { punch: -9, kick: -9, special: -9, up: -9, tag: -9, dash: -9 };
+const lastTap = { left: -9, right: -9 };
+let dashKey = null;
+function press(k) {
+  if (k === 'left' || k === 'right') { // 같은 방향을 0.25초 안에 두 번 = 대시
+    if (T - lastTap[k] < 0.25) { buf.dash = T; dashKey = k; lastTap[k] = -9; } else lastTap[k] = T;
+  }
+  if (k === 'dash') dashKey = held.left ? 'left' : held.right ? 'right' : null;
+  if (k in buf) buf[k] = T; if (k in held) held[k] = true;
+}
 function release(k) { if (k in held) held[k] = false; }
 function takeAttack() {
   let best = null, bt = -9;
@@ -1186,7 +1204,7 @@ const UI_KEYS = { ArrowUp: 'prev', KeyW: 'prev', ArrowLeft: 'prev', KeyA: 'prev'
   ArrowRight: 'next', KeyD: 'next', Enter: 'ok', Space: 'ok', KeyJ: 'ok', KeyZ: 'ok', Escape: 'back', Backspace: 'back' };
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up',
   ArrowDown: 'block', KeyS: 'block', KeyL: 'block', KeyJ: 'punch', KeyZ: 'punch', KeyK: 'kick', KeyX: 'kick',
-  KeyI: 'special', KeyC: 'special', KeyO: 'tag', KeyV: 'tag' };
+  KeyI: 'special', KeyC: 'special', KeyO: 'tag', KeyV: 'tag', ShiftLeft: 'dash', ShiftRight: 'dash' };
 addEventListener('keydown', e => {
   ac();
   if (e.code === 'KeyM') { if (!e.repeat) toggleMute(); return; }
@@ -1207,7 +1225,7 @@ const PAD_UI = { left: 'prev', up: 'prev', right: 'next', punch: 'ok', kick: 'ok
 for (const b of document.querySelectorAll('#pad button')) {
   const k = b.dataset.k;
   const down = e => {
-    e.preventDefault(); ac(); b.setPointerCapture?.(e.pointerId); b.classList.add('on');
+    e.preventDefault(); ac(); try { b.setPointerCapture(e.pointerId); } catch (err) {} b.classList.add('on');
     if (!uiInput(PAD_UI[k])) press(k);
   };
   const up = e => { e.preventDefault(); b.classList.remove('on'); release(k); };
@@ -1261,6 +1279,9 @@ function aiIntent(g, p, dt) {
     else if (dist > 30) AI.plan = r < 0.72 - jumpy ? 'approach' : r < 0.84 ? 'jumpin' : 'wait';
     else AI.plan = r < 0.36 - jumpy / 2 ? 'punch' : r < 0.6 - jumpy / 2 ? 'kick' : r < 0.72 ? 'block' : r < 0.84 ? 'retreat' : r < 0.93 + jumpy ? 'jumpin' : 'taunt';
     AI.t = rand(0.25, 0.6) / R.aggr;
+    const dashP = 0.25 * R.aggr * (R.dashy ? 1.8 : 1);
+    if (AI.plan === 'approach' && dist > 70 && Math.random() < dashP) it.dash = 'fwd';
+    else if (AI.plan === 'retreat' && Math.random() < 0.3) it.dash = 'back';
   }
   switch (AI.plan) {
     case 'approach': it.move = dir; if (dist < 20) AI.t = 0; break;
@@ -1284,7 +1305,8 @@ function startAttack(f, name) {
   f.state = 'attack'; f.t = 0; f.atk = { name, d, hasHit: false, fired: false, lunged: false };
   f.justAtk = name;
   if (d.cost) f.gauge -= d.cost;
-  if (f.onGround) f.vx = name === 'punch' ? f.face * 25 : 0;
+  if (f.onGround) f.vx = (name === 'punch' ? f.face * 25 : 0) + f.dashCarry * 0.6;
+  f.dashCarry = 0;
   if (name === 'special') SFX.charge();
   else if (name === 'beam') { SFX.glint(); f.bubble = { text: (f.cfg || ENEMIES[f.id]).specialName + '!', t: 0.8 }; }
   else if (name === 'rush') { SFX.rush(); f.bubble = { text: (f.cfg || ENEMIES[f.id]).specialName + '!', t: 0.8 }; }
@@ -1294,6 +1316,8 @@ function startAttack(f, name) {
 function stepFighter(f, opp, it, dt) {
   f.t += dt; f.flash -= dt; f.invuln -= dt;
   if (f.bubble) f.bubble.t -= dt;
+  f.dashCd -= dt;
+  if (f.ghosts.length) f.ghosts = f.ghosts.filter(g => (g.t -= dt) > 0);
   if (!f.onGround) f.vy += GRAV * dt;
   f.x += f.vx * dt; f.y += f.vy * dt;
   if (f.y >= 0) {
@@ -1311,6 +1335,15 @@ function stepFighter(f, opp, it, dt) {
   if (f.blockstun > 0) { f.blockstun -= dt; return; }
   if (f.state === 'hit') { if (f.t >= f.stun && f.onGround) f.state = 'idle'; else return; }
   if (f.state === 'taunt') { if (f.t >= 0.85) f.state = 'idle'; else return; }
+  if (f.state === 'dash') {
+    const fwd = f.dash === 'fwd', dur = fwd ? 0.22 : 0.2;
+    f.vx = (fwd ? 170 : -150) * f.face;
+    f.ghostT -= dt;
+    if (f.ghostT <= 0) { f.ghostT = 0.05; f.ghosts.push({ x: f.x, y: f.y, t: 0.12 }); if (f.ghosts.length > 2) f.ghosts.shift(); }
+    if (fwd && f.t > 0.08 && it.attack) { f.dashCarry = f.vx; f.state = 'idle'; } // 대시 공격으로 바로 연결
+    else if (f.t < dur) return;
+    else { f.state = 'idle'; f.vx *= 0.3; }
+  }
 
   if (f.state === 'attack') {
     const d = f.atk.d, n = f.atk.name;
@@ -1338,10 +1371,19 @@ function stepFighter(f, opp, it, dt) {
     }
   }
   if (!f.onGround) { if (f.state !== 'attack') f.state = 'jump'; return; }
+  if (it.dash && f.dashCd <= 0) { startDash(f, it.dash); return; }
   if (it.jump) { f.vy = -JUMP; f.onGround = false; f.state = 'jump'; f.vx = it.move * f.speed * 1.1; f.justJump = true; SFX.jump(); return; }
-  if (it.block) { f.state = 'block'; f.vx = 0; return; }
+  if (it.block) { if (f.state !== 'block') f.blockStartT = T; f.state = 'block'; f.vx = 0; return; }
   f.vx = it.move * f.speed * (it.move === -f.face ? 0.8 : 1);
   f.state = it.move ? 'walk' : 'idle';
+}
+
+function startDash(f, dir) {
+  f.state = 'dash'; f.t = 0; f.dash = dir; f.atk = null; f.ghostT = 0;
+  f.dashCd = 0.35 + (dir === 'fwd' ? 0.22 : 0.2);
+  if (dir === 'back') f.invuln = Math.max(f.invuln, 0.15); // 백스텝 무적
+  f.justDash = true;
+  dust(f.x); SFX.dash();
 }
 
 function tryHit(att, def) {
@@ -1361,7 +1403,15 @@ function applyHit(att, def, d, px, py, name) {
   let mult = att.side === 'cpu' ? att.cfg.dmg : 1;
   if (name === 'beam' && att.cfg) mult *= att.cfg.beamDmg || 1;
   const blocked = def.state === 'block' && def.onGround && def.face === -att.face;
-  if (blocked) {
+  if (blocked && def.side === 'me' && T - def.blockStartT <= 0.15) { // 퍼펙트 가드
+    def.blockstun = 0.05; def.vx = att.face * d.kb * 0.25;
+    def.gauge = Math.min(100, def.gauge + 20);
+    G.stats.perfects = (G.stats.perfects || 0) + 1;
+    burst(px, py, 14, [P.white, P.cyan, P.yellow], 80, 'star');
+    popup('퍼펙트!', def.x, GROUND - 56, P.cyan, 14, 0.8);
+    flash('#ffffff', 0.08); SFX.perfect(); fx.hitStop = 0.08;
+    if (name === 'rush') att.vx = -att.face * 60;
+  } else if (blocked) {
     const dmg = Math.max(1, Math.round(d.dmg * (d.chip || 0.2) * mult));
     def.hp -= dmg; def.blockstun = 0.16; def.vx = att.face * d.kb * 0.5;
     att.gauge = Math.min(100, att.gauge + dmg); def.gauge = Math.min(100, def.gauge + dmg * 2);
@@ -1496,7 +1546,12 @@ function separate() {
 /* ---------------- update ---------------- */
 const NO_INPUT = { move: 0, jump: false, block: false, attack: null };
 function playerIntent() {
-  return { move: (held.right ? 1 : 0) - (held.left ? 1 : 0), jump: T - buf.up < 0.1, block: held.block, attack: takeAttack() };
+  let dash = null;
+  if (T - buf.dash < 0.12) {
+    const dir = dashKey === 'left' ? -1 : dashKey === 'right' ? 1 : me.face;
+    dash = dir === me.face ? 'fwd' : 'back';
+  }
+  return { move: (held.right ? 1 : 0) - (held.left ? 1 : 0), jump: T - buf.up < 0.1, block: held.block, attack: takeAttack(), dash };
 }
 function update(rawDt) {
   T += rawDt; G.modeT += rawDt;
@@ -1507,10 +1562,11 @@ function update(rawDt) {
 
   if (G.mode === 'fight') {
     G.timer -= dt; G.stats.time += dt;
-    me.justAtk = null; me.justJump = false;
+    me.justAtk = null; me.justJump = false; me.justDash = false;
     stepFighter(me, foe, playerIntent(), dt);
     if (me.justAtk) buf[me.justAtk === 'airkick' ? (T - buf.kick < 0.15 ? 'kick' : 'punch') : me.justAtk === 'beam' ? 'special' : me.justAtk] = -9;
     if (me.justJump) buf.up = -9;
+    if (me.justDash) buf.dash = -9;
     stepFighter(foe, me, aiIntent(foe, me, dt), dt);
     separate();
     if (G.team) updateTeam(dt);
@@ -1559,6 +1615,7 @@ function getPose(f) {
     case 'hit': return POSES.hit;
     case 'ko': return f.onGround ? POSES.ko : POSES.hit;
     case 'taunt': return POSES.taunt;
+    case 'dash': return f.dash === 'back' ? POSES.backstep : POSES.dash;
     case 'win': return f.side === 'me' ? POSES.win : POSES.taunt;
     case 'attack': {
       const n = f.atk.name, d = f.atk.d;
@@ -1814,7 +1871,7 @@ function drawTitle(full) {
   CHAPTERS.forEach((c, i) => { if (G.prog[i].cleared) info.push(`${i + 1}편 ${Math.min(G.prog[i].cleared, c.stages.length)}/${c.stages.length}`); });
   if (G.rec.w || G.rec.l) info.push(`대전 ${G.rec.w}승 ${G.rec.l}패`);
   if (info.length) text(info.join('  ·  '), W / 2, 104, 8, P.cyan);
-  if (!touchUI()) text('↑↓ 선택  ·  스페이스/엔터 결정  ·  M 소리', W / 2, 138, 8, P.white);
+  if (!touchUI()) text((T % 8) < 4 ? '↑↓ 선택  ·  스페이스/엔터 결정  ·  M 소리' : '←← →→ / Shift 대시  ·  타이밍 맞춰 막기 = 퍼펙트 가드', W / 2, 138, 8, P.white);
 }
 
 function drawStageSelect() {
@@ -1926,7 +1983,11 @@ function draw() {
     if (G.scenePartner && G.mode === 'story') { drawShadow(G.scenePartner, Math.round(G.scenePartner.x)); drawFighter(G.scenePartner); }
     drawShadow(me, Math.round(me.x)); drawShadow(foe, Math.round(foe.x));
     const order = me.state === 'attack' ? [foe, me] : [me, foe];
-    for (const f of order) drawFighter(f);
+    for (const f of order) {
+      for (const g of f.ghosts) { ctx.globalAlpha = 0.3 * g.t / 0.12; drawFighter(f, g.x, GROUND + g.y); }
+      ctx.globalAlpha = 1;
+      drawFighter(f);
+    }
     drawProjs();
     drawParts();
     if (G.mode !== 'story') for (const f of order) drawFighterOverlay(f);
