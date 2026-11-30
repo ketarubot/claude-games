@@ -54,10 +54,11 @@
 <script>
 'use strict';
 /* =========================================================
-   규민이 때리기 — 픽셀 격투 에디션
+   규민이 때리기 — 픽셀 격투 (스토리 모드 + 대전 모드)
    ========================================================= */
 const W = 256, H = 144, GROUND = 128;
 const GRAV = 620, JUMP = 215;
+const HERO = '양정우';
 const cv = document.getElementById('c');
 const ctx = cv.getContext('2d');
 const wrap = document.getElementById('wrap');
@@ -125,101 +126,237 @@ const HEAD_ROWS = [
   '..kSssssssssssssSk..',
   '...kkSSssssssSSkk...',
 ];
+const rowsWith = (edits) => HEAD_ROWS.map((r, y) => (edits[y] !== undefined ? edits[y] : r));
 
-// 규민이 안경: 검은 테 + 살짝 푸른 렌즈
-const GLASSES = [];
-for (const [x0, x1] of [[3, 8], [11, 16]]) {
-  for (let x = x0; x <= x1; x++) { GLASSES.push(['g', x, 9], ['g', x, 12]); }
-  for (const y of [10, 11]) { GLASSES.push(['g', x0, y], ['g', x1, y]); for (let x = x0 + 1; x < x1; x++) GLASSES.push(['l', x, y]); }
+// 안경 테 (규민) — 렌즈 문자만 바꿔서 선글라스로도 씀
+function glassesPx(lens) {
+  const out = [];
+  for (const [x0, x1] of [[3, 8], [11, 16]]) {
+    for (let x = x0; x <= x1; x++) out.push(['g', x, 9], ['g', x, 12]);
+    for (const y of [10, 11]) { out.push(['g', x0, y], ['g', x1, y]); for (let x = x0 + 1; x < x1; x++) out.push([lens, x, y]); }
+  }
+  out.push(['g', 9, 10], ['g', 10, 10], ['g', 1, 10], ['g', 2, 10], ['g', 17, 10], ['g', 18, 10], ['L', 7, 10], ['L', 15, 10]);
+  return out;
 }
-GLASSES.push(['g', 9, 10], ['g', 10, 10], ['g', 1, 10], ['g', 2, 10], ['g', 17, 10], ['g', 18, 10], ['L', 7, 10], ['L', 15, 10]);
+const GLASSES = glassesPx('l');
+const SUNGLASSES = glassesPx('q');
+const MONOCLE = [['y',13,9],['y',14,9],['y',12,10],['y',12,11],['y',15,10],['y',15,11],['y',13,12],['y',14,12],['y',16,13],['y',16,14],['y',17,15]];
+const MUSTACHE = [['k',6,14],['k',7,14],['k',8,14],['k',11,14],['k',12,14],['k',13,14],['k',8,13],['k',9,13],['k',10,13],['k',11,13]];
 
 const EYES = [['e',5,10],['e',6,10],['e',5,11],['e',6,11],['e',13,10],['e',14,10],['e',13,11],['e',14,11],['w',5,10],['w',13,10]];
+const X_EYES = [['k',4,10],['k',6,10],['k',5,11],['k',4,12],['k',6,12],['k',13,10],['k',15,10],['k',14,11],['k',13,12],['k',15,12]];
+const BROWS = [['k',4,8],['k',5,8],['k',6,9],['k',15,8],['k',14,8],['k',13,9]];
 const CHEEKS = [['c',3,13],['c',4,13],['c',15,13],['c',16,13]];
+const SMIRK = [['k',8,15],['k',9,16],['k',10,16],['k',11,15]];
+const FLAT = [['k',8,15],['k',9,15],['k',10,15],['k',11,15]];
+const GRIN = [['k',7,14],['k',8,15],['k',9,15],['k',10,15],['k',11,15],['k',12,14],['m',9,16],['m',10,16]];
 const O_MOUTH = [['k',9,14],['k',10,14],['k',8,15],['k',11,15],['k',9,16],['k',10,16],['m',9,15],['m',10,15]];
 const TONGUE = [['k',8,15],['k',9,15],['k',10,15],['k',11,15],['m',9,16],['m',10,16],['m',9,17],['m',10,17]];
+const WINK_R = [['e',13,10],['e',14,10],['e',13,11],['e',14,11],['w',13,10],['k',4,11],['k',5,11],['k',6,11],['k',7,11]];
+const TEARS = [['t',4,13],['t',4,14],['t',15,13],['t',15,14]];
 
-const GYU_FACES = {
-  normal: [...GLASSES, ...EYES, ...CHEEKS, ['k',8,15],['k',9,16],['k',10,16],['k',11,15]],
-  taunt:  [...GLASSES, ['e',13,10],['e',14,10],['e',13,11],['e',14,11],['w',13,10],
-           ['k',4,11],['k',5,11],['k',6,11],['k',7,11], ...CHEEKS, ...TONGUE],
-  hit:    [...GLASSES, ['k',4,11],['k',5,11],['k',6,11],['k',7,11],['k',12,11],['k',13,11],['k',14,11],['k',15,11],
-           ['t',4,13],['t',4,14],['t',15,13],['t',15,14], ...O_MOUTH],
-  glint:  [...GLASSES.map(([, x, y]) => ['L', x, y]), ['g',9,10],['g',10,10], ['k',8,15],['k',9,16],['k',10,16],['k',11,15]],
-};
-const ME_ROWS = HEAD_ROWS.map((r, y) => {
-  const a = r.split('');
-  if (y === 4) for (let x = 2; x <= 17; x++) a[x] = 'b';
-  if (y === 5) for (let x = 1; x <= 18; x++) a[x] = 'B';
-  return a;
-});
-const ME_FACES = {
-  normal: [...EYES, ['k',4,8],['k',5,8],['k',6,9],['k',15,8],['k',14,8],['k',13,9], ['k',8,15],['k',9,15],['k',10,15],['k',11,15]],
-  hit:    [['k',4,10],['k',6,10],['k',5,11],['k',4,12],['k',6,12],['k',13,10],['k',15,10],['k',14,11],['k',13,12],['k',15,12], ...O_MOUTH],
-  win:    [['k',4,11],['k',5,10],['k',6,10],['k',7,11],['k',12,11],['k',13,10],['k',14,10],['k',15,11], ...CHEEKS,
-           ['k',7,14],['k',8,15],['k',9,15],['k',10,15],['k',11,15],['k',12,14],['m',9,16],['m',10,16]],
-};
-const HEAD_PAL = { k: P.ink, h: '#2b2238', H: '#5a4a78', s: '#ffd2a8', S: '#e8a07a', e: P.ink, w: '#ffffff',
-  c: P.pink, m: '#e0475b', g: P.ink, l: '#d7ecff', L: '#ffffff', t: '#73c7f7' };
-const ME_PAL = { ...HEAD_PAL, h: '#6b4226', H: '#9a6a3c', b: '#e0475b', B: P.red };
+const BASE_PAL = { k: P.ink, h: '#2b2238', H: '#5a4a78', s: '#ffd2a8', S: '#e8a07a', e: P.ink, w: '#ffffff',
+  c: P.pink, m: '#e0475b', g: P.ink, l: '#d7ecff', L: '#ffffff', t: '#73c7f7', q: '#29366f', y: P.yellow,
+  b: '#e0475b', B: P.red, z: '#c98e6c', p: '#f2d0a0' };
 
+const HEAD_DEFS = {
+  me: {
+    rows: rowsWith({ 4: '.kbbbbbbbbbbbbbbbbk.', 5: 'kBBBBBBBBBBBBBBBBBBk' }),
+    pal: { h: '#6b4226', H: '#9a6a3c' },
+    faces: { normal: [...EYES, ...BROWS, ...FLAT], hit: [...X_EYES, ...O_MOUTH],
+      win: [['k',4,11],['k',5,10],['k',6,10],['k',7,11],['k',12,11],['k',13,10],['k',14,10],['k',15,11], ...CHEEKS, ...GRIN],
+      angry: [...EYES, ...BROWS, ...O_MOUTH] },
+  },
+  gyumin: {
+    rows: HEAD_ROWS, pal: {},
+    faces: { normal: [...GLASSES, ...EYES, ...CHEEKS, ...SMIRK], taunt: [...GLASSES, ...WINK_R, ...CHEEKS, ...TONGUE],
+      hit: [...GLASSES, ['k',4,11],['k',5,11],['k',6,11],['k',7,11],['k',12,11],['k',13,11],['k',14,11],['k',15,11], ...TEARS, ...O_MOUTH],
+      glint: [...GLASSES.map(([, x, y]) => ['L', x, y]), ['g',9,10],['g',10,10], ...SMIRK] },
+  },
+  chulsoo: {
+    rows: HEAD_ROWS, pal: { h: '#3a2a1a', H: '#6b4a2a' },
+    faces: { normal: [...SUNGLASSES, ['k',8,15],['k',9,15],['k',10,15],['k',11,14]], taunt: [...SUNGLASSES, ...TONGUE],
+      hit: [...SUNGLASSES, ...TEARS, ...O_MOUTH] },
+  },
+  mansu: {
+    rows: rowsWith({ 6: 'khhssssssssssssssshk', 7: 'khsssssssssssssssshk' }),
+    pal: { h: '#4a4048', H: '#6a6070' },
+    faces: { normal: [...EYES, ...BROWS, ...FLAT, ['z',6,16],['z',8,16],['z',11,16],['z',13,16]],
+      taunt: [...EYES, ...BROWS, ...GRIN], hit: [...X_EYES, ...O_MOUTH, ['z',6,16],['z',13,16]] },
+  },
+  youngchul: {
+    rows: HEAD_ROWS, pal: { h: '#e8b030', H: '#fff1a8' },
+    faces: { normal: [...EYES, ...GRIN, ['p',14,13],['p',15,13],['p',16,13],['S',15,13]],
+      taunt: [...WINK_R, ...TONGUE, ['p',14,13],['p',15,13],['p',16,13]], hit: [...X_EYES, ...O_MOUTH, ['p',14,13],['p',15,13],['p',16,13]] },
+  },
+  park: {
+    rows: HEAD_ROWS, pal: { h: '#566c86', H: '#94b0c2', l: '#fff6c7' },
+    faces: { normal: [...EYES, ...MONOCLE, ...MUSTACHE, ['k',4,8],['k',5,8],['k',6,8]],
+      taunt: [...EYES, ...MONOCLE, ...MUSTACHE, ['m',9,16],['m',10,16],['k',9,15],['k',10,15]],
+      hit: [...X_EYES, ...O_MOUTH, ...MUSTACHE] },
+  },
+};
 function headSprite(rows, pal, face) {
-  const a = rows.map(r => (Array.isArray(r) ? r.slice() : r.split('')));
+  const a = rows.map(r => r.split(''));
   for (const [ch, x, y] of face) if (y < a.length) a[y][x] = ch;
   return makeSprite(a, pal);
 }
-const HEAD = { gyu: {}, me: {} };
-for (const f in GYU_FACES) HEAD.gyu[f] = headSprite(HEAD_ROWS, HEAD_PAL, GYU_FACES[f]);
-for (const f in ME_FACES) HEAD.me[f] = headSprite(ME_ROWS, ME_PAL, ME_FACES[f]);
+const HEAD = {};
+for (const id in HEAD_DEFS) {
+  const d = HEAD_DEFS[id], pal = { ...BASE_PAL, ...d.pal };
+  HEAD[id] = {};
+  for (const f in d.faces) HEAD[id][f] = headSprite(d.rows, pal, d.faces[f]);
+}
 HEAD.white = makeSprite(HEAD_ROWS, WHITE);
+const headOf = (id, face) => HEAD[id][face] || HEAD[id].normal;
 
-/* background: school rooftop at sunset */
-function makeBG() {
-  const c = document.createElement('canvas'); c.width = W; c.height = H;
-  const g = c.getContext('2d');
-  let seed = 11; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
-  const bands = [[0, '#3b2a5a'], [18, P.purple], [34, '#8a3359'], [48, P.red], [60, '#d4584f'], [70, P.orange], [80, '#f7a35c']];
-  for (const [y, col] of bands) { g.fillStyle = col; g.fillRect(0, y, W, H - y); }
-  g.fillStyle = '#fff1a8';
-  for (let y = -13; y <= 13; y++) { const hw = Math.round(Math.sqrt(169 - y * y)); g.fillRect(196 - hw, 82 + y, hw * 2, 1); }
-  g.fillStyle = P.yellow;
-  for (let y = -10; y <= 10; y++) { const hw = Math.round(Math.sqrt(100 - y * y)); g.fillRect(196 - hw, 82 + y, hw * 2, 1); }
-  // far city
-  let x = 0;
-  while (x < W) {
-    const w = 8 + (rnd() * 18 | 0), h = 14 + (rnd() * 26 | 0);
-    g.fillStyle = '#5a3a6a'; g.fillRect(x, 96 - h, w, h + 10);
-    x += w + (rnd() * 3 | 0);
-  }
-  x = -4;
-  while (x < W) {
-    const w = 12 + (rnd() * 20 | 0), h = 8 + (rnd() * 20 | 0);
-    g.fillStyle = P.dgray; g.fillRect(x, 100 - h, w, h + 10);
-    for (let wy = 100 - h + 3; wy < 100; wy += 4) for (let wx = x + 2; wx < x + w - 2; wx += 4)
-      if (rnd() < 0.3) { g.fillStyle = P.yellow; g.fillRect(wx, wy, 2, 2); }
-    x += w + 2;
-  }
-  // stairwell hut
-  g.fillStyle = P.lgray; g.fillRect(6, 70, 40, 46);
-  g.fillStyle = P.gray; g.fillRect(6, 70, 40, 3); g.fillRect(6, 70, 2, 46);
-  g.fillStyle = P.navy; g.fillRect(18, 88, 16, 28);
-  g.fillStyle = P.ink; g.fillRect(31, 102, 2, 2);
-  g.fillStyle = P.cyan; g.fillRect(22, 92, 8, 5);
-  // fence
-  g.fillStyle = P.gray;
-  for (let fx = 50; fx < W; fx += 9) g.fillRect(fx, 96, 2, 22);
-  g.fillRect(48, 96, W - 48, 2); g.fillRect(48, 106, W - 48, 1);
-  g.fillStyle = P.lgray; g.fillRect(48, 96, W - 48, 1);
-  // floor
-  g.fillStyle = '#7d8fa3'; g.fillRect(0, 116, W, H - 116);
-  g.fillStyle = P.lgray; g.fillRect(0, 116, W, 2);
-  g.fillStyle = '#6a7b8f';
+/* ---------------- stage backgrounds ---------------- */
+function bgCanvas() { const c = document.createElement('canvas'); c.width = W; c.height = H; return [c, c.getContext('2d')]; }
+function seeded(n) { let s = n; return () => (s = (s * 16807) % 2147483647) / 2147483647; }
+
+const BG_MAKERS = {
+  roof() {
+    const [c, g] = bgCanvas(); const rnd = seeded(11);
+    const bands = [[0, '#3b2a5a'], [18, P.purple], [34, '#8a3359'], [48, P.red], [60, '#d4584f'], [70, P.orange], [80, '#f7a35c']];
+    for (const [y, col] of bands) { g.fillStyle = col; g.fillRect(0, y, W, H - y); }
+    g.fillStyle = '#fff1a8';
+    for (let y = -13; y <= 13; y++) { const hw = Math.round(Math.sqrt(169 - y * y)); g.fillRect(196 - hw, 82 + y, hw * 2, 1); }
+    g.fillStyle = P.yellow;
+    for (let y = -10; y <= 10; y++) { const hw = Math.round(Math.sqrt(100 - y * y)); g.fillRect(196 - hw, 82 + y, hw * 2, 1); }
+    let x = 0;
+    while (x < W) { const w = 8 + (rnd() * 18 | 0), h = 14 + (rnd() * 26 | 0); g.fillStyle = '#5a3a6a'; g.fillRect(x, 96 - h, w, h + 10); x += w + (rnd() * 3 | 0); }
+    x = -4;
+    while (x < W) {
+      const w = 12 + (rnd() * 20 | 0), h = 8 + (rnd() * 20 | 0);
+      g.fillStyle = P.dgray; g.fillRect(x, 100 - h, w, h + 10);
+      for (let wy = 100 - h + 3; wy < 100; wy += 4) for (let wx = x + 2; wx < x + w - 2; wx += 4)
+        if (rnd() < 0.3) { g.fillStyle = P.yellow; g.fillRect(wx, wy, 2, 2); }
+      x += w + 2;
+    }
+    g.fillStyle = P.lgray; g.fillRect(6, 70, 40, 46);
+    g.fillStyle = P.gray; g.fillRect(6, 70, 40, 3); g.fillRect(6, 70, 2, 46);
+    g.fillStyle = P.navy; g.fillRect(18, 88, 16, 28);
+    g.fillStyle = P.ink; g.fillRect(31, 102, 2, 2);
+    g.fillStyle = P.cyan; g.fillRect(22, 92, 8, 5);
+    g.fillStyle = P.gray;
+    for (let fx = 50; fx < W; fx += 9) g.fillRect(fx, 96, 2, 22);
+    g.fillRect(48, 96, W - 48, 2); g.fillRect(48, 106, W - 48, 1);
+    g.fillStyle = P.lgray; g.fillRect(48, 96, W - 48, 1);
+    floor(g, '#7d8fa3', P.lgray, '#6a7b8f', rnd);
+    return c;
+  },
+  alley() {
+    const [c, g] = bgCanvas(); const rnd = seeded(5);
+    g.fillStyle = '#141526'; g.fillRect(0, 0, W, 40);
+    g.fillStyle = '#fff6c7'; g.fillRect(214, 10, 8, 8); g.fillStyle = '#141526'; g.fillRect(217, 9, 6, 6);
+    for (let i = 0; i < 20; i++) { g.fillStyle = P.white; g.fillRect(rnd() * W | 0, rnd() * 34 | 0, 1, 1); }
+    g.fillStyle = '#6a3434'; g.fillRect(0, 30, W, 86);
+    g.fillStyle = '#4e2626';
+    for (let y = 30; y < 116; y += 6) {
+      g.fillRect(0, y, W, 1);
+      for (let x = (y / 6) % 2 ? 0 : 6; x < W; x += 12) g.fillRect(x, y, 1, 6);
+    }
+    // 안경파 낙서
+    g.fillStyle = P.cyan;
+    for (const cx of [116, 136]) for (let a = 0; a < 40; a++) { const t = a / 40 * Math.PI * 2; g.fillRect(Math.round(cx + Math.cos(t) * 8), Math.round(64 + Math.sin(t) * 6), 2, 2); }
+    g.fillRect(124, 63, 4, 2);
+    // lamp
+    g.fillStyle = P.ink; g.fillRect(38, 40, 4, 76); g.fillRect(38, 40, 16, 3);
+    g.fillStyle = P.yellow; g.fillRect(48, 43, 8, 3);
+    g.fillStyle = 'rgba(255,205,117,0.15)'; g.beginPath(); g.moveTo(46, 46); g.lineTo(30, 116); g.lineTo(74, 116); g.lineTo(58, 46); g.fill();
+    // dumpster
+    g.fillStyle = P.ink; g.fillRect(186, 92, 46, 24);
+    g.fillStyle = P.teal; g.fillRect(188, 94, 42, 20);
+    g.fillStyle = '#1d5a60'; g.fillRect(188, 94, 42, 4);
+    floor(g, '#333c57', '#41496a', '#2a3048', rnd);
+    return c;
+  },
+  arcade() {
+    const [c, g] = bgCanvas(); const rnd = seeded(9);
+    g.fillStyle = '#251a38'; g.fillRect(0, 0, W, 116);
+    g.fillStyle = P.pink; g.fillRect(0, 26, W, 2);
+    g.fillStyle = P.cyan; g.fillRect(0, 30, W, 1);
+    for (let i = 0; i < 5; i++) {
+      const x = 8 + i * 50, body = i % 2 ? P.blue : P.red;
+      g.fillStyle = P.ink; g.fillRect(x - 1, 61, 32, 56);
+      g.fillStyle = body; g.fillRect(x, 62, 30, 54);
+      g.fillStyle = P.ink; g.fillRect(x + 4, 68, 22, 16);
+      g.fillStyle = i % 2 ? P.lgreen : P.cyan; g.fillRect(x + 5, 69, 20, 14);
+      g.fillStyle = P.ink; for (let k = 0; k < 4; k++) g.fillRect(x + 7 + (rnd() * 14 | 0), 72 + (rnd() * 8 | 0), 2, 2);
+      g.fillStyle = P.dgray; g.fillRect(x + 2, 88, 26, 6);
+      g.fillStyle = P.yellow; g.fillRect(x + 6, 89, 3, 3);
+      g.fillStyle = P.red; g.fillRect(x + 16, 89, 3, 3); g.fillRect(x + 21, 89, 3, 3);
+      g.fillStyle = P.yellow; g.fillRect(x + 4, 63, 22, 3);
+    }
+    g.fillStyle = '#3b2a5a'; g.fillRect(0, 116, W, H - 116);
+    g.fillStyle = '#2b1d42';
+    for (let y = 116; y < H; y += 7) for (let x = ((y - 116) / 7) % 2 ? 0 : 8; x < W; x += 16) g.fillRect(x, y, 8, 7);
+    g.fillStyle = P.pink; g.fillRect(0, 116, W, 1);
+    return c;
+  },
+  market() {
+    const [c, g] = bgCanvas(); const rnd = seeded(3);
+    g.fillStyle = P.sky; g.fillRect(0, 0, W, 60);
+    g.fillStyle = '#73cff7'; g.fillRect(0, 40, W, 20);
+    g.fillStyle = P.white; g.fillRect(30, 20, 24, 4); g.fillRect(36, 16, 10, 4); g.fillRect(160, 28, 22, 4); g.fillRect(166, 24, 8, 4);
+    for (let i = 0; i < 3; i++) {
+      const x = 6 + i * 84;
+      g.fillStyle = '#8a5a3c'; g.fillRect(x + 4, 56, 3, 60); g.fillRect(x + 69, 56, 3, 60);
+      for (let s = 0; s < 76; s += 6) { g.fillStyle = (s / 6) % 2 ? P.white : (i === 1 ? P.red : i ? P.green : P.orange); g.fillRect(x + s, 50, 6, 10); }
+      g.fillStyle = P.ink; g.fillRect(x, 60, 76, 1);
+      g.fillStyle = '#6b4226'; g.fillRect(x + 2, 92, 72, 24);
+      g.fillStyle = '#9a6a3c'; g.fillRect(x + 2, 92, 72, 3);
+      if (i === 1) { // 떡볶이 판
+        g.fillStyle = P.ink; g.fillRect(x + 14, 82, 48, 11);
+        g.fillStyle = '#d43c2c'; g.fillRect(x + 15, 83, 46, 9);
+        g.fillStyle = '#f7c58a'; for (let k = 0; k < 14; k++) g.fillRect(x + 17 + (rnd() * 40 | 0), 84 + (rnd() * 6 | 0), 4, 2);
+        g.fillStyle = 'rgba(255,255,255,0.5)'; g.fillRect(x + 24, 74, 1, 6); g.fillRect(x + 40, 72, 1, 7); g.fillRect(x + 52, 75, 1, 5);
+      } else {
+        for (let k = 0; k < 10; k++) { g.fillStyle = pick([P.red, P.yellow, P.lgreen, P.orange]); g.fillRect(x + 8 + k * 6, 87, 5, 5); }
+      }
+    }
+    floor(g, '#b5a48c', '#cdbda4', '#9c8c74', rnd);
+    return c;
+  },
+  office() {
+    const [c, g] = bgCanvas(); const rnd = seeded(7);
+    g.fillStyle = '#6b4a3a'; g.fillRect(0, 0, W, 116);
+    g.fillStyle = '#5a3c2e'; for (let x = 0; x < W; x += 16) g.fillRect(x, 0, 1, 116);
+    g.fillStyle = '#4a3024'; g.fillRect(0, 84, W, 2);
+    // window with blinds
+    g.fillStyle = P.ink; g.fillRect(150, 22, 84, 56);
+    g.fillStyle = '#73cff7'; g.fillRect(152, 24, 80, 52);
+    g.fillStyle = P.lgray; for (let y = 26; y < 76; y += 5) g.fillRect(152, y, 80, 2);
+    // 안경 액자
+    g.fillStyle = P.yellow; g.fillRect(36, 30, 44, 32);
+    g.fillStyle = P.white; g.fillRect(39, 33, 38, 26);
+    g.fillStyle = P.ink;
+    for (const cx of [50, 66]) { g.fillRect(cx - 6, 42, 12, 2); g.fillRect(cx - 6, 50, 12, 2); g.fillRect(cx - 6, 42, 2, 10); g.fillRect(cx + 4, 42, 2, 10); }
+    g.fillRect(56, 44, 4, 2);
+    // desk
+    g.fillStyle = P.ink; g.fillRect(88, 95, 58, 21);
+    g.fillStyle = '#3b2418'; g.fillRect(89, 96, 56, 20);
+    g.fillStyle = '#5a3c2e'; g.fillRect(89, 96, 56, 3);
+    g.fillStyle = P.white; g.fillRect(96, 92, 10, 4);
+    // plant
+    g.fillStyle = '#8a5a3c'; g.fillRect(238, 100, 10, 16);
+    g.fillStyle = P.green; g.fillRect(236, 88, 14, 12); g.fillRect(240, 82, 6, 6);
+    g.fillStyle = '#4a1f3e'; g.fillRect(0, 116, W, H - 116);
+    g.fillStyle = '#5d275d'; for (let y = 118; y < H; y += 6) for (let x = (y / 6) % 2 ? 0 : 6; x < W; x += 12) g.fillRect(x, y, 2, 2);
+    g.fillStyle = '#7a3a6e'; g.fillRect(0, 116, W, 1);
+    return c;
+  },
+};
+function floor(g, base, top, line, rnd) {
+  g.fillStyle = base; g.fillRect(0, 116, W, H - 116);
+  g.fillStyle = top; g.fillRect(0, 116, W, 2);
+  g.fillStyle = line;
   for (const y of [123, 133, 143]) g.fillRect(0, y, W, 1);
   for (let tx = 0; tx < W; tx += 32) { g.fillRect(tx, 118, 1, 5); g.fillRect(tx + 16, 124, 1, 9); g.fillRect(tx + 8, 134, 1, 9); }
-  for (let i = 0; i < 40; i++) { g.fillStyle = rnd() < 0.5 ? '#8a9cb0' : '#71839a'; g.fillRect(rnd() * W | 0, 118 + rnd() * 26 | 0, 1, 1); }
-  return c;
+  for (let i = 0; i < 30; i++) { g.fillStyle = rnd() < 0.5 ? top : line; g.fillRect(rnd() * W | 0, 119 + rnd() * 24 | 0, 1, 1); }
 }
-const BG = makeBG();
+const BGS = {};
+const bgOf = k => BGS[k] || (BGS[k] = BG_MAKERS[k]());
 
 /* ---------------- audio ---------------- */
 let AC = null, muted = false, noiseBuf = null;
@@ -260,6 +397,7 @@ const SFX = {
   smash() { noise(0.25, 0.3, 0, 200); tone(90, 0.3, { slide: -50, vol: 0.22 });
     [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.08, { delay: 0.05 + i * 0.05, vol: 0.08 })); },
   beam() { tone(1500, 0.4, { type: 'sawtooth', slide: -1150, vol: 0.06 }); },
+  rush() { tone(90, 0.35, { type: 'sawtooth', slide: 120, vol: 0.08 }); },
   glint() { tone(2093, 0.08, { type: 'triangle', vol: 0.08 }); tone(2637, 0.1, { type: 'triangle', vol: 0.06, delay: 0.06 }); },
   jump() { tone(300, 0.08, { type: 'triangle', slide: 300, vol: 0.06 }); },
   ko() { [523, 392, 262, 131].forEach((f, i) => tone(f, 0.22, { type: 'sawtooth', delay: i * 0.16, vol: 0.08 })); },
@@ -267,8 +405,11 @@ const SFX = {
   go() { tone(1047, 0.25, { vol: 0.1 }); tone(1319, 0.3, { vol: 0.08, delay: 0.1 }); },
   win() { [523, 659, 784, 1047, 784, 1047].forEach((f, i) => tone(f, 0.14, { delay: i * 0.11, vol: 0.09 })); },
   lose() { [392, 370, 349, 330].forEach((f, i) => tone(f, 0.25, { type: 'triangle', delay: i * 0.22, vol: 0.12 })); },
+  rage() { [220, 277, 330, 440].forEach((f, i) => tone(f, 0.12, { type: 'sawtooth', delay: i * 0.06, vol: 0.07 })); },
   nope() { tone(160, 0.1, { vol: 0.06 }); },
   pop() { tone(420, 0.05, { type: 'triangle', slide: 260, vol: 0.05 }); },
+  blip() { tone(660 + Math.random() * 120, 0.025, { type: 'square', vol: 0.025 }); },
+  select() { tone(880, 0.06, { type: 'triangle', vol: 0.08 }); tone(1320, 0.08, { type: 'triangle', vol: 0.06, delay: 0.05 }); },
 };
 
 /* ---------------- helpers ---------------- */
@@ -276,6 +417,8 @@ const pick = a => a[Math.random() * a.length | 0];
 const rand = (a, b) => a + Math.random() * (b - a);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 const approach = (v, t, d) => v < t ? Math.min(t, v + d) : Math.max(t, v - d);
+function loadJSON(k, def) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? def; } catch (e) { return def; } }
+function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
 
 function text(str, x, y, size = 12, color = P.white, align = 'center', outline = P.ink) {
   ctx.font = `${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
@@ -295,7 +438,7 @@ function thick(x0, y0, x1, y1, t, color) {
   x0 = Math.round(x0); y0 = Math.round(y0); x1 = Math.round(x1); y1 = Math.round(y1);
   ctx.fillStyle = color;
   const dx = Math.abs(x1 - x0), dy = -Math.abs(y1 - y0), sx = x0 < x1 ? 1 : -1, sy = y0 < y1 ? 1 : -1;
-  let err = dx + dy, o = t >> 1;
+  let err = dx + dy; const o = t >> 1;
   for (;;) {
     ctx.fillRect(x0 - o, y0 - o, t, t);
     if (x0 === x1 && y0 === y1) break;
@@ -303,6 +446,19 @@ function thick(x0, y0, x1, y1, t, color) {
     if (e2 >= dy) { err += dy; x0 += sx; }
     if (e2 <= dx) { err += dx; y0 += sy; }
   }
+}
+function wrapText(str, maxW, size) {
+  const out = []; let line = '';
+  for (const ch of str) {
+    const t = line + ch;
+    if (textW(t, size) > maxW && line) {
+      const sp = line.lastIndexOf(' ');
+      if (sp > 0) { out.push(line.slice(0, sp)); line = line.slice(sp + 1) + ch; }
+      else { out.push(line); line = ch; }
+    } else line = t;
+  }
+  if (line) out.push(line);
+  return out;
 }
 
 /* ---------------- poses (facing right, feet at 0,0) ---------------- */
@@ -324,14 +480,20 @@ const POSES = {
   special: { hip: [2, -15], neck: [6, -28], eF: [11, -26], hF: [15, -23], eB: [9, -25], hB: [14, -22], kF: [8, -8], fF: [12, 0], kB: [-4, -8], fB: [-9, 0] },
   beamW:   { hip: [0, -17], neck: [0, -31], eF: [7, -32], hF: [5, -39], eB: [-2, -24], hB: [-5, -19], ...BASE_LEGS },
   beam:    { hip: [0, -17], neck: [2, -31], eF: [9, -31], hF: [16, -33], eB: [-2, -24], hB: [-5, -19], ...BASE_LEGS },
+  rushW:   { hip: [-1, -15], neck: [-4, -28], eF: [0, -22], hF: [4, -24], eB: [-6, -22], hB: [-2, -20], kF: [6, -8], fF: [9, 0], kB: [-6, -8], fB: [-10, 0] },
+  rush:    { hip: [1, -15], neck: [9, -26], eF: [10, -20], hF: [13, -24], eB: [5, -20], hB: [9, -18], kF: [6, -8], fF: [10, 0], kB: [-5, -7], fB: [-11, 0] },
   taunt:   { hip: [0, -17], neck: [0, -31], eF: [6, -22], hF: [3, -18], eB: [-6, -22], hB: [-3, -18], kF: [4, -9], fF: [6, 0], kB: [-4, -9], fB: [-6, 0] },
   win:     { hip: [0, -17], neck: [0, -31], eF: [5, -36], hF: [7, -43], eB: [-5, -36], hB: [-7, -43], kF: [4, -9], fF: [6, 0], kB: [-4, -9], fB: [-6, 0] },
   ko:      { hip: [0, -4], neck: [-14, -5], eF: [-10, -9], hF: [-6, -13], eB: [-12, -1], hB: [-6, 0], kF: [7, -6], fF: [14, -2], kB: [7, -3], fB: [14, -1], headRot: true },
 };
 
 const LOOK = {
-  me:  { shirt: P.red, shirtB: '#7a2a3c', pants: P.navy, pantsB: '#1f2a57', shoe: P.white, skin: '#ffd2a8' },
-  gyu: { shirt: P.blue, shirtB: P.navy, pants: P.dgray, pantsB: '#262d42', shoe: P.ink, skin: '#ffd2a8' },
+  me:        { shirt: P.red, shirtB: '#7a2a3c', pants: P.navy, pantsB: '#1f2a57', shoe: P.white, deco: 'belt' },
+  gyumin:    { shirt: P.blue, shirtB: P.navy, pants: P.dgray, pantsB: '#262d42', shoe: P.ink, deco: 'tie' },
+  chulsoo:   { shirt: P.gray, shirtB: P.dgray, pants: P.ink, pantsB: '#0f1019', shoe: P.white, deco: 'stripe' },
+  mansu:     { shirt: P.white, shirtB: '#c2c8d0', pants: '#5d3a26', pantsB: '#43291b', shoe: P.ink, deco: null },
+  youngchul: { shirt: P.green, shirtB: P.teal, pants: P.navy, pantsB: '#1f2a57', shoe: P.orange, deco: 'hood' },
+  park:      { shirt: P.purple, shirtB: '#3b1a3b', pants: '#3b1a3b', pantsB: '#2a122a', shoe: P.ink, deco: 'goldtie' },
 };
 
 /* ---------------- attacks ---------------- */
@@ -341,48 +503,278 @@ const ATK = {
   airkick: { start: .05, active: .30, rec: .05, dmg: 7,  range: 20, h: [-22, -2],  kb: 60,  stun: .30, air: true, sfx: 'kick' },
   special: { start: .38, active: .12, rec: .40, dmg: 24, range: 34, h: [-56, 0],   kb: 170, stun: .70, chip: .35, cost: 100, sfx: 'smash' },
   beam:    { start: .42, active: .05, rec: .35, dmg: 9,  proj: true,               kb: 70,  stun: .36, chip: .15, cost: 50 },
+  rush:    { start: .32, active: .32, rec: .35, dmg: 12, range: 14, h: [-40, -2],  kb: 130, stun: .50, chip: .25, cost: 50, sfx: 'kick' },
 };
-const ROUND_CFG = [
-  { aggr: 0.85, block: 0.20, dmg: 0.85, speed: 44 },
-  { aggr: 1.05, block: 0.35, dmg: 1.0,  speed: 50 },
-  { aggr: 1.25, block: 0.50, dmg: 1.15, speed: 56 },
-];
-const HIT_WORDS = ['퍽!', '빡!', '쾅!', '콩!', '딱!'];
+
+/* ---------------- enemies & difficulty ---------------- */
 const OUCH = ['아야!', '왜 때려!', '으악!', '살려줘~', '그만해!', '안경 깨져!', '억!', 'ㅠㅠ'];
 const TAUNTS = ['메롱~', '그게 다야?', '느려~', 'ㅋㅋㅋ', '안 아프지롱'];
-const GYU_WIN = ['메롱~ 또 와!', '안경빔 맛 어때?', 'ㅋㅋ 내가 이김'];
-const GYU_LOSE = ['안경 물어내!', '다음엔 안 져..', '항복! 항복!!'];
+const HIT_WORDS = ['퍽!', '빡!', '쾅!', '콩!', '딱!'];
+const ENEMIES = {
+  chulsoo:   { name: '똘마니 철수', short: '철수', hp: 70, speed: 38, aggr: 0.55, block: 0.1, dmg: 0.55, special: 'none', bodyW: 9,
+               hit: ['아야!', '형님~!', '반칙이야!', '선글라스 조심해!'], taunt: ['덤벼!', '쫄았냐?', '선글라스 멋지지?'], ko: '형니이임~!' },
+  mansu:     { name: '덩치 만수', short: '만수', hp: 140, speed: 32, aggr: 0.85, block: 0.15, dmg: 1.1, special: 'rush', specialName: '몸통박치기', bodyW: 13,
+               hit: ['끄떡없다!', '좀 아프군', '으윽!'], taunt: ['간지럽다!', '그게 다냐?'], ko: '쿠웅...' },
+  youngchul: { name: '날쌘돌이 영철', short: '영철', hp: 80, speed: 74, aggr: 1.2, block: 0.2, dmg: 0.85, special: 'none', jumpy: true, bodyW: 8,
+               hit: ['헉!', '빠른데?', '아얏!'], taunt: ['느려 터졌네~', '여기야 여기~', '잡아보시지~'], ko: '헥헥... 졌다...' },
+  park:      { name: "부두목 '돋보기' 박사장", short: '박사장', hp: 110, speed: 48, aggr: 1.0, block: 0.45, dmg: 1.0, special: 'beam',
+               specialName: '돋보기 광선', beamColor: 'sun', beamDmg: 0.8, bodyW: 10,
+               hit: ['허허, 제법이군', '으음!', '내 돋보기가!'], taunt: ['젊은이, 아직 멀었네', '허허허'], ko: '허허... 늙었구먼...' },
+  gyumin:    { name: '보스 규민', short: '규민', hp: 100, speed: 50, aggr: 1.05, block: 0.35, dmg: 1.0, special: 'beam',
+               specialName: '안경빔', beamDmg: 1, boss: true, bodyW: 9, hit: OUCH, taunt: TAUNTS, ko: '으앙~' },
+};
+const DIFF = [
+  { name: '순한 맛',     aggr: 0.6,  block: 0.3, dmg: 0.7,  speed: 0.8,  hp: 0.8 },
+  { name: '보통 맛',     aggr: 0.8,  block: 0.6, dmg: 0.85, speed: 0.9,  hp: 0.9 },
+  { name: '매운 맛',     aggr: 1.0,  block: 1.0, dmg: 1.0,  speed: 1.0,  hp: 1.0 },
+  { name: '아주 매운 맛', aggr: 1.2,  block: 1.4, dmg: 1.15, speed: 1.1,  hp: 1.15 },
+  { name: '지옥의 맛',   aggr: 1.45, block: 1.8, dmg: 1.3,  speed: 1.2,  hp: 1.3 },
+];
+
+/* ---------------- story ---------------- */
+const CTRL_HINT = () => touchUI()
+  ? '(조작) ◀ ▶ 이동, ▲ 점프, 펀치·킥으로 공격, 막기 버튼으로 방어!'
+  : '(조작) ← → 이동, ↑ 점프, J 펀치, K 킥, L 막기!';
+const SPECIAL_HINT = () => touchUI()
+  ? '(팁) 아래 게이지가 꽉 차면 필살 버튼으로 거대 뿅망치를 휘두를 수 있다!'
+  : '(팁) 아래 게이지가 꽉 차면 I 키로 거대 뿅망치를 휘두를 수 있다!';
+const PROLOGUE = [
+  { who: 'nar', fb: true, text: '15년 전, 햇살 유치원.' },
+  { who: 'gyumin', face: 'taunt', fb: true, text: '네 푸딩 내가 먹었지롱~ 메롱!' },
+  { who: 'me', face: 'hit', fb: true, text: '내... 내 푸딩...!!' },
+  { who: 'nar', fb: true, text: '그날, 양정우는 맹세했다. 규민이를 반드시 혼내주겠다고.' },
+  { who: 'nar', text: '그리고 현재. 규민이는 동네를 주름잡는 조직 \'안경파\'의 보스가 되어 있었다.' },
+  { who: 'nar', text: '안경파는 정우의 단골 떡볶이집까지 빼앗아 버렸는데...' },
+  { who: 'me', face: 'angry', text: '규민이 이 녀석... 이번엔 푸딩으로 안 끝나!' },
+  { who: 'me', face: 'normal', text: '뿅망치, 출동이다!' },
+];
+const STAGES = [
+  { place: '뒷골목', enemy: 'chulsoo', bg: 'alley',
+    pre: [
+      { who: 'chulsoo', face: 'normal', text: '멈춰라! 여긴 안경파 구역이다!' },
+      { who: 'me', face: 'normal', text: '규민이 어딨어?' },
+      { who: 'chulsoo', face: 'taunt', text: '형님이 너 오면 혼내주랬어! 나는 안경파 막내, 철수다!' },
+      { who: 'nar', text: CTRL_HINT },
+      { who: 'chulsoo', face: 'normal', text: '선글라스 쓴 나는 무적이다!' },
+    ],
+    post: [
+      { who: 'chulsoo', face: 'hit', text: '으앙~ 형님한테 이를 거야!' },
+      { who: 'me', face: 'normal', text: '이르든가. 규민이는 어딨지?' },
+      { who: 'chulsoo', face: 'hit', text: '오, 오락실에 만수 형님이...' },
+    ] },
+  { place: '오락실', enemy: 'mansu', bg: 'arcade',
+    pre: [
+      { who: 'mansu', face: 'normal', text: '이 오락실은 우리 안경파가 접수했다!' },
+      { who: 'me', face: 'angry', text: '내 최고 기록 지운 것도 너희냐?' },
+      { who: 'mansu', face: 'normal', text: '그건... 규민 형님이 지웠다!' },
+      { who: 'me', face: 'angry', text: '용서 못 해.' },
+      { who: 'mansu', face: 'taunt', text: '만수 몸통박치기 맛 좀 봐라!' },
+      { who: 'nar', text: SPECIAL_HINT },
+    ],
+    post: [
+      { who: 'mansu', face: 'hit', text: '내 몸통박치기가... 지다니...' },
+      { who: 'mansu', face: 'hit', text: '떡볶이 시장엔 영철이가 있다. 걔는... 빠르다...' },
+    ] },
+  { place: '떡볶이 시장', enemy: 'youngchul', bg: 'market',
+    pre: [
+      { who: 'youngchul', face: 'taunt', text: '늦었네? 난 벌써 떡볶이 세 접시 먹었는데!' },
+      { who: 'me', face: 'hit', text: '그거 내 단골집 떡볶이잖아!!' },
+      { who: 'youngchul', face: 'normal', text: '안경파 최고 스피드, 날쌘돌이 영철! 잡아보시지~' },
+    ],
+    post: [
+      { who: 'youngchul', face: 'hit', text: '헉헉... 너 왜 이렇게 끈질겨...' },
+      { who: 'me', face: 'normal', text: '15년 묵은 원한이거든.' },
+      { who: 'youngchul', face: 'hit', text: '사무실엔 박사장님이... 조심해, 그분 돋보기는 진짜야.' },
+    ] },
+  { place: '안경파 사무실', enemy: 'park', bg: 'office',
+    pre: [
+      { who: 'park', face: 'normal', text: '어서 오게, 양정우 군. 기다리고 있었네.' },
+      { who: 'me', face: 'normal', text: '당신이 부두목?' },
+      { who: 'park', face: 'normal', text: '안경파 부두목, \'돋보기\' 박사장이라고 하지.' },
+      { who: 'park', face: 'normal', text: '보스께선 옥상에 계시네. 하지만 날 넘어야 갈 수 있지.' },
+      { who: 'park', face: 'taunt', text: '이 돋보기로 햇빛을 모으면... 꽤 뜨겁다네.' },
+    ],
+    post: [
+      { who: 'park', face: 'hit', text: '허허... 젊음이 좋구먼.' },
+      { who: 'park', face: 'hit', text: '옥상으로 가게. 보스께서... 사실 자네를 기다리고 계셨네.' },
+      { who: 'me', face: 'normal', text: '...?' },
+    ] },
+  { place: '빌딩 옥상', enemy: 'gyumin', bg: 'roof',
+    pre: [
+      { who: 'gyumin', face: 'taunt', text: '오랜만이다, 양정우. 그 푸딩 맛있었어.' },
+      { who: 'me', face: 'angry', text: '규민이!! 15년 동안 이날만 기다렸다!' },
+      { who: 'gyumin', face: 'normal', text: '내 안경빔을 피할 수 있을까?' },
+      { who: 'gyumin', face: 'glint', text: '덤벼라! 안경파 보스의 진짜 힘을 보여주지!' },
+    ],
+    post: [
+      { who: 'gyumin', face: 'hit', text: '크윽... 졌다...' },
+      { who: 'gyumin', face: 'hit', text: '...사실, 그 푸딩... 미안했어.' },
+      { who: 'me', face: 'normal', text: '...뭐?' },
+      { who: 'gyumin', face: 'hit', text: '사과할 타이밍을 놓쳐서... 15년이 지나버렸어.' },
+      { who: 'me', face: 'hit', text: '그래서 조직까지 만든 거야?!' },
+      { who: 'nar', scene: 'market', text: '그날 저녁, 떡볶이집.' },
+      { who: 'me', face: 'win', text: '떡볶이는 내가 살게. 대신 푸딩은 네가 사.' },
+      { who: 'gyumin', face: 'normal', text: '...알았어. 근데 다음엔 내가 이긴다?' },
+      { who: 'nar', text: '양정우와 규민의 싸움은... 아마 계속될 것이다.' },
+    ] },
+];
+const nameOf = id => (id === 'me' ? HERO : ENEMIES[id].short);
 
 /* ---------------- state ---------------- */
-function loadRec() { try { return JSON.parse(localStorage.getItem('gyumin-fight') || '') || { w: 0, l: 0 }; } catch (e) { return { w: 0, l: 0 }; } }
-function saveRec(r) { try { localStorage.setItem('gyumin-fight', JSON.stringify(r)); } catch (e) {} }
-
-const G = { mode: 'title', modeT: 0, round: 1, pW: 0, gW: 0, timer: 60, slowT: 0, rec: loadRec(),
-  combo: 0, comboShow: 0, stats: { hits: 0, dmg: 0, maxCombo: 0 }, roundWinner: null, koText: '', resultLine: '' };
+const G = {
+  mode: 'title', modeT: 0, game: 'story', diff: 3, stage: 0, foeId: 'gyumin', bgKind: 'roof',
+  round: 1, roundsToWin: 2, pW: 0, gW: 0, timer: 60, slowT: 0,
+  rec: loadJSON('gyumin-fight', { w: 0, l: 0 }), story: loadJSON('gyumin-story', { cleared: 0 }),
+  vsBest: loadJSON('gyumin-vs-best', {}),
+  combo: 0, comboShow: 0, stats: { hits: 0, dmg: 0, maxCombo: 0, time: 0 }, roundWinner: null, koText: '',
+  menu: null, menuReadyAt: 0, dlg: null, result: null,
+};
 const fx = { parts: [], pops: [], shakeT: 0, shakeM: 0, flashT: 0, flashC: '#fff', hitStop: 0 };
 let projs = [];
 let T = 0;
-let me, gyu;
+let me, foe;
 
-function newFighter(who, x, face, gauge = 0) {
-  return { who, x, y: 0, vx: 0, vy: 0, face, hp: 100, dispHp: 100, state: 'idle', t: 0, onGround: true, atk: null,
-    gauge, flash: 0, invuln: 0, blockstun: 0, stun: 0, bubble: null, justAtk: null, justJump: false,
-    speed: who === 'me' ? 62 : ROUND_CFG[G.round - 1].speed };
+function enemyCfg(id) {
+  const b = ENEMIES[id], vs = G.game === 'vs';
+  const m = vs ? DIFF[G.diff - 1] : { aggr: 1, block: 1, dmg: 1, speed: 1, hp: 1 };
+  const ramp = 1 + ((vs || b.boss) ? 0.08 : 0) * (G.round - 1);
+  return { ...b, aggr: b.aggr * m.aggr * ramp, block: Math.min(0.85, b.block * m.block * ramp),
+    dmg: b.dmg * m.dmg * ramp, speed: b.speed * m.speed, hp: b.hp * m.hp };
 }
-me = newFighter('me', 84, 1); gyu = newFighter('gyu', 172, -1);
+function newFighter(id, x, face, gauge = 0) {
+  const side = id === 'me' ? 'me' : 'cpu';
+  const cfg = side === 'cpu' ? enemyCfg(id) : null;
+  const hp = side === 'me' ? 100 : Math.round(cfg.hp);
+  return { id, side, cfg, x, y: 0, vx: 0, vy: 0, face, hp, maxHp: hp, dispHp: hp, state: 'idle', t: 0, onGround: true,
+    atk: null, gauge, flash: 0, invuln: 0, blockstun: 0, stun: 0, bubble: null, justAtk: null, justJump: false,
+    raged: false, speed: side === 'me' ? 62 : cfg.speed };
+}
+me = newFighter('me', 56, 1); foe = newFighter('gyumin', 200, -1);
+const TITLE_ME = newFighter('me', 56, 1), TITLE_GYU = newFighter('gyumin', 200, -1);
 
-function startMatch() {
-  Object.assign(G, { round: 1, pW: 0, gW: 0, stats: { hits: 0, dmg: 0, maxCombo: 0 } });
+/* ---------------- flow ---------------- */
+function setMode(m) { G.mode = m; G.modeT = 0; }
+function setMenu(items, sel = 0, back = null, delay = 0) {
+  G.menu = { items, sel, back };
+  while (items[G.menu.sel] && items[G.menu.sel].disabled) G.menu.sel++;
+  G.menuReadyAt = T + delay;
+}
+function goTitle() {
+  setMode('title'); G.bgKind = 'roof';
+  setMenu([{ label: '스토리 모드', act: goStageSelect }, { label: '대전 모드', act: goDifficulty }], G.game === 'vs' ? 1 : 0);
+}
+function goStageSelect() {
+  setMode('stageSelect');
+  const items = STAGES.map((s, i) => ({
+    label: `${i + 1}. ${s.place}`, sub: i <= G.story.cleared ? ENEMIES[s.enemy].short : '잠김',
+    star: i < G.story.cleared, disabled: i > G.story.cleared, act: () => startStory(i),
+  }));
+  items.push({ label: '뒤로', act: goTitle });
+  setMenu(items, Math.min(G.story.cleared, STAGES.length - 1), goTitle);
+}
+function goDifficulty() {
+  setMode('difficulty');
+  const items = DIFF.map((d, i) => ({ label: `${i + 1}단계 · ${d.name}`, sub: G.vsBest[i + 1] ? `최고 ${G.vsBest[i + 1]}` : '', act: () => startVs(i + 1) }));
+  items.push({ label: '뒤로', act: goTitle });
+  setMenu(items, G.diff - 1, goTitle);
+}
+function startStory(i) {
+  G.game = 'story'; G.stage = i; G.foeId = STAGES[i].enemy; G.bgKind = STAGES[i].bg; G.round = 1;
+  me = newFighter('me', 80, 1); foe = newFighter(G.foeId, 176, -1);
+  playDialog(i === 0 ? [...PROLOGUE, ...STAGES[0].pre] : STAGES[i].pre, startFight);
+}
+function startVs(d) {
+  G.game = 'vs'; G.diff = d; G.foeId = 'gyumin'; G.bgKind = 'roof';
+  startFight();
+}
+function startFight() {
+  G.roundsToWin = G.game === 'story' && !ENEMIES[G.foeId].boss ? 1 : 2;
+  Object.assign(G, { round: 1, pW: 0, gW: 0, stats: { hits: 0, dmg: 0, maxCombo: 0, time: 0 } });
+  G.bgKind = G.game === 'story' ? STAGES[G.stage].bg : 'roof';
   resetRound(true);
 }
 function resetRound(fresh) {
-  me = newFighter('me', 80, 1, fresh ? 0 : me.gauge);
-  gyu = newFighter('gyu', 176, -1, fresh ? 0 : gyu.gauge);
+  const mg = fresh ? 0 : me.gauge, fg = fresh ? 0 : foe.gauge;
+  me = newFighter('me', 80, 1, mg);
+  foe = newFighter(G.foeId, 176, -1, fg);
   projs = []; fx.parts.length = 0; fx.pops.length = 0;
-  Object.assign(G, { mode: 'intro', modeT: 0, timer: 60, combo: 0, comboShow: 0, slowT: 0, roundWinner: null, koText: '' });
+  for (const k in buf) buf[k] = -9;
+  Object.assign(G, { timer: 60, combo: 0, comboShow: 0, slowT: 0, roundWinner: null, koText: '' });
   Object.assign(AI, { t: 0.6, plan: 'wait', reacted: false, reactCd: 0 });
+  setMode('intro');
   SFX.bell();
 }
+function onMatchEnd(won) {
+  if (G.game === 'vs') {
+    const rec = { v: 1, mode: 'vs', difficulty: G.diff, won, rounds: [G.pW, G.gW], hits: G.stats.hits, damage: G.stats.dmg,
+      maxCombo: G.stats.maxCombo, timeSec: Math.round(G.stats.time), hpLeft: Math.max(0, Math.round(me.hp)), at: new Date().toISOString() };
+    rec.score = computeVsScore(rec);
+    const res = submitResult(rec);
+    G.result = { ...rec, ...res, line: pick(won ? ['안경 물어내!', '다음엔 안 져..', '항복! 항복!!'] : ['메롱~ 또 와!', '안경빔 맛 어때?', 'ㅋㅋ 내가 이김']) };
+    won ? SFX.win() : SFX.lose();
+    setMode('result');
+    setMenu([{ label: '다시 하기', act: () => startVs(G.diff) }, { label: '난이도', act: goDifficulty }, { label: '타이틀', act: goTitle }], 0, goTitle, 1.0);
+    return;
+  }
+  if (won) {
+    G.story.cleared = Math.max(G.story.cleared, G.stage + 1); saveJSON('gyumin-story', G.story);
+    SFX.win();
+    const last = G.stage === STAGES.length - 1;
+    playDialog(STAGES[G.stage].post, () => (last ? (setMode('theEnd'), SFX.win()) : startStory(G.stage + 1)));
+  } else {
+    SFX.lose();
+    setMode('lose');
+    G.loseLine = pick(foe.cfg.taunt);
+    setMenu([{ label: '다시 도전', act: startFight }, { label: '타이틀로', act: goTitle }], 0, goTitle, 0.8);
+  }
+}
+
+/* ---- 대전 점수 & 기록 (나중에 서버 랭킹 붙일 자리) ---- */
+function computeVsScore(r) {
+  const mul = [1, 1.3, 1.7, 2.2, 3][r.difficulty - 1];
+  let s = r.damage * 3 + r.maxCombo * 25 + r.rounds[0] * 300;
+  if (r.won) s += 1000 + Math.max(0, 180 - r.timeSec) * 5 + r.hpLeft * 5;
+  return Math.round(s * mul);
+}
+function submitResult(rec) {
+  // TODO(랭킹): 여기서 서버로 rec을 보내면 돼요. 지금은 이 기기에만 저장해요.
+  const list = loadJSON('gyumin-vs-records', []);
+  list.unshift(rec); saveJSON('gyumin-vs-records', list.slice(0, 20));
+  const prev = G.vsBest[rec.difficulty] || 0, isBest = rec.score > prev;
+  if (isBest) { G.vsBest[rec.difficulty] = rec.score; saveJSON('gyumin-vs-best', G.vsBest); }
+  rec.won ? G.rec.w++ : G.rec.l++; saveJSON('gyumin-fight', G.rec);
+  return { isBest, best: Math.max(prev, rec.score) };
+}
+
+/* ---------------- dialogue ---------------- */
+const lineText = ln => (typeof ln.text === 'function' ? ln.text() : ln.text);
+function playDialog(lines, done) {
+  setMode('story');
+  G.dlg = { lines, i: 0, t0: T, done, lastC: 0, wrapped: null };
+  applyLine(lines[0]);
+}
+function applyLine(ln) {
+  if (ln.scene) {
+    G.bgKind = ln.scene;
+    me = newFighter('me', 80, 1); foe = newFighter(G.foeId, 176, -1);
+  }
+  G.dlg.wrapped = null;
+}
+function dlgAdvance() {
+  const d = G.dlg, str = lineText(d.lines[d.i]);
+  if ((T - d.t0) * 32 < str.length) { d.t0 = T - 999; return; }
+  d.i++;
+  if (d.i >= d.lines.length) { const done = d.done; G.dlg = null; done(); return; }
+  d.t0 = T; d.lastC = 0;
+  applyLine(d.lines[d.i]);
+  SFX.pop();
+}
+function dlgSkip() {
+  const d = G.dlg;
+  for (let i = d.i + 1; i < d.lines.length; i++) if (d.lines[i].scene) applyLine(d.lines[i]);
+  G.dlg = null; d.done();
+}
+const SKIP_BTN = { x: W - 74, y: 3, w: 52, h: 13 };
 
 /* ---------------- effects ---------------- */
 function burst(x, y, n, colors, spd = 60, kind = 'px', grav = 120) {
@@ -416,26 +808,69 @@ function takeAttack() {
   for (const k of ['punch', 'kick', 'special']) if (T - buf[k] < 0.15 && buf[k] > bt) { best = k; bt = buf[k]; }
   return best;
 }
-const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up',
+const MENU_MODES = new Set(['title', 'stageSelect', 'difficulty', 'result', 'lose']);
+const isMenu = () => MENU_MODES.has(G.mode) && G.menu;
+function menuNav(d) {
+  const m = G.menu, n = m.items.length;
+  let s = m.sel;
+  for (let i = 0; i < n; i++) { s = (s + d + n) % n; if (!m.items[s].disabled) break; }
+  if (s !== m.sel) { m.sel = s; SFX.pop(); }
+}
+function menuConfirm() {
+  if (T < G.menuReadyAt) return;
+  const it = G.menu.items[G.menu.sel];
+  if (!it || it.disabled) { SFX.nope(); return; }
+  SFX.select(); it.act();
+}
+function menuTap(x, y) {
+  if (T < G.menuReadyAt) return;
+  G.menu.items.forEach((it, i) => {
+    const r = it.rect; if (!r) return;
+    if (x >= r[0] && x <= r[0] + r[2] && y >= r[1] && y <= r[1] + r[3]) {
+      if (it.disabled) { SFX.nope(); return; }
+      G.menu.sel = i; SFX.select(); it.act();
+    }
+  });
+}
+// 메뉴/대화/엔딩에서의 입력 (키보드와 터치 버튼 공용)
+function uiInput(k) {
+  if (isMenu()) {
+    if (k === 'prev') menuNav(-1); else if (k === 'next') menuNav(1);
+    else if (k === 'ok') menuConfirm(); else if (k === 'back' && G.menu.back) { SFX.pop(); G.menu.back(); }
+    return true;
+  }
+  if (G.mode === 'story') { if (k === 'ok' || k === 'next') dlgAdvance(); else if (k === 'back') dlgSkip(); return true; }
+  if (G.mode === 'theEnd') { if (G.modeT > 1.5 && (k === 'ok' || k === 'back')) goTitle(); return true; }
+  return false;
+}
+const UI_KEYS = { ArrowUp: 'prev', KeyW: 'prev', ArrowLeft: 'prev', KeyA: 'prev', ArrowDown: 'next', KeyS: 'next',
+  ArrowRight: 'next', KeyD: 'next', Enter: 'ok', Space: 'ok', KeyJ: 'ok', KeyZ: 'ok', Escape: 'back', Backspace: 'back' };
+const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up',
   ArrowDown: 'block', KeyS: 'block', KeyL: 'block', KeyJ: 'punch', KeyZ: 'punch', KeyK: 'kick', KeyX: 'kick',
   KeyI: 'special', KeyC: 'special' };
 addEventListener('keydown', e => {
   ac();
   if (e.code === 'KeyM') { if (!e.repeat) toggleMute(); return; }
-  if (e.code === 'Space' || e.code === 'Enter') { e.preventDefault(); if (!e.repeat) primaryAction(); if (G.mode !== 'fight') return; }
-  const k = KEYS[e.code] || (e.code === 'Space' ? 'up' : null);
+  const ui = UI_KEYS[e.code];
+  if (MENU_MODES.has(G.mode) || G.mode === 'story' || G.mode === 'theEnd') {
+    if (ui) { e.preventDefault(); if (!e.repeat) uiInput(ui); }
+    return;
+  }
+  const k = KEYS[e.code];
   if (!k) return;
   e.preventDefault();
-  if (e.repeat) return;
-  press(k);
+  if (!e.repeat) press(k);
 });
-addEventListener('keyup', e => { const k = KEYS[e.code] || (e.code === 'Space' ? 'up' : null); if (k) release(k); });
+addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) release(k); });
 addEventListener('blur', () => { for (const k in held) held[k] = false; });
 
+const PAD_UI = { left: 'prev', up: 'prev', right: 'next', punch: 'ok', kick: 'ok', special: 'ok', block: 'back' };
 for (const b of document.querySelectorAll('#pad button')) {
   const k = b.dataset.k;
-  const down = e => { e.preventDefault(); ac(); b.setPointerCapture?.(e.pointerId); b.classList.add('on'); press(k);
-    if (G.mode === 'title' || G.mode === 'result') primaryAction(); };
+  const down = e => {
+    e.preventDefault(); ac(); b.setPointerCapture?.(e.pointerId); b.classList.add('on');
+    if (!uiInput(PAD_UI[k])) press(k);
+  };
   const up = e => { e.preventDefault(); b.classList.remove('on'); release(k); };
   b.addEventListener('pointerdown', down);
   b.addEventListener('pointerup', up);
@@ -454,38 +889,38 @@ function toggleMute() {
   try { localStorage.setItem('gyumin-muted', muted ? '1' : '0'); } catch (e) {}
   if (!muted) SFX.pop();
 }
-function primaryAction() {
-  if (G.mode === 'title') { startMatch(); return true; }
-  if (G.mode === 'result' && G.modeT > 1.2) { startMatch(); return true; }
-  return false;
-}
+const inRect = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y + r.h;
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); ac();
-  const { x, y } = toLogical(e);
-  if (Math.abs(x - MUTE.x - 6) < 10 && Math.abs(y - MUTE.y - 5) < 9) { toggleMute(); return; }
-  primaryAction();
+  const { x, y } = toLogical(e), m = muteRect();
+  if (Math.abs(x - m.x - 6) < 10 && Math.abs(y - m.y - 5) < 9) { toggleMute(); return; }
+  if (isMenu()) { menuTap(x, y); return; }
+  if (G.mode === 'story') { if (inRect(x, y, SKIP_BTN)) dlgSkip(); else dlgAdvance(); return; }
+  if (G.mode === 'theEnd') uiInput('ok');
 });
 
 /* ---------------- AI ---------------- */
 const AI = { t: 0, plan: 'wait', reacted: false, reactCd: 0 };
 function aiIntent(g, p, dt) {
   const it = { move: 0, jump: false, block: false, attack: null };
-  const R = ROUND_CFG[G.round - 1];
+  const R = g.cfg;
   AI.t -= dt; AI.reactCd -= dt;
   const dist = Math.abs(p.x - g.x), dir = Math.sign(p.x - g.x) || 1;
   if (p.state === 'attack' && p.t < 0.12 && !AI.reacted && dist < 44) {
     AI.reacted = true;
-    if (AI.reactCd > 0 && p.atk.name !== 'special') return it;
-    AI.reactCd = 0.9;
-    const chance = p.atk.name === 'special' ? R.block * 0.7 : R.block;
-    if (Math.random() < chance) { AI.plan = 'block'; AI.t = p.atk.name === 'special' ? 0.6 : 0.35; }
+    if (AI.reactCd <= 0 || p.atk.name === 'special') {
+      AI.reactCd = 0.9;
+      const chance = p.atk.name === 'special' ? R.block * 0.7 : R.block;
+      if (Math.random() < chance) { AI.plan = 'block'; AI.t = p.atk.name === 'special' ? 0.6 : 0.35; }
+    }
   }
   if (p.state !== 'attack') AI.reacted = false;
   if (AI.t <= 0) {
-    const r = Math.random();
-    if (g.gauge >= 50 && dist > 48 && r < 0.4) AI.plan = 'beam';
-    else if (dist > 30) AI.plan = r < 0.72 ? 'approach' : r < 0.84 ? 'jumpin' : 'wait';
-    else AI.plan = r < 0.36 ? 'punch' : r < 0.6 ? 'kick' : r < 0.72 ? 'block' : r < 0.84 ? 'retreat' : r < 0.93 ? 'jumpin' : 'taunt';
+    const r = Math.random(), jumpy = R.jumpy ? 0.32 : 0;
+    if (R.special === 'beam' && g.gauge >= 50 && dist > 48 && r < 0.4) AI.plan = 'beam';
+    else if (R.special === 'rush' && g.gauge >= 50 && dist > 28 && dist < 110 && r < 0.45) AI.plan = 'rush';
+    else if (dist > 30) AI.plan = r < 0.72 - jumpy ? 'approach' : r < 0.84 ? 'jumpin' : 'wait';
+    else AI.plan = r < 0.36 - jumpy / 2 ? 'punch' : r < 0.6 - jumpy / 2 ? 'kick' : r < 0.72 ? 'block' : r < 0.84 ? 'retreat' : r < 0.93 + jumpy ? 'jumpin' : 'taunt';
     AI.t = rand(0.25, 0.6) / R.aggr;
   }
   switch (AI.plan) {
@@ -494,11 +929,11 @@ function aiIntent(g, p, dt) {
     case 'block': it.block = true; break;
     case 'punch': case 'kick':
       if (dist < 26) { it.attack = AI.plan; AI.plan = 'wait'; } else it.move = dir; break;
-    case 'beam': it.attack = 'beam'; AI.plan = 'wait'; break;
+    case 'beam': case 'rush': it.attack = AI.plan; AI.plan = 'wait'; break;
     case 'jumpin': it.jump = true; it.move = dir; AI.plan = 'airatk'; break;
     case 'airatk': if (!g.onGround && dist < 24 && g.vy > -60) { it.attack = 'kick'; AI.plan = 'wait'; } break;
     case 'taunt':
-      if (g.state === 'idle') { g.state = 'taunt'; g.t = 0; g.bubble = { text: pick(TAUNTS), t: 0.9 }; }
+      if (g.state === 'idle') { g.state = 'taunt'; g.t = 0; g.bubble = { text: pick(R.taunt), t: 0.9 }; }
       AI.plan = 'wait'; break;
   }
   return it;
@@ -512,7 +947,8 @@ function startAttack(f, name) {
   if (d.cost) f.gauge -= d.cost;
   if (f.onGround) f.vx = name === 'punch' ? f.face * 25 : 0;
   if (name === 'special') SFX.charge();
-  else if (name === 'beam') { SFX.glint(); f.bubble = { text: '안경 빔!', t: 0.8 }; }
+  else if (name === 'beam') { SFX.glint(); f.bubble = { text: f.cfg.specialName + '!', t: 0.8 }; }
+  else if (name === 'rush') { SFX.rush(); f.bubble = { text: f.cfg.specialName + '!', t: 0.8 }; }
   else SFX.swing();
 }
 
@@ -538,8 +974,12 @@ function stepFighter(f, opp, it, dt) {
   if (f.state === 'taunt') { if (f.t >= 0.85) f.state = 'idle'; else return; }
 
   if (f.state === 'attack') {
-    const d = f.atk.d;
-    if (f.atk.name === 'special' && f.t >= d.start && !f.atk.lunged) { f.atk.lunged = true; f.vx = f.face * 70; }
+    const d = f.atk.d, n = f.atk.name;
+    if (n === 'special' && f.t >= d.start && !f.atk.lunged) { f.atk.lunged = true; f.vx = f.face * 70; }
+    if (n === 'rush' && f.t >= d.start && f.t < d.start + d.active && !f.atk.hasHit) {
+      f.vx = f.face * 170;
+      if (Math.random() < 0.5) dust(f.x - f.face * 6);
+    }
     tryHit(f, opp);
     const total = d.start + d.active + d.rec;
     const canCancel = d.cancel && f.atk.hasHit && f.t > d.start + d.active && it.attack;
@@ -554,7 +994,7 @@ function stepFighter(f, opp, it, dt) {
     if (name) {
       const cost = ATK[name].cost || 0;
       if (f.gauge >= cost) { startAttack(f, name); return; }
-      if (f.who === 'me') { popup('게이지 부족!', f.x, GROUND - 56, P.lgray, 10, 0.6); SFX.nope(); f.justAtk = name; }
+      if (f.side === 'me') { popup('게이지 부족!', f.x, GROUND - 56, P.lgray, 10, 0.6); SFX.nope(); f.justAtk = name; }
     }
   }
   if (!f.onGround) { if (f.state !== 'attack') f.state = 'jump'; return; }
@@ -578,7 +1018,8 @@ function tryHit(att, def) {
 }
 
 function applyHit(att, def, d, px, py, name) {
-  const mult = att.who === 'gyu' ? ROUND_CFG[G.round - 1].dmg : 1;
+  let mult = att.side === 'cpu' ? att.cfg.dmg : 1;
+  if (name === 'beam' && att.cfg) mult *= att.cfg.beamDmg || 1;
   const blocked = def.state === 'block' && def.onGround && def.face === -att.face;
   if (blocked) {
     const dmg = Math.max(1, Math.round(d.dmg * (d.chip || 0.2) * mult));
@@ -587,6 +1028,7 @@ function applyHit(att, def, d, px, py, name) {
     burst(px, py, 6, [P.cyan, P.white], 50);
     popup('막음!', def.x, GROUND - 52, P.cyan, 10, 0.5);
     SFX.block(); fx.hitStop = 0.03;
+    if (name === 'rush') att.vx = -att.face * 60;
   } else {
     const dmg = Math.round(d.dmg * mult);
     const chained = def.state === 'hit';
@@ -596,22 +1038,23 @@ function applyHit(att, def, d, px, py, name) {
     att.gauge = Math.min(100, att.gauge + dmg * 1.6); def.gauge = Math.min(100, def.gauge + dmg);
     const big = name === 'special';
     burst(px, py, big ? 22 : 8, [P.yellow, P.white, P.orange], big ? 110 : 70, 'star');
-    shake(big ? 4 : name === 'kick' || name === 'beam' ? 2.2 : 1.5, big ? 0.3 : 0.12);
+    shake(big ? 4 : (name === 'kick' || name === 'beam' || name === 'rush') ? 2.2 : 1.5, big ? 0.3 : 0.12);
     fx.hitStop = big ? 0.12 : 0.05;
     SFX[d.sfx || 'punch']();
-    if (att.who === 'me') {
+    if (att.side === 'me') {
       G.combo = chained ? G.combo + 1 : 1; G.comboShow = 1.2;
       G.stats.hits++; G.stats.dmg += dmg; G.stats.maxCombo = Math.max(G.stats.maxCombo, G.combo);
       popup(big ? '뿅!!!' : pick(HIT_WORDS), px, py - 10, P.yellow, big ? 20 : 14, 0.5);
-      if (Math.random() < 0.35 || big) def.bubble = { text: pick(OUCH), t: 0.7 };
+      if (Math.random() < 0.35 || big) def.bubble = { text: pick(def.cfg.hit), t: 0.7 };
       if (big) flash('#ffffff', 0.12);
-      if (G.combo >= 7) { // 규민이 버티기: 무한 콤보 방지
+      if (G.combo >= 7) { // 무한 콤보 방지
         def.invuln = 0.7; att.vx = -att.face * 140; def.vx = att.face * 200;
-        popup('규민이 튕겨냄!', def.x, GROUND - 62, P.cyan, 10, 0.8);
+        popup(`${def.cfg.short} 튕겨냄!`, def.x, GROUND - 62, P.cyan, 10, 0.8);
         G.combo = 0;
       }
     } else {
-      popup(name === 'beam' ? '지지직!' : '찰싹!', px, py - 10, P.pink, 12, 0.5);
+      popup(name === 'beam' ? '지지직!' : name === 'rush' ? '쿵!' : '찰싹!', px, py - 10, P.pink, 12, 0.5);
+      if (name === 'rush') att.vx = att.face * 20;
       G.combo = 0;
     }
   }
@@ -620,27 +1063,38 @@ function applyHit(att, def, d, px, py, name) {
 
 function knockOut(def, att) {
   def.state = 'ko'; def.t = 0; def.vy = -150; def.onGround = false; def.vx = att.face * 90; def.invuln = 99;
-  G.mode = 'ko'; G.modeT = 0; G.slowT = 0.9; G.koText = 'K.O.!';
-  G.roundWinner = att.who;
-  def.bubble = { text: def.who === 'gyu' ? '으앙~' : '으윽..', t: 1.6 };
+  setMode('ko'); G.slowT = 0.9; G.koText = 'K.O.!';
+  G.roundWinner = att.side;
+  def.bubble = { text: def.side === 'cpu' ? def.cfg.ko : '으윽..', t: 1.6 };
   SFX.ko(); shake(4, 0.4); flash('#ffffff', 0.15);
 }
 
 function timeOver() {
-  G.mode = 'ko'; G.modeT = 0; G.koText = '타임 오버!';
-  G.roundWinner = me.hp >= gyu.hp ? 'me' : 'gyu';
+  setMode('ko'); G.koText = '타임 오버!';
+  G.roundWinner = me.hp / me.maxHp >= foe.hp / foe.maxHp ? 'me' : 'cpu';
   SFX.bell();
 }
 
+function rage(f) {
+  f.raged = true;
+  f.cfg = { ...f.cfg, aggr: f.cfg.aggr * 1.35, speed: f.cfg.speed * 1.2, block: Math.min(0.85, f.cfg.block * 1.2) };
+  f.speed = f.cfg.speed; f.gauge = Math.min(100, f.gauge + 50);
+  f.bubble = { text: '이제 진심이다!!', t: 1.3 };
+  popup('진심 모드!', f.x, GROUND - 66, P.cyan, 14, 1.2);
+  flash('#73eff7', 0.2); shake(3, 0.3); fx.hitStop = 0.25;
+  burst(f.x, GROUND - 40, 20, [P.cyan, P.white], 90, 'star');
+  SFX.rage(); SFX.glint();
+}
+
 function spawnProj(att) {
-  projs.push({ x: att.x + att.face * 12, y: att.y - 27, vx: att.face * 130, owner: att, life: 2.5 });
+  projs.push({ x: att.x + att.face * 12, y: att.y - 27, vx: att.face * 130, owner: att, life: 2.5, sun: att.cfg && att.cfg.beamColor === 'sun' });
   SFX.beam();
 }
 function updateProjs(dt) {
   for (const p of projs) {
     p.x += p.vx * dt; p.life -= dt;
-    if (Math.random() < 0.6) fx.parts.push({ x: p.x - Math.sign(p.vx) * 4, y: GROUND + p.y + rand(-2, 2), vx: -p.vx * 0.1, vy: 0, g: 0, life: 0.2, max: 0.2, color: P.cyan, size: 1, kind: 'px' });
-    const def = p.owner === me ? gyu : me;
+    if (Math.random() < 0.6) fx.parts.push({ x: p.x - Math.sign(p.vx) * 4, y: GROUND + p.y + rand(-2, 2), vx: -p.vx * 0.1, vy: 0, g: 0, life: 0.2, max: 0.2, color: p.sun ? P.yellow : P.cyan, size: 1, kind: 'px' });
+    const def = p.owner === me ? foe : me;
     if (def.state !== 'ko' && def.invuln <= 0 && Math.abs(p.x - def.x) < 9 && p.y >= def.y - 44 && p.y <= def.y) {
       applyHit(p.owner, def, ATK.beam, p.x, GROUND + p.y, 'beam');
       p.life = 0;
@@ -651,16 +1105,17 @@ function updateProjs(dt) {
 }
 
 function separate() {
-  if (me.state === 'ko' || gyu.state === 'ko') return;
-  if (Math.abs(me.y - gyu.y) > 30) return;
-  const dx = gyu.x - me.x, min = 14;
+  if (me.state === 'ko' || foe.state === 'ko') return;
+  if (Math.abs(me.y - foe.y) > 30) return;
+  const min = 14 + ((foe.cfg.bodyW || 9) - 9);
+  const dx = foe.x - me.x;
   if (Math.abs(dx) >= min) return;
   const push = (min - Math.abs(dx)) / 2 * (dx >= 0 ? 1 : -1) || 1;
-  me.x -= push; gyu.x += push;
-  me.x = clamp(me.x, 10, W - 10); gyu.x = clamp(gyu.x, 10, W - 10);
-  if (Math.abs(gyu.x - me.x) < min) { // one is pinned on a wall
-    if (me.x <= 10 || me.x >= W - 10) gyu.x = me.x + (me.x <= 10 ? min : -min);
-    else me.x = gyu.x + (gyu.x <= 10 ? min : -min);
+  me.x -= push; foe.x += push;
+  me.x = clamp(me.x, 10, W - 10); foe.x = clamp(foe.x, 10, W - 10);
+  if (Math.abs(foe.x - me.x) < min) {
+    if (me.x <= 10 || me.x >= W - 10) foe.x = me.x + (me.x <= 10 ? min : -min);
+    else me.x = foe.x + (foe.x <= 10 ? min : -min);
   }
 }
 
@@ -677,45 +1132,46 @@ function update(rawDt) {
   const dt = rawDt * (G.slowT > 0 ? 0.3 : 1);
 
   if (G.mode === 'fight') {
-    G.timer -= dt;
+    G.timer -= dt; G.stats.time += dt;
     me.justAtk = null; me.justJump = false;
-    stepFighter(me, gyu, playerIntent(), dt);
+    stepFighter(me, foe, playerIntent(), dt);
     if (me.justAtk) buf[me.justAtk === 'airkick' ? (T - buf.kick < 0.15 ? 'kick' : 'punch') : me.justAtk] = -9;
     if (me.justJump) buf.up = -9;
-    stepFighter(gyu, me, aiIntent(gyu, me, dt), dt);
+    stepFighter(foe, me, aiIntent(foe, me, dt), dt);
     separate();
+    if (G.game === 'story' && foe.cfg.boss && !foe.raged && foe.hp > 0 && foe.hp < foe.maxHp / 2) rage(foe);
+    if (foe.raged && Math.random() < rawDt * 8) fx.parts.push({ x: foe.x + rand(-8, 8), y: GROUND + foe.y - rand(4, 44), vx: 0, vy: -20, g: 0, life: 0.4, max: 0.4, color: P.cyan, size: 1, kind: 'px' });
     if (G.mode === 'fight' && G.timer <= 0) { G.timer = 0; timeOver(); }
-  } else if (G.mode === 'intro' || G.mode === 'ko' || G.mode === 'roundEnd' || G.mode === 'result') {
-    stepFighter(me, gyu, NO_INPUT, dt);
-    stepFighter(gyu, me, NO_INPUT, dt);
-    if (G.mode === 'intro' && G.modeT >= 1.7) { G.mode = 'fight'; G.modeT = 0; SFX.go(); }
+  } else if (G.mode !== 'title' && G.mode !== 'stageSelect' && G.mode !== 'difficulty' && G.mode !== 'theEnd') {
+    stepFighter(me, foe, NO_INPUT, dt);
+    stepFighter(foe, me, NO_INPUT, dt);
+    if (G.mode === 'intro' && G.modeT >= 1.7) { setMode('fight'); SFX.go(); }
     if (G.mode === 'ko') {
-      const w = G.roundWinner === 'me' ? me : gyu;
+      const w = G.roundWinner === 'me' ? me : foe;
       if (G.modeT > 1.0 && w.state !== 'win' && w.onGround) {
         w.state = 'win'; w.t = 0; w.atk = null;
-        if (w === gyu) w.bubble = { text: pick(TAUNTS), t: 1.5 };
+        if (w === foe) w.bubble = { text: pick(foe.cfg.taunt), t: 1.5 };
       }
       if (G.modeT > 2.6) {
         if (G.roundWinner === 'me') G.pW++; else G.gW++;
-        G.mode = 'roundEnd'; G.modeT = 0;
+        setMode('roundEnd');
       }
     }
-    if (G.mode === 'roundEnd' && G.modeT > 1.8) {
-      if (G.pW >= 2 || G.gW >= 2) {
-        const won = G.pW >= 2;
-        G.mode = 'result'; G.modeT = 0;
-        G.resultLine = pick(won ? GYU_LOSE : GYU_WIN);
-        if (won) { G.rec.w++; SFX.win(); } else { G.rec.l++; SFX.lose(); }
-        saveRec(G.rec);
-      } else { G.round++; resetRound(false); }
+    if (G.mode === 'roundEnd' && G.modeT > 1.6) {
+      if (G.pW >= G.roundsToWin || G.gW >= G.roundsToWin) onMatchEnd(G.pW >= G.roundsToWin);
+      else { G.round++; resetRound(false); }
     }
   }
+  if (G.mode === 'story' && G.dlg) {
+    const c = Math.floor((T - G.dlg.t0) * 32);
+    if (c > G.dlg.lastC + 1 && c <= lineText(G.dlg.lines[G.dlg.i]).length) { G.dlg.lastC = c; SFX.blip(); }
+  }
   updateProjs(dt);
-  for (const f of [me, gyu]) f.dispHp = approach(f.dispHp, f.hp, 30 * rawDt);
-  if (specialBtn) specialBtn.classList.toggle('ready', me.gauge >= 100);
+  for (const f of [me, foe]) f.dispHp = approach(f.dispHp, f.hp, 30 * rawDt);
+  if (specialBtn) specialBtn.classList.toggle('ready', G.mode === 'fight' && me.gauge >= 100);
 }
 
-/* ---------------- draw ---------------- */
+/* ---------------- draw: fighters ---------------- */
 function getPose(f) {
   switch (f.state) {
     case 'walk': return POSES[(T * 8 | 0) % 2 ? 'walk1' : 'walk0'];
@@ -724,7 +1180,7 @@ function getPose(f) {
     case 'hit': return POSES.hit;
     case 'ko': return f.onGround ? POSES.ko : POSES.hit;
     case 'taunt': return POSES.taunt;
-    case 'win': return f.who === 'me' ? POSES.win : POSES.taunt;
+    case 'win': return f.side === 'me' ? POSES.win : POSES.taunt;
     case 'attack': {
       const n = f.atk.name, d = f.atk.d;
       if (n === 'airkick') return POSES.airkick;
@@ -736,12 +1192,13 @@ function getPose(f) {
 }
 function headFor(f) {
   if (f.flash > 0) return HEAD.white;
-  const H_ = HEAD[f.who];
-  if (f.state === 'hit' || f.state === 'ko') return H_.hit;
-  if (f.who === 'me') return f.state === 'win' ? H_.win : H_.normal;
-  if (f.state === 'attack' && f.atk.name === 'beam' && f.t < f.atk.d.start + 0.1) return H_.glint;
-  if (f.state === 'taunt' || f.state === 'win') return H_.taunt;
-  return H_.normal;
+  const id = f.id;
+  if (f.state === 'hit' || f.state === 'ko') return headOf(id, 'hit');
+  if (f.side === 'me') return headOf(id, f.state === 'win' ? 'win' : 'normal');
+  if (f.state === 'attack' && f.atk.name === 'beam' && f.t < f.atk.d.start + 0.1) return headOf(id, 'glint');
+  if (f.raged && (T % 1.4) < 0.15) return headOf(id, 'glint');
+  if (f.state === 'taunt' || f.state === 'win') return headOf(id, 'taunt');
+  return headOf(id, 'normal');
 }
 
 function drawHammerAt(x, y, ang, face, s = 1) {
@@ -763,9 +1220,10 @@ function drawShadow(f, bx) {
 }
 
 function drawFighter(f, ox, oy) {
-  const pose = getPose(f), L = LOOK[f.who], white = f.flash > 0;
+  const pose = getPose(f), L = LOOK[f.id], white = f.flash > 0;
   const bx = Math.round(ox ?? f.x), by = Math.round(oy ?? (GROUND + f.y));
-  const face = f.face;
+  const face = f.face, bodyW = (f.cfg && f.cfg.bodyW) || 9, big = bodyW > 10;
+  const armT = big ? 4 : 3, legT = big ? 5 : 4;
   const J = k => [bx + pose[k][0] * face, by + pose[k][1]];
   const col = c => (white ? '#ffffff' : c);
   const neck = J('neck'), sh = [neck[0], neck[1] + 3], hip = J('hip');
@@ -773,13 +1231,12 @@ function drawFighter(f, ox, oy) {
     thick(a[0], a[1], b[0], b[1], t + 2, P.ink); thick(b[0], b[1], c[0], c[1], t + 2, P.ink);
     thick(a[0], a[1], b[0], b[1], t, col(color)); thick(b[0], b[1], c[0], c[1], t, col(color));
   };
-  const hand = p => { ctx.fillStyle = P.ink; ctx.fillRect(p[0] - 2, p[1] - 2, 5, 5); ctx.fillStyle = col(L.skin); ctx.fillRect(p[0] - 1, p[1] - 1, 3, 3); };
+  const hand = p => { ctx.fillStyle = P.ink; ctx.fillRect(p[0] - 2, p[1] - 2, 5, 5); ctx.fillStyle = col('#ffd2a8'); ctx.fillRect(p[0] - 1, p[1] - 1, 3, 3); };
   const shoe = p => {
     const x0 = face > 0 ? p[0] - 2 : p[0] - 4;
     ctx.fillStyle = P.ink; ctx.fillRect(x0 - 1, p[1] - 3, 8, 4);
     ctx.fillStyle = col(L.shoe); ctx.fillRect(x0, p[1] - 2, 6, 2);
   };
-  // hammer (behind for wind-up)
   const isSpecial = f.state === 'attack' && f.atk.name === 'special';
   let hammerAng = 0;
   if (isSpecial) {
@@ -787,49 +1244,41 @@ function drawFighter(f, ox, oy) {
     hammerAng = f.t < d.start ? -0.3 - 1.3 * (f.t / d.start) : 2.1;
     if (f.t < d.start) drawHammerAt(...J('hF'), hammerAng, face, 1.4);
   }
-  // back arm & leg
-  limb(sh, J('eB'), J('hB'), 3, L.shirtB); hand(J('hB'));
-  limb(hip, J('kB'), J('fB'), 4, L.pantsB); shoe(J('fB'));
-  // torso
-  thick(hip[0], hip[1], neck[0], neck[1] + 2, 11, P.ink);
-  thick(hip[0], hip[1], neck[0], neck[1] + 2, 9, col(L.shirt));
+  limb(sh, J('eB'), J('hB'), armT, L.shirtB); hand(J('hB'));
+  limb(hip, J('kB'), J('fB'), legT, L.pantsB); shoe(J('fB'));
+  thick(hip[0], hip[1], neck[0], neck[1] + 2, bodyW + 2, P.ink);
+  thick(hip[0], hip[1], neck[0], neck[1] + 2, bodyW, col(L.shirt));
   if (!white) {
-    if (f.who === 'me') { ctx.fillStyle = P.ink; ctx.fillRect(hip[0] - 5, hip[1] - 2, 11, 2); }
-    else {
+    if (L.deco === 'belt') { ctx.fillStyle = P.ink; ctx.fillRect(hip[0] - 5, hip[1] - 2, 11, 2); }
+    else if (L.deco === 'tie' || L.deco === 'goldtie') {
       ctx.fillStyle = P.white; ctx.fillRect(neck[0] - 2, neck[1] + 1, 5, 2);
-      ctx.fillStyle = P.red; ctx.fillRect(neck[0], neck[1] + 2, 1, 6);
-    }
+      ctx.fillStyle = L.deco === 'tie' ? P.red : P.yellow; ctx.fillRect(neck[0], neck[1] + 2, 1, 6);
+    } else if (L.deco === 'stripe') { ctx.fillStyle = P.white; ctx.fillRect(neck[0] - 3, neck[1] + 4, 1, 10); ctx.fillRect(neck[0] + 3, neck[1] + 4, 1, 10); }
+    else if (L.deco === 'hood') { ctx.fillStyle = P.white; ctx.fillRect(neck[0] - 1, neck[1] + 3, 1, 4); ctx.fillRect(neck[0] + 1, neck[1] + 3, 1, 4); }
   }
-  // front leg
-  limb(hip, J('kF'), J('fF'), 4, L.pants); shoe(J('fF'));
-  // head
+  limb(hip, J('kF'), J('fF'), legT, L.pants); shoe(J('fF'));
   const head = headFor(f);
   if (pose.headRot) {
     ctx.save(); ctx.translate(neck[0], neck[1]); ctx.scale(face, 1); ctx.rotate(-Math.PI / 2);
     ctx.drawImage(head, -10, -16); ctx.restore();
   } else {
-    if (f.who === 'me' && !white) { // headband tails
+    if (f.id === 'me' && !white) {
       const tx = neck[0] - face * 11, ty = neck[1] - 13, fl = (T * 10 | 0) % 2;
       ctx.fillStyle = P.red; ctx.fillRect(face > 0 ? tx - 3 : tx, ty, 4, 2); ctx.fillRect(face > 0 ? tx - 5 : tx + 2, ty + 1 + fl, 3, 2);
     }
     ctx.save(); ctx.translate(neck[0], 0); ctx.scale(face, 1);
     ctx.drawImage(head, -10, neck[1] - 16); ctx.restore();
   }
-  // front arm
-  limb(sh, J('eF'), J('hF'), 3, L.shirt); hand(J('hF'));
+  limb(sh, J('eF'), J('hF'), armT, L.shirt); hand(J('hF'));
   if (isSpecial && f.t >= f.atk.d.start) drawHammerAt(...J('hF'), hammerAng, face, 1.4);
 }
 
 function drawFighterOverlay(f) {
   const bx = Math.round(f.x), by = Math.round(GROUND + f.y);
-  const headTop = f.state === 'ko' && f.onGround ? by - 16 : by - 50;
-  if (f.state === 'ko' && f.onGround) {
-    for (let i = 0; i < 3; i++) { const a = T * 7 + i * 2.094; star(Math.round(bx - f.face * 22 + Math.cos(a) * 8), Math.round(by - 8 + Math.sin(a) * 3), P.yellow); }
-  }
-  if (f.state === 'attack' && f.atk.name === 'beam' && f.t < f.atk.d.start) {
-    if ((T * 20 | 0) % 2) star(bx + f.face * 4, by - 40, P.white);
-  }
-  if (f.bubble && f.bubble.t > 0) drawBubble(f.bubble.text, bx, headTop - 2);
+  const lying = f.state === 'ko' && f.onGround;
+  if (lying) for (let i = 0; i < 3; i++) { const a = T * 7 + i * 2.094; star(Math.round(bx - f.face * 22 + Math.cos(a) * 8), Math.round(by - 8 + Math.sin(a) * 3), P.yellow); }
+  if (f.state === 'attack' && f.atk.name === 'beam' && f.t < f.atk.d.start && (T * 20 | 0) % 2) star(bx + f.face * 4, by - 40, P.white);
+  if (f.bubble && f.bubble.t > 0) drawBubble(f.bubble.text, bx, (lying ? by - 16 : by - 50) - 2);
 }
 
 function drawBubble(str, cx, bottom) {
@@ -846,8 +1295,8 @@ function drawBubble(str, cx, bottom) {
 function drawProjs() {
   for (const p of projs) {
     const x = Math.round(p.x), y = Math.round(GROUND + p.y), fl = (T * 20 | 0) % 2;
-    ctx.fillStyle = P.sky; ctx.fillRect(x - 6, y - 3, 12, 6);
-    ctx.fillStyle = P.cyan; ctx.fillRect(x - 5, y - 2, 10, 4);
+    ctx.fillStyle = p.sun ? P.orange : P.sky; ctx.fillRect(x - 6, y - 3, 12, 6);
+    ctx.fillStyle = p.sun ? P.yellow : P.cyan; ctx.fillRect(x - 5, y - 2, 10, 4);
     ctx.fillStyle = '#ffffff'; ctx.fillRect(x - 3 + fl, y - 1, 5, 2);
   }
 }
@@ -865,10 +1314,13 @@ function drawParts() {
   }
 }
 
-const MUTE = { x: W / 2 - 6, y: 22 };
+/* ---------------- draw: UI ---------------- */
+function muteRect() {
+  const inFight = ['intro', 'fight', 'ko', 'roundEnd'].includes(G.mode);
+  return inFight ? { x: W / 2 - 6, y: 22 } : { x: W - 18, y: 4 };
+}
 function drawMute() {
-  if (G.mode === 'title') { MUTE.x = W - 18; MUTE.y = 4; } else { MUTE.x = W / 2 - 6; MUTE.y = 22; }
-  const { x, y } = MUTE;
+  const { x, y } = muteRect();
   ctx.fillStyle = P.white;
   ctx.fillRect(x, y + 3, 3, 4); ctx.fillRect(x + 3, y + 2, 1, 6); ctx.fillRect(x + 4, y + 1, 1, 8); ctx.fillRect(x + 5, y, 1, 10);
   if (muted) {
@@ -882,8 +1334,8 @@ function drawMute() {
 function hpBar(x, y, w, f, rightSide) {
   box(x, y, w, 8, P.ink, P.white);
   const iw = w - 4;
-  const fill = Math.round(iw * f.hp / 100), trail = Math.round(iw * f.dispHp / 100);
-  const r = f.hp / 100;
+  const fill = Math.round(iw * f.hp / f.maxHp), trail = Math.round(iw * f.dispHp / f.maxHp);
+  const r = f.hp / f.maxHp;
   const c = r > 0.5 ? P.lgreen : r > 0.25 ? P.yellow : P.red;
   if (rightSide) {
     ctx.fillStyle = P.red; ctx.fillRect(x + 2 + iw - trail, y + 2, trail, 4);
@@ -895,7 +1347,7 @@ function hpBar(x, y, w, f, rightSide) {
 }
 function gaugeBar(x, y, w, v, rightSide, label) {
   ctx.fillStyle = P.ink; ctx.fillRect(x, y, w, 5);
-  const iw = w - 2, fill = Math.round(iw * v / 100);
+  const iw = w - 2, fill = Math.round(iw * clamp(v, 0, 100) / 100);
   const full = v >= 100;
   ctx.fillStyle = full ? ((T * 6 | 0) % 2 ? P.yellow : P.orange) : P.sky;
   ctx.fillRect(rightSide ? x + 1 + iw - fill : x + 1, y + 1, fill, 3);
@@ -904,90 +1356,188 @@ function gaugeBar(x, y, w, v, rightSide, label) {
 
 function drawHUD() {
   hpBar(6, 4, 104, me, false);
-  hpBar(W - 110, 4, 104, gyu, true);
+  hpBar(W - 110, 4, 104, foe, true);
   box(W / 2 - 12, 2, 24, 16, P.ink, P.white);
   const sec = Math.ceil(G.timer);
   text(String(sec), W / 2, 11, 12, sec <= 10 && (T * 4 | 0) % 2 ? P.red : P.yellow, 'center', null);
-  text('나', 7, 18, 10, P.white, 'left');
-  text('규민', W - 7, 18, 10, P.white, 'right');
-  for (let i = 0; i < 2; i++) {
-    box(20 + i * 7, 15, 6, 6, i < G.pW ? P.yellow : P.dgray, P.ink);
-    box(W - 47 - i * 7, 15, 6, 6, i < G.gW ? P.yellow : P.dgray, P.ink);
+  const ln = HERO, rn = foe.cfg.short;
+  text(ln, 7, 18, 10, P.white, 'left');
+  text(rn, W - 7, 18, 10, foe.raged ? P.cyan : P.white, 'right');
+  if (G.roundsToWin > 1) {
+    const lx = 7 + Math.ceil(textW(ln, 10)) + 5, rx = W - 7 - Math.ceil(textW(rn, 10)) - 11;
+    for (let i = 0; i < 2; i++) {
+      box(lx + i * 7, 15, 6, 6, i < G.pW ? P.yellow : P.dgray, P.ink);
+      box(rx - i * 7, 15, 6, 6, i < G.gW ? P.yellow : P.dgray, P.ink);
+    }
   }
   drawMute();
   gaugeBar(6, 136, 60, me.gauge, false, me.gauge >= 100 ? (touchUI() ? '필살 OK!' : '필살 OK! (I)') : '필살');
-  gaugeBar(W - 66, 136, 60, gyu.gauge, true, '안경빔');
+  if (foe.cfg.special !== 'none') gaugeBar(W - 66, 136, 60, foe.gauge, true, foe.cfg.specialName);
   if (G.comboShow > 0 && G.combo >= 2) text(`${G.combo} 콤보!`, 8, 32, 12 + (G.comboShow > 1.1 ? 2 : 0), P.yellow, 'left');
 }
 
-function drawTitle() {
-  const t1 = { ...me, state: 'idle', face: 1, flash: 0 }, t2 = { ...gyu, state: (T % 3) > 2 ? 'taunt' : 'idle', face: -1, flash: 0 };
-  drawShadow(t1, 92); drawShadow(t2, 164);
-  drawFighter(t1, 92, GROUND); drawFighter(t2, 164, GROUND);
-  if (t2.state === 'taunt') drawBubble('메롱~', 164, GROUND - 52);
-  text('VS', W / 2, 104, 16, P.yellow);
-  text('규민이 때리기', W / 2 + 1, 24, 24, P.red);
-  text('규민이 때리기', W / 2, 22, 24, P.yellow);
-  text('격투 에디션 · 3판 2선승', W / 2, 42, 10, P.white);
-  if (G.rec.w || G.rec.l) text(`전적 ${G.rec.w}승 ${G.rec.l}패`, W / 2, 54, 10, P.cyan);
-  if ((T * 2 | 0) % 2 === 0) text(touchUI() ? '터치해서 시작!' : '클릭 또는 스페이스로 시작!', W / 2, 68, 12, P.white);
-  if (!touchUI()) text('←→ 이동  ↑ 점프  J 펀치  K 킥  L 막기  I 필살', W / 2, 138, 8, P.white);
-  else text('아래 버튼으로 조작해요', W / 2, 138, 8, P.white);
-  drawMute();
+function drawMenu(cx, y0, w, h, gap, opts = {}) {
+  const m = G.menu, ready = T >= G.menuReadyAt;
+  m.items.forEach((it, i) => {
+    const x = opts.horizontal ? cx - (m.items.length * (w + gap) - gap) / 2 + i * (w + gap) : cx - w / 2;
+    const y = opts.horizontal ? y0 : y0 + i * (h + gap);
+    it.rect = [x, y, w, h];
+    const sel = i === m.sel && ready;
+    box(x, y, w, h, it.disabled ? P.dgray : sel ? P.yellow : P.white, P.ink);
+    const tc = it.disabled ? P.gray : P.ink;
+    if (it.sub !== undefined && !opts.horizontal) {
+      text((sel ? '▶ ' : '') + it.label, x + 6, y + h / 2 + 1, 10, tc, 'left', null);
+      text((it.star ? '★ ' : '') + (it.sub || ''), x + w - 6, y + h / 2 + 1, 8, it.disabled ? P.gray : it.star ? P.orange : P.gray, 'right', null);
+    } else {
+      text((sel && !opts.horizontal ? '▶ ' : '') + it.label, x + w / 2, y + h / 2 + 1, 10, tc, 'center', null);
+    }
+  });
 }
 
-function drawResult() {
-  ctx.fillStyle = 'rgba(26,28,44,0.6)'; ctx.fillRect(0, 0, W, H);
-  const won = G.pW >= 2;
-  box(36, 14, W - 72, 118, P.white);
-  text(won ? '승리!' : '패배..', W / 2, 30, 24, won ? P.yellow : P.lgray);
-  text(`${G.pW} : ${G.gW}`, W / 2, 50, 12, P.ink, 'center', null);
-  const face = won ? HEAD.gyu.hit : HEAD.gyu.taunt;
-  ctx.drawImage(face, 50, 60);
-  drawBubble(G.resultLine, 140, 78);
-  const rows = [['때린 횟수', `${G.stats.hits}번`], ['준 데미지', `${G.stats.dmg}`], ['최대 콤보', `${G.stats.maxCombo}`], ['전적', `${G.rec.w}승 ${G.rec.l}패`]];
-  rows.forEach(([k, v], i) => {
-    const y = 88 + i * 9;
-    text(k, 52, y, 8, P.gray, 'left', null);
-    text(v, W - 52, y, 8, P.ink, 'right', null);
+function drawTitle(full) {
+  TITLE_GYU.state = (T % 3) > 2 ? 'taunt' : 'idle';
+  drawShadow(TITLE_ME, 52); drawShadow(TITLE_GYU, 204);
+  drawFighter(TITLE_ME, 52, GROUND); drawFighter(TITLE_GYU, 204, GROUND);
+  if (!full) return;
+  if (TITLE_GYU.state === 'taunt') drawBubble('메롱~', 204, GROUND - 52);
+  text('규민이 때리기', W / 2 + 1, 24, 24, P.red);
+  text('규민이 때리기', W / 2, 22, 24, P.yellow);
+  text('안경파 소탕 작전', W / 2, 42, 10, P.white);
+  drawMenu(W / 2, 56, 96, 16, 5);
+  const info = [];
+  if (G.story.cleared) info.push(`스토리 ${Math.min(G.story.cleared, STAGES.length)}/${STAGES.length}`);
+  if (G.rec.w || G.rec.l) info.push(`대전 ${G.rec.w}승 ${G.rec.l}패`);
+  if (info.length) text(info.join('  ·  '), W / 2, 104, 8, P.cyan);
+  if (!touchUI()) text('↑↓ 선택  ·  스페이스/엔터 결정  ·  M 소리', W / 2, 138, 8, P.white);
+}
+
+function drawStageSelect() {
+  ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 0, W, H);
+  text('스토리 모드', W / 2, 13, 12, P.yellow);
+  drawMenu(W / 2, 26, 176, 15, 3);
+}
+function drawDifficulty() {
+  ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 0, W, H);
+  text('대전 모드 · 규민이와 3판 2선승', W / 2, 13, 12, P.yellow);
+  drawMenu(W / 2, 26, 176, 15, 3);
+}
+
+function drawDialog() {
+  const d = G.dlg; if (!d) return;
+  const ln = d.lines[d.i], str = lineText(ln), n = Math.floor((T - d.t0) * 32);
+  const nar = ln.who === 'nar';
+  if (ln.fb) { ctx.fillStyle = 'rgba(140,96,48,0.45)'; ctx.fillRect(0, 0, W, H); text('~ 회상 ~', W / 2, 74, 10, '#ffe7c2'); }
+  box(4, 20, W - 8, 48, nar ? P.ink : P.white, nar ? P.white : P.ink);
+  let tx = 10;
+  if (!nar) {
+    box(8, 25, 40, 39, '#cfe7f7', P.ink);
+    ctx.drawImage(headOf(ln.who, ln.face || 'normal'), 8, 27, 40, 36);
+    const nm = ln.who === 'me' ? HERO : ENEMIES[ln.who].name;
+    const nw = Math.ceil(textW(nm, 10)) + 10;
+    box(6, 10, nw, 13, ln.who === 'me' ? P.red : P.navy, P.ink);
+    text(nm, 6 + nw / 2, 17, 10, P.white, 'center', null);
+    tx = 54;
+  }
+  if (!d.wrapped) d.wrapped = wrapText(str, W - 8 - (tx - 4) - 10, 10);
+  let rem = n;
+  d.wrapped.forEach((line, li) => {
+    if (rem <= 0) return;
+    text(line.slice(0, rem), tx, 30 + li * 12, 10, nar ? P.white : P.ink, 'left', null);
+    rem -= line.length;
   });
-  if (G.modeT > 1.2 && (T * 2 | 0) % 2 === 0) text(touchUI() ? '터치해서 다시하기' : '클릭 / 스페이스로 다시하기', W / 2, 125, 8, P.red, 'center', null);
+  if (n >= str.length && (T * 3 | 0) % 2) text('▼', W - 14, 61, 8, nar ? P.white : P.red, 'center', null);
+  box(SKIP_BTN.x, SKIP_BTN.y, SKIP_BTN.w, SKIP_BTN.h, P.ink, P.white);
+  text('건너뛰기 ▶▶', SKIP_BTN.x + SKIP_BTN.w / 2, SKIP_BTN.y + 7, 8, P.white, 'center', null);
+}
+
+function drawVsResult() {
+  ctx.fillStyle = 'rgba(26,28,44,0.6)'; ctx.fillRect(0, 0, W, H);
+  const r = G.result;
+  box(24, 6, W - 48, 132, P.white);
+  text(r.won ? '승리!' : '패배..', W / 2, 20, 20, r.won ? P.yellow : P.lgray);
+  text(`${r.rounds[0]} : ${r.rounds[1]}  ·  난이도 ${r.difficulty} (${DIFF[r.difficulty - 1].name})`, W / 2, 36, 8, P.gray, 'center', null);
+  text(`${r.score}점`, W / 2, 51, 16, P.red, 'center', P.ink);
+  if (r.isBest && (T * 3 | 0) % 2 === 0) text('NEW BEST!', W / 2, 65, 8, P.orange, 'center', null);
+  else if (!r.isBest) text(`최고 점수 ${r.best}`, W / 2, 65, 8, P.gray, 'center', null);
+  const rows = [['때린 횟수', `${r.hits}번`], ['준 데미지', `${r.damage}`], ['최대 콤보', `${r.maxCombo}`], ['걸린 시간', `${r.timeSec}초`]];
+  rows.forEach(([k, v], i) => {
+    const x = i % 2 ? 136 : 36, y = 78 + (i / 2 | 0) * 11;
+    text(k, x, y, 8, P.gray, 'left', null);
+    text(v, x + 84, y, 8, P.ink, 'right', null);
+  });
+  drawBubble(r.line, W / 2, 112);
+  drawMenu(W / 2, 118, 60, 15, 6, { horizontal: true });
+}
+
+function drawLose() {
+  ctx.fillStyle = 'rgba(26,28,44,0.6)'; ctx.fillRect(0, 0, W, H);
+  box(48, 18, W - 96, 108, P.white);
+  text('패배..', W / 2, 32, 20, P.lgray);
+  ctx.drawImage(headOf(foe.id, 'taunt'), W / 2 - 50, 50, 40, 36);
+  drawBubble(G.loseLine, W / 2 + 36, 70);
+  drawMenu(W / 2, 92, 110, 13, 3);
+}
+
+function drawTheEnd() {
+  ctx.fillStyle = P.ink; ctx.fillRect(0, 0, W, H);
+  const a = Math.min(1, G.modeT / 1.2);
+  ctx.globalAlpha = a;
+  text('끝', W / 2, 34, 30, P.yellow);
+  text('양정우 vs 규민, 2편에서 계속...?', W / 2, 62, 10, P.white);
+  ctx.drawImage(HEAD.me.win, W / 2 - 46, 76, 40, 36);
+  ctx.drawImage(HEAD.gyumin.normal, W / 2 + 6, 76, 40, 36);
+  text('플레이해 줘서 고마워요!', W / 2, 124, 10, P.cyan);
+  ctx.globalAlpha = 1;
+  if (G.modeT > 1.5 && (T * 2 | 0) % 2) text(touchUI() ? '터치해서 타이틀로' : '스페이스로 타이틀로', W / 2, 137, 8, P.lgray);
 }
 
 function draw() {
   ctx.setTransform(K, 0, 0, K, 0, 0);
   ctx.imageSmoothingEnabled = false;
+  if (G.mode === 'theEnd') { drawTheEnd(); return; }
   ctx.save();
   if (fx.shakeT > 0) ctx.translate(Math.round(rand(-1, 1) * fx.shakeM), Math.round(rand(-1, 1) * fx.shakeM));
-  ctx.drawImage(BG, 0, 0);
-  if (G.mode === 'title') {
-    drawTitle();
+  ctx.drawImage(bgOf(G.bgKind), 0, 0);
+  const menuBg = G.mode === 'title' || G.mode === 'stageSelect' || G.mode === 'difficulty';
+  if (menuBg) {
+    drawTitle(G.mode === 'title');
   } else {
-    drawShadow(me, Math.round(me.x)); drawShadow(gyu, Math.round(gyu.x));
-    const order = me.state === 'attack' ? [gyu, me] : [me, gyu];
+    drawShadow(me, Math.round(me.x)); drawShadow(foe, Math.round(foe.x));
+    const order = me.state === 'attack' ? [foe, me] : [me, foe];
     for (const f of order) drawFighter(f);
     drawProjs();
     drawParts();
-    for (const f of order) drawFighterOverlay(f);
+    if (G.mode !== 'story') for (const f of order) drawFighterOverlay(f);
   }
   ctx.restore();
-  if (G.mode !== 'title') drawHUD();
+  const inFight = ['intro', 'fight', 'ko', 'roundEnd', 'result', 'lose'].includes(G.mode);
+  if (inFight) drawHUD();
   if (G.mode === 'intro') {
-    if (G.modeT < 1.1) text(`${G.round}라운드`, W / 2, 64, 24, P.white);
-    else text('시작!', W / 2, 64, 24 + (G.modeT < 1.2 ? 4 : 0), P.yellow);
+    if (G.modeT < 1.1) {
+      const big = G.game === 'story' && G.roundsToWin === 1 ? `스테이지 ${G.stage + 1}` : `${G.round}라운드`;
+      text(big, W / 2, 58, 24, P.white);
+      if (G.round === 1) text(`VS ${foe.cfg.name}`, W / 2, 78, 10, P.yellow);
+    } else text('시작!', W / 2, 62, 24 + (G.modeT < 1.2 ? 4 : 0), P.yellow);
   }
   if (G.mode === 'ko' && G.modeT > 0.15) text(G.koText, W / 2, 62, G.koText === 'K.O.!' ? 30 : 20, P.red);
   if (G.mode === 'roundEnd') {
     const w = G.roundWinner === 'me';
-    text(w ? `${G.round}라운드 승리!` : `${G.round}라운드 패배..`, W / 2, 58, 16, w ? P.yellow : P.lgray);
-    text(`${G.pW} : ${G.gW}`, W / 2, 76, 12, P.white);
+    const label = G.roundsToWin === 1 ? (w ? '승리!' : '패배..') : (w ? `${G.round}라운드 승리!` : `${G.round}라운드 패배..`);
+    text(label, W / 2, 58, 16, w ? P.yellow : P.lgray);
+    if (G.roundsToWin > 1) text(`${G.pW} : ${G.gW}`, W / 2, 76, 12, P.white);
   }
-  if (G.mode === 'result') drawResult();
+  if (G.mode === 'stageSelect') drawStageSelect();
+  if (G.mode === 'difficulty') drawDifficulty();
+  if (G.mode === 'story') drawDialog();
+  if (G.mode === 'result') drawVsResult();
+  if (G.mode === 'lose') drawLose();
+  if (!inFight) drawMute();
   if (fx.flashT > 0) {
     ctx.globalAlpha = Math.min(0.5, fx.flashT * 4); ctx.fillStyle = fx.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
   }
 }
 
+goTitle();
 let last = performance.now();
 function loop(now) {
   const dt = Math.min(0.05, (now - last) / 1000); last = now;
