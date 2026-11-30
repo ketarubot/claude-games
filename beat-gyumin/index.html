@@ -1,0 +1,831 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>규민이 때리기</title>
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #1a1c2c; overflow: hidden; touch-action: none;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+  canvas.nocursor { cursor: none; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+/* =========================================================
+   규민이 때리기 — 픽셀 뿅망치 게임
+   ========================================================= */
+const W = 192, H = 240;
+const cv = document.getElementById('c');
+const ctx = cv.getContext('2d');
+const FONT = "'Galmuri11', 'Galmuri9', 'Apple SD Gothic Neo', monospace";
+let K = 1;
+
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  const s = Math.min(innerWidth / W, innerHeight / H);
+  K = Math.max(1, Math.floor(s * dpr));
+  cv.width = W * K; cv.height = H * K;
+  cv.style.width = (W * K / dpr) + 'px';
+  cv.style.height = (H * K / dpr) + 'px';
+}
+addEventListener('resize', resize);
+resize();
+
+/* ---------------- palette ---------------- */
+const P = {
+  ink: '#1a1c2c', red: '#b13e53', orange: '#ef7d57', yellow: '#ffcd75', lgreen: '#a7f070',
+  green: '#38b764', teal: '#257179', navy: '#29366f', blue: '#3b5dc9', sky: '#41a6f6',
+  cyan: '#73eff7', white: '#f4f4f4', lgray: '#94b0c2', gray: '#566c86', dgray: '#333c57', pink: '#ff8fa3',
+};
+
+/* ---------------- sprites ---------------- */
+function makeSprite(rows, pal) {
+  const h = rows.length, w = rows[0].length;
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const g = c.getContext('2d');
+  for (let y = 0; y < h; y++) for (let x = 0; x < w; x++) {
+    const ch = rows[y][x];
+    if (ch !== '.' && pal[ch]) { g.fillStyle = pal[ch]; g.fillRect(x, y, 1, 1); }
+  }
+  return c;
+}
+const WHITE = new Proxy({}, { get: () => '#ffffff' });
+
+const GYU_ROWS = [
+  '.....kkkkkkkkkk.....',
+  '...kkhhhhhhhhhhkk...',
+  '..khhhHHHhhhhhhhhk..',
+  '.khhhHHhhhhhhhhhhhk.',
+  '.khhhhhhhhhhhhhhhhk.',
+  'khhhhhhhhhhhhhhhhhhk',
+  'khhhsshhhhhhsshhhhhk',
+  'khhssssshhhssssshhhk',
+  'khssssssssssssssshhk',
+  'kssssssssssssssssssk',
+  'kssssssssssssssssssk',
+  'kssssssssssssssssssk',
+  'kssssssssssssssssssk',
+  'kssssssssssssssssssk',
+  '.kssssssssssssssssk.',
+  '.kssssssssssssssssk.',
+  '..kSssssssssssssSk..',
+  '...kkSSssssssSSkk...',
+  '...kkuuuktttkuuukk..',
+  '..kuuuuuktrtkuuuuuk.',
+  '.kuuuuuuktrtkuuuuuuk',
+  '.kUuuuuuukrkuuuuuuUk',
+  'kUUuuuuuuktkuuuuuUUk',
+  'kUUuuuuuuuuuuuuuuUUk',
+];
+const FACES = {
+  normal: [['e',5,10],['e',6,10],['e',5,11],['e',6,11],['e',13,10],['e',14,10],['e',13,11],['e',14,11],
+           ['w',5,10],['w',13,10],['c',3,13],['c',4,13],['c',15,13],['c',16,13],
+           ['k',8,15],['k',9,16],['k',10,16],['k',11,15]],
+  taunt:  [['k',4,11],['k',5,11],['k',6,11],['k',4,10],
+           ['e',13,10],['e',14,10],['e',13,11],['e',14,11],['w',13,10],
+           ['c',3,13],['c',4,13],['c',15,13],['c',16,13],
+           ['k',8,15],['k',9,15],['k',10,15],['k',11,15],['m',9,16],['m',10,16],['m',9,17],['m',10,17]],
+  hit:    [['k',4,10],['k',6,10],['k',5,11],['k',4,12],['k',6,12],
+           ['k',13,10],['k',15,10],['k',14,11],['k',13,12],['k',15,12],
+           ['c',3,13],['c',4,13],['c',15,13],['c',16,13],['c',3,14],['c',16,14],
+           ['k',9,14],['k',10,14],['k',8,15],['k',11,15],['k',9,16],['k',10,16],['m',9,15],['m',10,15]],
+};
+const GYU_PAL = { k: P.ink, h: '#2b2238', H: '#5a4a78', s: '#ffd2a8', S: '#e8a07a', u: P.blue, U: P.navy,
+  t: P.white, r: P.red, e: P.ink, w: '#ffffff', c: P.pink, m: '#e0475b' };
+const GOLD_PAL = { ...GYU_PAL, h: '#f7b733', H: '#fff1a8', u: P.orange, U: P.red, s: '#ffe0b8' };
+
+function gyuSprite(pal, face) {
+  const rows = GYU_ROWS.map(r => r.split(''));
+  for (const [ch, x, y] of FACES[face]) rows[y][x] = ch;
+  return makeSprite(rows, pal);
+}
+
+const CAT_ROWS = [
+  '.kk..............kk.',
+  '.kok............kok.',
+  '.kook..........kook.',
+  '.kooOkkkkkkkkkkOook.',
+  '.kooooooooooooooook.',
+  'kooooooooooooooooook',
+  'kooddoooooooooddoook',
+  'kooooooooooooooooook',
+  'kooooooooooooooooook',
+  'kooooooooooooooooook',
+  'kooooowwwwwwwwoooook',
+  'koooowwwwppwwwwooook',
+  'koooowwwkwwkwwwooook',
+  '.kooowwwwkkwwwwoook.',
+  '.kooooowwwwwwoooook.',
+  '..kkooooooooooookk..',
+  '....kkkkkkkkkkkk....',
+];
+const CAT_PAL = { k: P.ink, o: '#f29a4a', O: P.pink, d: '#c4622d', w: '#fff4e6', p: P.pink, e: P.ink, W: '#ffffff' };
+function catSprite(hit) {
+  const rows = CAT_ROWS.map(r => r.split(''));
+  const px = hit
+    ? [['e',5,8],['e',6,9],['e',5,10],['e',14,8],['e',13,9],['e',14,10]]
+    : [['e',5,8],['e',6,8],['e',5,9],['e',6,9],['W',5,8],['e',13,8],['e',14,8],['e',13,9],['e',14,9],['W',13,8]];
+  for (const [ch, x, y] of px) rows[y][x] = ch;
+  return makeSprite(rows, CAT_PAL);
+}
+
+const HELMET_ROWS = [
+  '.......kkkkkkkk.......',
+  '.....kkggggggggkk.....',
+  '....kgWWgggggggggk....',
+  '...kgWggggggggggggk...',
+  '..kgWggggggggggggggk..',
+  '.kggggggggggggggggggk.',
+  '.kggggggggggggggggggk.',
+  'kGGGGGGGGGGGGGGGGGGGGk',
+  'kkkkkkkkkkkkkkkkkkkkkk',
+];
+const CROWN_ROWS = [
+  'y...y...y',
+  'yy.yyy.yy',
+  'yyyyyyyyy',
+  'yyryyyryy',
+  'ooooooooo',
+];
+
+function clockSprite() {
+  const n = 13, c = document.createElement('canvas'); c.width = n; c.height = n + 1;
+  const g = c.getContext('2d');
+  for (let y = 0; y < n; y++) for (let x = 0; x < n; x++) {
+    const d = Math.hypot(x - 6, y - 7);
+    if (d <= 6.3) { g.fillStyle = d > 5.1 ? P.red : (d > 4.2 ? '#e0475b' : P.white); g.fillRect(x, y + 1, 1, 1); }
+  }
+  g.fillStyle = P.red; g.fillRect(1, 0, 3, 2); g.fillRect(9, 0, 3, 2);
+  g.fillStyle = P.ink; g.fillRect(6, 4, 1, 4); g.fillRect(6, 8, 3, 1);
+  g.fillStyle = P.yellow; g.fillRect(6, 8, 1, 1);
+  return c;
+}
+
+const SPR = {};
+for (const f of ['normal', 'taunt', 'hit']) {
+  SPR['gyu_' + f] = gyuSprite(GYU_PAL, f);
+  SPR['gold_' + f] = gyuSprite(GOLD_PAL, f);
+}
+SPR.W_gyu = makeSprite(GYU_ROWS, WHITE);
+SPR.cat = catSprite(false);
+SPR.cat_hit = catSprite(true);
+SPR.W_cat = makeSprite(CAT_ROWS, WHITE);
+SPR.helmet = makeSprite(HELMET_ROWS, { k: P.ink, g: P.lgray, W: P.white, G: P.gray });
+SPR.crown = makeSprite(CROWN_ROWS, { y: P.yellow, r: P.red, o: P.orange });
+SPR.clock = clockSprite();
+SPR.W_clock = (() => { const c = document.createElement('canvas'); c.width = 13; c.height = 14;
+  const g = c.getContext('2d'); g.drawImage(SPR.clock, 0, 0); g.globalCompositeOperation = 'source-in';
+  g.fillStyle = '#fff'; g.fillRect(0, 0, 13, 14); return c; })();
+
+/* hole pieces (34 x 13, center at 17,6) */
+function ellipseRows(g, cx, cy, rx, ry, color, fromDy, toDy) {
+  g.fillStyle = color;
+  for (let dy = fromDy; dy <= toDy; dy++) {
+    const hw = Math.round(rx * Math.sqrt(Math.max(0, 1 - (dy / (ry + 0.5)) ** 2)));
+    if (hw > 0) g.fillRect(cx - hw, cy + dy, hw * 2, 1);
+  }
+}
+function holeSprites() {
+  const back = document.createElement('canvas'); back.width = 34; back.height = 13;
+  let g = back.getContext('2d');
+  ellipseRows(g, 17, 6, 17, 6, '#7a4b30', -6, 6);
+  ellipseRows(g, 17, 6, 15, 4, '#4a2c1c', -4, 4);
+  ellipseRows(g, 17, 6, 14, 3, P.ink, -3, 3);
+  const front = document.createElement('canvas'); front.width = 34; front.height = 13;
+  g = front.getContext('2d');
+  ellipseRows(g, 17, 6, 17, 6, '#5d3a26', 1, 6);
+  ellipseRows(g, 17, 6, 17, 6, '#8a5a3c', 1, 5);
+  ellipseRows(g, 17, 6, 16, 6, '#b07a4f', 1, 1);
+  return { back, front };
+}
+const HOLE = holeSprites();
+
+/* background */
+function makeBG() {
+  const c = document.createElement('canvas'); c.width = W; c.height = H;
+  const g = c.getContext('2d');
+  let seed = 7; const rnd = () => (seed = (seed * 16807) % 2147483647) / 2147483647;
+  g.fillStyle = '#41a6f6'; g.fillRect(0, 0, W, 64);
+  g.fillStyle = '#56b6f7'; g.fillRect(0, 40, W, 24);
+  g.fillStyle = '#73cff7'; g.fillRect(0, 52, W, 12);
+  const cloud = (x, y) => {
+    g.fillStyle = '#cfe7f7'; g.fillRect(x, y + 4, 22, 2);
+    g.fillStyle = P.white; g.fillRect(x, y, 22, 4); g.fillRect(x + 4, y - 3, 9, 3); g.fillRect(x + 11, y - 5, 6, 5);
+  };
+  cloud(12, 36); cloud(112, 32); cloud(160, 48); cloud(62, 50);
+  for (let x = 0; x < W; x++) {
+    const hh = Math.round(56 + 3 * Math.sin(x / 13) + 2 * Math.sin(x / 5 + 1));
+    g.fillStyle = P.teal; g.fillRect(x, hh, 1, 64 - hh);
+  }
+  g.fillStyle = P.green; g.fillRect(0, 62, W, H - 62);
+  for (let y = 70; y < H; y += 26) { g.fillStyle = '#3fc06a'; g.fillRect(0, y, W, 13); }
+  g.fillStyle = '#2a9d55'; g.fillRect(0, 62, W, 2);
+  for (let i = 0; i < 140; i++) {
+    const x = rnd() * W | 0, y = 66 + rnd() * (H - 68) | 0;
+    g.fillStyle = '#2a9d55'; g.fillRect(x, y, 1, 2); g.fillRect(x + 2, y + 1, 1, 1);
+  }
+  for (let i = 0; i < 14; i++) {
+    const x = rnd() * W | 0, y = 68 + rnd() * (H - 70) | 0;
+    g.fillStyle = rnd() < 0.5 ? P.white : P.yellow; g.fillRect(x, y, 1, 1);
+    g.fillStyle = P.lgreen; g.fillRect(x, y + 1, 1, 1);
+  }
+  return c;
+}
+const BG = makeBG();
+
+/* ---------------- audio ---------------- */
+let AC = null, muted = false, noiseBuf = null;
+try { muted = localStorage.getItem('gyumin-muted') === '1'; } catch (e) {}
+function ac() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state === 'suspended') AC.resume();
+  return AC;
+}
+function tone(freq, dur, o = {}) {
+  if (muted || !AC) return;
+  const { type = 'square', vol = 0.12, slide = 0, delay = 0 } = o;
+  const t0 = AC.currentTime + delay;
+  const osc = AC.createOscillator(), g = AC.createGain();
+  osc.type = type; osc.frequency.setValueAtTime(freq, t0);
+  if (slide) osc.frequency.exponentialRampToValueAtTime(Math.max(30, freq + slide), t0 + dur);
+  g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  osc.connect(g).connect(AC.destination); osc.start(t0); osc.stop(t0 + dur + 0.02);
+}
+function noise(dur, vol = 0.2, delay = 0, hp = 800) {
+  if (muted || !AC) return;
+  if (!noiseBuf) {
+    noiseBuf = AC.createBuffer(1, AC.sampleRate * 0.5, AC.sampleRate);
+    const d = noiseBuf.getChannelData(0); for (let i = 0; i < d.length; i++) d[i] = Math.random() * 2 - 1;
+  }
+  const t0 = AC.currentTime + delay;
+  const s = AC.createBufferSource(); s.buffer = noiseBuf;
+  const f = AC.createBiquadFilter(); f.type = 'highpass'; f.frequency.value = hp;
+  const g = AC.createGain(); g.gain.setValueAtTime(vol, t0); g.gain.exponentialRampToValueAtTime(0.001, t0 + dur);
+  s.connect(f).connect(g).connect(AC.destination); s.start(t0); s.stop(t0 + dur);
+}
+const SFX = {
+  hit(c) { noise(0.07, 0.22, 0, 1500); tone(260 + Math.min(c, 30) * 14, 0.13, { slide: -160, vol: 0.13 }); },
+  gold() { [784, 988, 1175, 1568].forEach((f, i) => tone(f, 0.09, { delay: i * 0.05, vol: 0.09 })); },
+  clank() { tone(1500, 0.18, { type: 'triangle', vol: 0.14 }); tone(2100, 0.08, { vol: 0.04 }); noise(0.05, 0.15, 0, 3000); },
+  cat() { tone(620, 0.22, { type: 'triangle', slide: 380, vol: 0.16 }); tone(980, 0.22, { type: 'triangle', slide: -500, vol: 0.13, delay: 0.18 }); },
+  clock() { tone(988, 0.07, { vol: 0.1 }); tone(1319, 0.14, { vol: 0.1, delay: 0.07 }); },
+  whiff() { noise(0.09, 0.07, 0, 500); },
+  pop() { tone(420, 0.05, { type: 'triangle', slide: 260, vol: 0.05 }); },
+  count() { tone(523, 0.12, { vol: 0.1 }); },
+  go() { tone(1047, 0.3, { vol: 0.11 }); },
+  tick() { tone(1200, 0.04, { vol: 0.06 }); },
+  combo() { [659, 880, 1319].forEach((f, i) => tone(f, 0.08, { delay: i * 0.06, vol: 0.08 })); },
+  end() { [784, 659, 523, 392].forEach((f, i) => tone(f, 0.16, { delay: i * 0.13, vol: 0.1 })); },
+  best() { [523, 659, 784, 1047, 1319].forEach((f, i) => tone(f, 0.13, { delay: 0.6 + i * 0.1, vol: 0.1 })); },
+};
+
+/* ---------------- helpers ---------------- */
+const lerp = (a, b, t) => a + (b - a) * t;
+const pick = a => a[Math.random() * a.length | 0];
+const rand = (a, b) => a + Math.random() * (b - a);
+function loadBest() { try { return +localStorage.getItem('gyumin-best') || 0; } catch (e) { return 0; } }
+function saveBest(v) { try { localStorage.setItem('gyumin-best', String(v)); } catch (e) {} }
+
+function text(str, x, y, size = 12, color = P.white, align = 'center', outline = P.ink) {
+  ctx.font = `${size}px ${FONT}`; ctx.textAlign = align; ctx.textBaseline = 'middle';
+  if (outline) {
+    ctx.fillStyle = outline;
+    for (const [dx, dy] of [[-1,0],[1,0],[0,-1],[0,1],[1,1],[-1,1],[1,-1],[-1,-1]]) ctx.fillText(str, x + dx, y + dy);
+  }
+  ctx.fillStyle = color; ctx.fillText(str, x, y);
+}
+function textW(str, size = 12) { ctx.font = `${size}px ${FONT}`; return ctx.measureText(str).width; }
+function box(x, y, w, h, fill, line = P.ink) {
+  ctx.fillStyle = line; ctx.fillRect(x + 1, y, w - 2, h); ctx.fillRect(x, y + 1, w, h - 2);
+  ctx.fillStyle = fill; ctx.fillRect(x + 1, y + 1, w - 2, h - 2);
+}
+function star(x, y, c) { ctx.fillStyle = c; ctx.fillRect(x - 1, y, 3, 1); ctx.fillRect(x, y - 1, 1, 3); }
+
+/* ---------------- game data ---------------- */
+const TYPES = { gyu: { vis: 22 }, gold: { vis: 22 }, helmet: { vis: 22 }, cat: { vis: 16 }, clock: { vis: 15 } };
+const HIT_WORDS = ['퍽!', '빡!', '쾅!', '뿅!', '콩!', '딱!'];
+const OUCH = ['아야!', '왜 때려!', '으악!', '살려줘~', '그만해!', '엄마아!', '억!', 'ㅠㅠ', '아파!'];
+const TAUNTS = ['메롱~', '못 잡지?', '느려~', 'ㅋㅋㅋ', '여기야~', '안 아프지롱'];
+const RANKS = [
+  [0,    '규민이가 비웃는 중', '하나도 안 아프지롱~'],
+  [300,  '뿅망치 견습생',     '좀 아프네..?'],
+  [800,  '동네 뿅망치',       '아야야.. 살살 해!'],
+  [1500, '규민 사냥꾼',       '잘못했어 ㅠㅠ'],
+  [2300, '규민이 천적',       '제발 그만..'],
+  [3200, '전설의 뿅망치',     '항복! 항복!!'],
+];
+const KEYMAP = { KeyQ:0, KeyW:1, KeyE:2, KeyA:3, KeyS:4, KeyD:5, KeyZ:6, KeyX:7, KeyC:8,
+  Numpad7:0, Numpad8:1, Numpad9:2, Numpad4:3, Numpad5:4, Numpad6:5, Numpad1:6, Numpad2:7, Numpad3:8 };
+
+const holes = [];
+for (let r = 0; r < 3; r++) for (let c = 0; c < 3; c++) holes.push({ x: 36 + c * 60, y: 112 + r * 50, occ: null, cd: 0 });
+
+const G = { mode: 'title', modeT: 0, score: 0, time: 60, combo: 0, maxCombo: 0, hits: 0, swings: 0,
+  elapsed: 0, spawnT: 0, best: loadBest(), newBest: false, lastCount: null, lastTick: null, comboPop: 0 };
+const fx = { parts: [], pops: [], shakeT: 0, shakeM: 0, flashT: 0, flashC: '#fff', hitStop: 0 };
+const hammer = { x: W / 2, y: H / 2, mouse: false, inside: false, swing: 0, show: 0 };
+let T = 0;
+
+function startGame() {
+  Object.assign(G, { mode: 'countdown', modeT: 0, score: 0, time: 60, combo: 0, maxCombo: 0, hits: 0,
+    swings: 0, elapsed: 0, spawnT: 0.4, newBest: false, lastCount: null, lastTick: null });
+  for (const h of holes) { h.occ = null; h.cd = 0; }
+  fx.parts.length = 0; fx.pops.length = 0;
+}
+function endGame() {
+  G.mode = 'over'; G.modeT = 0;
+  for (const h of holes) if (h.occ && h.occ.state !== 'sink') { h.occ.state = 'sink'; h.occ.t = 0; }
+  SFX.end();
+  if (G.score > G.best) { G.best = G.score; G.newBest = true; saveBest(G.score); SFX.best(); }
+}
+function comboMult() { return G.combo >= 30 ? 4 : G.combo >= 20 ? 3 : G.combo >= 10 ? 2 : 1; }
+
+/* ---------------- effects ---------------- */
+function burst(x, y, n, colors, spd = 60, kind = 'px', grav = 120) {
+  for (let i = 0; i < n; i++) {
+    const a = Math.random() * Math.PI * 2, s = rand(spd * 0.4, spd);
+    const life = rand(0.3, 0.6);
+    fx.parts.push({ x, y, vx: Math.cos(a) * s, vy: Math.sin(a) * s - 20, g: grav, life, max: life,
+      color: pick(colors), size: Math.random() < 0.3 ? 2 : 1, kind });
+  }
+}
+function popup(str, x, y, color = P.white, size = 12, life = 0.7) {
+  fx.pops.push({ str, x, y, color, size, life, max: life });
+}
+function shake(m, t) { fx.shakeM = Math.max(fx.shakeM, m); fx.shakeT = Math.max(fx.shakeT, t); }
+function flash(c, t) { fx.flashC = c; fx.flashT = t; }
+
+function updateFx(dt) {
+  for (const p of fx.parts) {
+    p.x += p.vx * dt; p.y += p.vy * dt; p.vy += p.g * dt; p.life -= dt;
+    if (p.rot !== undefined) p.rot += p.vr * dt;
+  }
+  fx.parts = fx.parts.filter(p => p.life > 0);
+  for (const p of fx.pops) { p.y -= 18 * dt; p.life -= dt; }
+  fx.pops = fx.pops.filter(p => p.life > 0);
+  fx.shakeT = Math.max(0, fx.shakeT - dt); if (fx.shakeT === 0) fx.shakeM = 0;
+  fx.flashT = Math.max(0, fx.flashT - dt);
+  hammer.swing = Math.max(0, hammer.swing - dt);
+  hammer.show = Math.max(0, hammer.show - dt);
+  G.comboPop = Math.max(0, G.comboPop - dt * 5);
+}
+
+/* ---------------- spawning ---------------- */
+function pickType() {
+  const e = G.elapsed;
+  const w = [['gyu', 70], ['helmet', e > 8 ? 14 : 0], ['gold', e > 4 ? 6 : 0], ['cat', e > 5 ? 11 : 0], ['clock', G.time < 45 ? 4 : 0]];
+  let sum = w.reduce((s, [, v]) => s + v, 0), r = Math.random() * sum;
+  for (const [t, v] of w) { if ((r -= v) < 0) return t; }
+  return 'gyu';
+}
+function spawn(h, type, d) {
+  const stay = { gyu: lerp(1.3, 0.62, d), helmet: lerp(1.7, 0.95, d), gold: lerp(0.75, 0.48, d),
+    cat: lerp(1.4, 1.0, d), clock: 1.0 }[type];
+  const o = { type, state: 'rise', t: 0, p: 0, stay, flash: 0, squash: 0, taunt: false, bubble: null,
+    helmet: type === 'helmet', hitDur: 0.45 };
+  if ((type === 'gyu' || type === 'gold') && Math.random() < 0.28) { o.taunt = true; o.bubble = { text: pick(TAUNTS), t: stay }; }
+  if (type === 'cat' && Math.random() < 0.5) o.bubble = { text: '야옹~', t: stay };
+  h.occ = o;
+  SFX.pop();
+}
+function spawnLogic(dt) {
+  G.spawnT -= dt;
+  if (G.spawnT > 0) return;
+  const d = Math.min(1, G.elapsed / 60);
+  G.spawnT = lerp(0.9, 0.33, d) * rand(0.75, 1.25);
+  const active = holes.filter(h => h.occ).length;
+  const maxA = 1 + Math.floor(d * 3.2);
+  if (active >= maxA) { G.spawnT *= 0.4; return; }
+  const free = holes.filter(h => !h.occ && h.cd <= 0);
+  if (!free.length) return;
+  spawn(pick(free), pickType(), d);
+}
+
+/* ---------------- input / hitting ---------------- */
+function occTop(h) { const o = h.occ; return h.y - Math.round(o.p * TYPES[o.type].vis); }
+
+function strike(x, y) {
+  hammer.x = x; hammer.y = y; hammer.swing = 0.1; hammer.show = 0.35;
+  if (G.mode !== 'play') return;
+  for (const h of holes) {
+    const o = h.occ;
+    if (!o || o.state === 'sink' || o.p < 0.35) continue;
+    const top = occTop(h);
+    if (x >= h.x - 13 && x <= h.x + 13 && y >= top - 5 && y <= h.y + 5) {
+      if (o.state === 'hit') { burst(x, y, 3, [P.white]); return; } // already dizzy — no penalty
+      G.swings++;
+      hitOcc(h, x, y);
+      return;
+    }
+  }
+  G.swings++;
+  if (G.combo >= 5) popup('콤보 끊김..', W / 2, 44, P.lgray, 10);
+  G.combo = 0;
+  burst(x, y + 2, 6, ['#d9c7a8', P.white], 30, 'px', 30);
+  SFX.whiff();
+}
+
+function hitOcc(h, x, y) {
+  const o = h.occ, top = occTop(h);
+  if (o.type === 'cat') {
+    o.state = 'hit'; o.t = 0; o.hitDur = 0.55; o.flash = 0.06; o.squash = 0.1;
+    o.bubble = { text: '냥!!', t: 0.6 };
+    G.time = Math.max(0, G.time - 5); G.combo = 0;
+    popup('냥이는 안 돼!', h.x, top - 18, P.pink, 12, 1.0);
+    popup('-5초', W - 30, 34, P.red, 14, 1.0);
+    flash('#b13e53', 0.15); shake(3, 0.25); fx.hitStop = 0.05;
+    burst(x, y, 8, [P.pink, P.white], 50);
+    SFX.cat();
+    return;
+  }
+  if (o.type === 'clock') {
+    o.state = 'sink'; o.t = 0;
+    G.time = Math.min(99, G.time + 5); G.hits++;
+    popup('+5초!', h.x, top - 8, P.cyan, 14, 0.9);
+    burst(h.x, top + 6, 14, [P.cyan, P.white, P.yellow], 70);
+    flash('#73eff7', 0.08);
+    SFX.clock();
+    return;
+  }
+  if (o.type === 'helmet' && o.helmet) {
+    o.helmet = false; o.flash = 0.05; o.squash = 0.08; o.stay = o.t + 0.7;
+    G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); G.hits++; G.score += 5; G.comboPop = 1;
+    fx.parts.push({ x: h.x, y: top + 3, vx: rand(-50, 50), vy: -110, g: 300, life: 0.9, max: 0.9,
+      kind: 'img', img: SPR.helmet, rot: 0, vr: rand(-14, 14) });
+    burst(h.x, top, 6, [P.white, P.yellow], 60);
+    popup('깡!', x, y - 8, P.lgray, 14);
+    shake(1.5, 0.1); fx.hitStop = 0.03;
+    SFX.clank();
+    return;
+  }
+  G.combo++; G.maxCombo = Math.max(G.maxCombo, G.combo); G.hits++; G.comboPop = 1;
+  const mult = comboMult();
+  const pts = { gyu: 10, helmet: 20, gold: 50 }[o.type] * mult;
+  G.score += pts;
+  o.state = 'hit'; o.t = 0; o.hitDur = 0.45; o.flash = 0.05; o.squash = 0.1; o.taunt = false;
+  o.bubble = Math.random() < 0.55 ? { text: pick(OUCH), t: 0.6 } : null;
+  popup(pick(HIT_WORDS), h.x - 18, top + 6, P.yellow, 14, 0.5);
+  popup('+' + pts, h.x + 14, top + 4, mult > 1 ? P.lgreen : P.white, 10, 0.7);
+  burst(x, y, 8, [P.yellow, P.white, P.orange], 70, 'star');
+  shake(o.type === 'gold' ? 3 : 1.8, 0.12); fx.hitStop = 0.035;
+  SFX.hit(G.combo);
+  if (o.type === 'gold') {
+    SFX.gold(); popup('대박!', h.x, top - 20, P.yellow, 14, 0.9);
+    burst(h.x, top + 8, 18, [P.yellow, '#fff1a8', P.white], 90, 'star');
+    flash('#ffcd75', 0.08);
+  }
+  if (G.combo > 0 && G.combo % 10 === 0) {
+    popup(`${G.combo} 콤보!!`, W / 2, 128, P.yellow, 20, 1.0);
+    SFX.combo();
+  }
+}
+
+function toLogical(e) {
+  const r = cv.getBoundingClientRect();
+  return { x: (e.clientX - r.left) / r.width * W, y: (e.clientY - r.top) / r.height * H };
+}
+function toggleMute() {
+  muted = !muted;
+  try { localStorage.setItem('gyumin-muted', muted ? '1' : '0'); } catch (e) {}
+  if (!muted) SFX.pop();
+}
+function primaryAction() {
+  if (G.mode === 'title') { startGame(); return true; }
+  if (G.mode === 'over') { if (G.modeT > 1.4) startGame(); return true; }
+  return false;
+}
+
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); ac();
+  const { x, y } = toLogical(e);
+  hammer.mouse = e.pointerType === 'mouse';
+  cv.classList.toggle('nocursor', hammer.mouse);
+  if (x >= W - 20 && y <= 20) { toggleMute(); return; }
+  if (primaryAction()) { hammer.x = x; hammer.y = y; hammer.swing = 0.1; hammer.show = 0.35; return; }
+  strike(x, y);
+});
+cv.addEventListener('pointermove', e => {
+  if (e.pointerType !== 'mouse') return;
+  const { x, y } = toLogical(e);
+  hammer.x = x; hammer.y = y; hammer.mouse = true; hammer.inside = true;
+  cv.classList.add('nocursor');
+});
+cv.addEventListener('pointerleave', () => { hammer.inside = false; });
+addEventListener('keydown', e => {
+  if (e.repeat) return;
+  ac();
+  if (e.code === 'KeyM') { toggleMute(); return; }
+  if (e.code === 'Space' || e.code === 'Enter') { if (primaryAction()) e.preventDefault(); return; }
+  const idx = KEYMAP[e.code];
+  if (idx !== undefined && G.mode === 'play') {
+    const h = holes[idx];
+    hammer.mouse = false; hammer.inside = false;
+    strike(h.x, h.occ ? occTop(h) + 8 : h.y - 4);
+  }
+});
+
+/* ---------------- update ---------------- */
+function updateHoles(dt) {
+  for (const h of holes) {
+    h.cd -= dt;
+    const o = h.occ; if (!o) continue;
+    o.t += dt; o.flash -= dt; o.squash -= dt;
+    if (o.bubble) o.bubble.t -= dt;
+    if (o.type === 'gold' && o.state !== 'sink' && Math.random() < dt * 12) {
+      const top = occTop(h);
+      fx.parts.push({ x: h.x + rand(-11, 11), y: top + rand(0, 16), vx: 0, vy: -12, g: 0, life: 0.4, max: 0.4,
+        color: '#fff1a8', size: 1, kind: 'star' });
+    }
+    if (o.state === 'rise') { o.p = Math.min(1, o.t / 0.1); if (o.t >= 0.1) { o.state = 'up'; o.t = 0; } }
+    else if (o.state === 'up') {
+      o.p = 1;
+      if (o.t >= o.stay) {
+        o.state = 'sink'; o.t = 0;
+        if (G.mode === 'play' && (o.type === 'gyu' || o.type === 'gold' || o.type === 'helmet')) {
+          if (G.combo >= 5) popup('콤보 끊김..', W / 2, 44, P.lgray, 10);
+          G.combo = 0;
+          if (o.type === 'gold') popup('놓쳤다!', h.x, h.y - 30, P.lgray, 10);
+        }
+      }
+    }
+    else if (o.state === 'hit') { o.p = 1; if (o.t >= o.hitDur) { o.state = 'sink'; o.t = 0; } }
+    else if (o.state === 'sink') { o.p = Math.max(0, 1 - o.t / 0.12); if (o.t >= 0.12) { h.occ = null; h.cd = 0.2; } }
+  }
+}
+
+function update(dt) {
+  T += dt; G.modeT += dt;
+  updateFx(dt);
+  if (fx.hitStop > 0) { fx.hitStop -= dt; return; }
+  if (G.mode === 'countdown') {
+    const n = 3 - Math.floor(G.modeT);
+    if (n !== G.lastCount && n >= 0) { G.lastCount = n; n > 0 ? SFX.count() : SFX.go(); }
+    if (G.modeT >= 3.6) { G.mode = 'play'; G.modeT = 0; }
+  } else if (G.mode === 'play') {
+    G.elapsed += dt; G.time -= dt;
+    const sec = Math.ceil(G.time);
+    if (sec <= 5 && sec > 0 && sec !== G.lastTick) { G.lastTick = sec; SFX.tick(); }
+    if (G.time <= 0) { G.time = 0; endGame(); }
+    else spawnLogic(dt);
+  }
+  updateHoles(dt);
+}
+
+/* ---------------- draw ---------------- */
+function occSprite(o) {
+  if (o.flash > 0) return o.type === 'cat' ? SPR.W_cat : o.type === 'clock' ? SPR.W_clock : SPR.W_gyu;
+  if (o.type === 'cat') return o.state === 'hit' ? SPR.cat_hit : SPR.cat;
+  if (o.type === 'clock') return SPR.clock;
+  const face = o.state === 'hit' ? 'hit' : o.taunt ? 'taunt' : 'normal';
+  return SPR[(o.type === 'gold' ? 'gold_' : 'gyu_') + face];
+}
+
+function drawOcc(h) {
+  const o = h.occ; if (!o || o.p <= 0) return;
+  const spr = occSprite(o);
+  let top = occTop(h);
+  if (o.type === 'clock') top += Math.round(Math.sin(T * 8));
+  ctx.save();
+  ctx.beginPath(); ctx.rect(h.x - 30, 0, 60, h.y + 1); ctx.clip();
+  const sw = spr.width, sh = spr.height, sq = o.squash > 0;
+  if (sq) ctx.drawImage(spr, h.x - sw / 2 - 2, top + 3, sw + 4, sh - 3);
+  else ctx.drawImage(spr, h.x - sw / 2 | 0, top);
+  if (o.flash <= 0) {
+    if (o.type === 'helmet' && o.helmet) ctx.drawImage(SPR.helmet, h.x - 11, top - 1 + (sq ? 3 : 0));
+    if (o.type === 'gold') ctx.drawImage(SPR.crown, h.x - 5, top - 4 + (sq ? 3 : 0));
+  }
+  ctx.restore();
+}
+
+function drawBubble(str, cx, bottom) {
+  const tw = Math.ceil(textW(str, 10)), bw = tw + 8, bh = 14;
+  const bx = Math.round(Math.min(W - bw - 2, Math.max(2, cx - bw / 2)));
+  const by = Math.round(bottom - bh - 3);
+  box(bx, by, bw, bh, P.white);
+  const tx = Math.round(Math.min(bx + bw - 5, Math.max(bx + 4, cx)));
+  ctx.fillStyle = P.ink; ctx.fillRect(tx - 2, by + bh - 1, 5, 1); ctx.fillRect(tx - 1, by + bh, 3, 1); ctx.fillRect(tx, by + bh + 1, 1, 2);
+  ctx.fillStyle = P.white; ctx.fillRect(tx - 1, by + bh - 1, 3, 1); ctx.fillRect(tx, by + bh, 1, 1);
+  text(str, bx + bw / 2, by + bh / 2 + 1, 10, P.ink, 'center', null);
+}
+
+function drawOverlay(h) {
+  const o = h.occ; if (!o || o.p <= 0) return;
+  const top = occTop(h);
+  if (o.state === 'hit' && o.type !== 'clock') {
+    for (let i = 0; i < 3; i++) {
+      const a = T * 7 + i * 2.094;
+      star(Math.round(h.x + Math.cos(a) * 11), Math.round(top + 2 + Math.sin(a) * 3), P.yellow);
+    }
+    if (o.type !== 'cat') {
+      ctx.fillStyle = P.ink; ctx.fillRect(h.x + 1, top - 3, 6, 4);
+      ctx.fillStyle = '#ff6b81'; ctx.fillRect(h.x + 2, top - 2, 4, 3);
+      ctx.fillStyle = '#ffd0d8'; ctx.fillRect(h.x + 3, top - 2, 1, 1);
+    }
+  }
+  if (o.bubble && o.bubble.t > 0 && o.p > 0.6) {
+    const extra = (o.type === 'helmet' && o.helmet) || o.type === 'gold' ? 4 : 0;
+    drawBubble(o.bubble.text, h.x, top - 2 - extra);
+  }
+}
+
+function drawField() {
+  for (const h of holes) {
+    ctx.drawImage(HOLE.back, h.x - 17, h.y - 6);
+    drawOcc(h);
+    ctx.drawImage(HOLE.front, h.x - 17, h.y - 6);
+  }
+  for (const h of holes) drawOverlay(h);
+}
+
+function drawParts() {
+  for (const p of fx.parts) {
+    const x = Math.round(p.x), y = Math.round(p.y);
+    if (p.kind === 'img') {
+      ctx.save(); ctx.globalAlpha = Math.min(1, p.life / 0.3);
+      ctx.translate(x, y); ctx.rotate(p.rot); ctx.drawImage(p.img, -p.img.width / 2 | 0, -p.img.height / 2 | 0);
+      ctx.restore();
+    } else if (p.kind === 'star') {
+      if (p.life / p.max > 0.15) star(x, y, p.color);
+    } else {
+      ctx.fillStyle = p.color; ctx.fillRect(x, y, p.size, p.size);
+    }
+  }
+  for (const p of fx.pops) {
+    const a = Math.min(1, p.life / (p.max * 0.4));
+    const pop = p.max - p.life < 0.08 ? 2 : 0;
+    ctx.globalAlpha = a;
+    text(p.str, Math.round(p.x), Math.round(p.y), p.size + pop, p.color);
+    ctx.globalAlpha = 1;
+  }
+}
+
+function drawMute() {
+  const x = W - 16, y = 5;
+  ctx.fillStyle = P.white;
+  ctx.fillRect(x, y + 3, 3, 4); ctx.fillRect(x + 3, y + 2, 1, 6); ctx.fillRect(x + 4, y + 1, 1, 8); ctx.fillRect(x + 5, y, 1, 10);
+  if (muted) {
+    ctx.fillStyle = P.red;
+    for (let i = 0; i < 5; i++) { ctx.fillRect(x + 7 + i, y + 3 + i, 1, 1); ctx.fillRect(x + 11 - i, y + 3 + i, 1, 1); }
+  } else {
+    ctx.fillRect(x + 7, y + 4, 1, 2); ctx.fillRect(x + 9, y + 2, 1, 6); ctx.fillRect(x + 10, y + 3, 1, 4);
+  }
+}
+
+function drawHUD() {
+  ctx.fillStyle = P.ink; ctx.fillRect(0, 0, W, 22);
+  text(`점수 ${G.score}`, 5, 11, 12, P.white, 'left', null);
+  const sec = Math.ceil(G.time);
+  const low = G.time <= 10 && G.mode === 'play';
+  text(`${sec}초`, W - 22, 11, 12, low && (T * 4 | 0) % 2 ? P.red : P.yellow, 'right', null);
+  drawMute();
+  ctx.fillStyle = P.dgray; ctx.fillRect(0, 22, W, 3);
+  const r = Math.min(1, G.time / 60);
+  ctx.fillStyle = r > 0.5 ? P.lgreen : r > 0.2 ? P.yellow : P.red;
+  ctx.fillRect(0, 22, Math.round(W * r), 3);
+  if (G.combo >= 3) {
+    const m = comboMult();
+    const col = [P.white, P.lgreen, P.yellow, P.orange][m - 1];
+    text(`${G.combo} 콤보${m > 1 ? '  x' + m : ''}`, W / 2, 34, 12 + Math.round(G.comboPop * 3), col);
+  }
+}
+
+function drawHammer() {
+  const vis = (hammer.mouse && hammer.inside) || hammer.show > 0;
+  if (!vis) return;
+  const L = 17, ths = -0.75;
+  const th = hammer.swing > 0 ? ths : ths + 0.85;
+  const px = hammer.x - L * Math.sin(ths), py = hammer.y + L * Math.cos(ths);
+  ctx.save();
+  ctx.translate(px, py); ctx.rotate(th);
+  ctx.fillStyle = P.ink; ctx.fillRect(-2.5, -L + 2, 5, L + 1);
+  ctx.fillStyle = P.yellow; ctx.fillRect(-1.5, -L + 3, 3, L - 1);
+  ctx.fillStyle = P.ink; ctx.fillRect(-8, -L - 5, 16, 10);
+  ctx.fillStyle = '#e0475b'; ctx.fillRect(-7, -L - 4, 14, 8);
+  ctx.fillStyle = '#ff7b8c'; ctx.fillRect(-7, -L - 4, 14, 2);
+  ctx.fillStyle = P.yellow; ctx.fillRect(-7, -L - 4, 2, 8); ctx.fillRect(5, -L - 4, 2, 8);
+  ctx.restore();
+}
+
+function drawTitle() {
+  // big Gyumin peeking from a big hole
+  const hx = 96, hy = 148, bob = Math.round(Math.sin(T * 3) * 2);
+  const taunt = (T % 3) > 2;
+  ctx.save(); ctx.translate(hx, hy); ctx.scale(2, 2);
+  ctx.drawImage(HOLE.back, -17, -6);
+  ctx.restore();
+  ctx.save(); ctx.beginPath(); ctx.rect(0, 0, W, hy + 1); ctx.clip();
+  ctx.drawImage(SPR[taunt ? 'gyu_taunt' : 'gyu_normal'], hx - 30, hy - 60 + bob, 60, 72);
+  ctx.restore();
+  ctx.save(); ctx.translate(hx, hy); ctx.scale(2, 2);
+  ctx.drawImage(HOLE.front, -17, -6);
+  ctx.restore();
+  if (taunt) drawBubble('메롱~', hx + 44, hy - 46);
+
+  text('규민이 때리기', W / 2 + 1, 42, 24, P.red, 'center', P.ink);
+  text('규민이 때리기', W / 2, 40, 24, P.yellow, 'center', P.ink);
+  text('뿅망치로 규민이를 혼내주자!', W / 2, 62, 10, P.white);
+  if (G.best) text(`최고 점수 ${G.best}`, W / 2, 75, 10, P.cyan);
+
+  // legend
+  box(8, 160, W - 16, 56, '#f4f4f4');
+  const items = [
+    [SPR.gyu_normal, '규민', '+10', null], [SPR.cat, '냥이', '-5초', null],
+    [SPR.gold_normal, '황금', '+50', 'crown'], [SPR.clock, '시계', '+5초', null],
+    [SPR.gyu_normal, '헬멧', '2번!', 'helmet'], [null, '콤보', '최대x4', null],
+  ];
+  items.forEach(([spr, name, val, extra], i) => {
+    const col = i % 2, row = i / 2 | 0;
+    const x = 16 + col * 88, y = 164 + row * 17;
+    ctx.save(); ctx.beginPath(); ctx.rect(x - 2, y - 4, 24, 18); ctx.clip();
+    if (spr) ctx.drawImage(spr, x + (spr.width < 20 ? 3 : 0), y + (extra ? 2 : 0));
+    if (extra === 'crown') ctx.drawImage(SPR.crown, x + 5, y - 2);
+    if (extra === 'helmet') ctx.drawImage(SPR.helmet, x - 1, y + 1);
+    if (!spr) { text('x4', x + 10, y + 7, 12, P.orange, 'center', P.ink); }
+    ctx.restore();
+    text(name, x + 26, y + 7, 10, P.ink, 'left', null);
+    text(val, x + 76, y + 7, 10, val[0] === '-' ? P.red : P.blue, 'right', null);
+  });
+
+  if ((T * 2 | 0) % 2 === 0) text('터치해서 시작!', W / 2, 225, 12, P.white);
+  text('PC: 마우스 또는 QWE / ASD / ZXC', W / 2, 236, 8, P.lgreen, 'center', null);
+  drawMute();
+}
+
+function rankFor(s) { let r = RANKS[0]; for (const k of RANKS) if (s >= k[0]) r = k; return r; }
+
+function drawResult() {
+  ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 25, W, H - 25);
+  if (G.modeT < 1.0) { text('끝!', W / 2, 120, 36, P.yellow); return; }
+  const [, title, line] = rankFor(G.score);
+  box(14, 44, W - 28, 184, P.white);
+  text('결과', W / 2, 56, 12, P.gray, 'center', null);
+  text(`${G.score}점`, W / 2, 76, 24, P.red, 'center', P.ink);
+  text(title, W / 2, 98, 12, P.blue, 'center', null);
+  if (G.newBest && (T * 3 | 0) % 2 === 0) text('NEW BEST!', W / 2, 112, 12, P.orange, 'center', P.ink);
+  // Gyumin's reaction
+  const face = G.score >= 800 ? 'gyu_hit' : 'gyu_taunt';
+  ctx.save(); ctx.beginPath(); ctx.rect(20, 120, 40, 40); ctx.clip();
+  ctx.drawImage(SPR[face], 26, 128);
+  ctx.restore();
+  ctx.fillStyle = P.lgray; ctx.fillRect(22, 150, 36, 1);
+  if (G.score >= 800) for (let i = 0; i < 3; i++) { const a = T * 7 + i * 2.094; star(Math.round(36 + Math.cos(a) * 11), Math.round(130 + Math.sin(a) * 3), P.orange); }
+  drawBubble(line, 112, 146);
+  const acc = G.swings ? Math.round(G.hits / G.swings * 100) : 0;
+  const rows = [['때린 횟수', `${G.hits}번`], ['최대 콤보', `${G.maxCombo}`], ['명중률', `${acc}%`], ['최고 점수', `${G.best}`]];
+  rows.forEach(([k, v], i) => {
+    const y = 164 + i * 12;
+    text(k, 30, y, 10, P.gray, 'left', null);
+    text(v, W - 30, y, 10, P.ink, 'right', null);
+  });
+  if (G.modeT > 1.4 && (T * 2 | 0) % 2 === 0) text('터치해서 다시하기', W / 2, 218, 10, P.red, 'center', null);
+}
+
+function draw() {
+  ctx.setTransform(K, 0, 0, K, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  ctx.save();
+  if (fx.shakeT > 0) ctx.translate(Math.round(rand(-1, 1) * fx.shakeM), Math.round(rand(-1, 1) * fx.shakeM));
+  ctx.drawImage(BG, 0, 0);
+  if (G.mode === 'title') {
+    drawTitle();
+  } else {
+    drawField();
+    drawParts();
+    if (G.mode === 'play' && G.time <= 10) {
+      ctx.globalAlpha = 0.25 + 0.2 * Math.sin(T * 10);
+      ctx.fillStyle = P.red; ctx.fillRect(0, 25, 3, H); ctx.fillRect(W - 3, 25, 3, H); ctx.fillRect(0, H - 3, W, 3);
+      ctx.globalAlpha = 1;
+    }
+  }
+  ctx.restore();
+  if (G.mode !== 'title') drawHUD();
+  if (G.mode === 'countdown') {
+    const n = 3 - Math.floor(G.modeT);
+    const s = 1 - (G.modeT % 1);
+    text(n > 0 ? String(n) : '시작!', W / 2, 128, n > 0 ? 36 + Math.round(s * 8) : 30, n > 0 ? P.white : P.yellow);
+    if (G.modeT < 1) text('규민이만 때리세요! 냥이는 안 돼요', W / 2, 160, 10, P.white);
+  }
+  if (G.mode === 'over') drawResult();
+  if (fx.flashT > 0) {
+    ctx.globalAlpha = Math.min(0.45, fx.flashT * 4); ctx.fillStyle = fx.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
+  }
+  drawHammer();
+}
+
+let last = performance.now();
+function loop(now) {
+  const dt = Math.min(0.05, (now - last) / 1000); last = now;
+  update(dt);
+  draw();
+  requestAnimationFrame(loop);
+}
+requestAnimationFrame(loop);
+</script>
+</body>
+</html>
