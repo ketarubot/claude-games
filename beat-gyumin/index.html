@@ -665,6 +665,8 @@ const POSES = {
   rush:    { hip: [1, -15], neck: [9, -26], eF: [10, -20], hF: [13, -24], eB: [5, -20], hB: [9, -18], kF: [6, -8], fF: [10, 0], kB: [-5, -7], fB: [-11, 0] },
   dash:    { hip: [2, -15], neck: [8, -28], eF: [10, -22], hF: [13, -26], eB: [2, -21], hB: [-4, -18], kF: [8, -8], fF: [12, 0], kB: [-6, -8], fB: [-11, -1] },
   backstep:{ hip: [-2, -16], neck: [-6, -29], eF: [3, -26], hF: [6, -31], eB: [-8, -25], hB: [-11, -21], kF: [2, -9], fF: [4, 0], kB: [-7, -6], fB: [-12, 0] },
+  airdash: { hip: [0, -18], neck: [6, -30], eF: [9, -26], hF: [13, -29], eB: [-2, -26], hB: [-7, -24], kF: [4, -12], fF: [0, -6], kB: [-5, -11], fB: [-10, -7] },
+  airback: { hip: [0, -18], neck: [-5, -30], eF: [4, -27], hF: [8, -31], eB: [-7, -26], hB: [-10, -22], kF: [5, -12], fF: [8, -6], kB: [-2, -11], fB: [1, -5] },
   taunt:   { hip: [0, -17], neck: [0, -31], eF: [6, -22], hF: [3, -18], eB: [-6, -22], hB: [-3, -18], kF: [4, -9], fF: [6, 0], kB: [-4, -9], fB: [-6, 0] },
   win:     { hip: [0, -17], neck: [0, -31], eF: [5, -36], hF: [7, -43], eB: [-5, -36], hB: [-7, -43], kF: [4, -9], fF: [6, 0], kB: [-4, -9], fB: [-6, 0] },
   ko:      { hip: [0, -4], neck: [-14, -5], eF: [-10, -9], hF: [-6, -13], eB: [-12, -1], hB: [-6, 0], kF: [7, -6], fF: [14, -2], kB: [7, -3], fB: [14, -1], headRot: true },
@@ -967,7 +969,7 @@ function newFighter(id, x, face, gauge = 0, side = id === 'me' ? 'me' : 'cpu') {
   return { id, side, cfg, x, y: 0, vx: 0, vy: 0, face, hp, maxHp: hp, dispHp: hp, state: 'idle', t: 0, onGround: true,
     atk: null, gauge, flash: 0, invuln: 0, blockstun: 0, stun: 0, bubble: null, justAtk: null, justJump: false,
     raged: false, speed: side === 'me' ? (id === 'me' ? 62 : 60) : cfg.speed,
-    dash: null, dashCd: 0, dashCarry: 0, ghosts: [], ghostT: 0, blockStartT: -9 };
+    dash: null, dashCd: 0, dashCarry: 0, ghosts: [], ghostT: 0, blockStartT: -9, airDashed: false };
 }
 const newAlly = (x, face) => newFighter('gyumin', clamp(x, 12, W - 12), face, 0, 'me');
 me = newFighter('me', 56, 1); foe = newFighter('gyumin', 200, -1);
@@ -1360,7 +1362,7 @@ const GUIDE_TIPS = [
   '점프 중 펀치·킥 = 점프킥',
   '공격이 맞으면 바로 이어쳐서 콤보',
   '맞기 직전 막기 = 퍼펙트 가드 (피해 0, 게이지 +20)',
-  '백스텝(뒤로 대시)은 잠깐 무적',
+  '대시는 점프 중에도 한 번! 백스텝은 잠깐 무적',
   '게이지가 차면 필살기 (규민이는 절반만 차도 안경빔)',
 ];
 const isMenu = () => MENU_MODES.has(G.mode) && G.menu;
@@ -1615,7 +1617,10 @@ function aiIntent(g, p, dt) {
       if (dist < (AI.plan === 'kick' ? 29 : 25)) { it.attack = AI.plan; AI.plan = K.footsies ? 'hover' : 'wait'; } else it.move = dir; break;
     case 'beam': case 'rush': it.attack = AI.plan; AI.plan = 'wait'; break;
     case 'jumpin': it.jump = true; it.move = dir; AI.plan = 'airatk'; break;
-    case 'airatk': if (!g.onGround && dist < 24 && g.vy > -60) { it.attack = 'kick'; AI.plan = 'wait'; } break;
+    case 'airatk':
+      if (!g.onGround && dist < 24 && g.vy > -60) { it.attack = 'kick'; AI.plan = 'wait'; }
+      else if (!g.onGround && !g.airDashed && K.s >= 0.5 && dist > 40 && g.vy > -120 && Math.random() < 0.12) it.dash = 'fwd'; // 공중 대시로 거리 좁히기
+      break;
     case 'aaKick': if (!g.onGround && Math.abs(p.x - g.x) < 26) { it.attack = 'kick'; AI.plan = 'wait'; } else if (g.onGround && g.t > 0.1) AI.plan = 'wait'; break;
     case 'taunt':
       if (g.state === 'idle') { g.state = 'taunt'; g.t = 0; g.bubble = { text: pick(R.taunt), t: 0.9 }; }
@@ -1643,13 +1648,14 @@ function stepFighter(f, opp, it, dt) {
   if (f.bubble) f.bubble.t -= dt;
   f.dashCd -= dt;
   if (f.ghosts.length) f.ghosts = f.ghosts.filter(g => (g.t -= dt) > 0);
-  if (!f.onGround) f.vy += GRAV * dt;
+  if (!f.onGround && f.state !== 'airdash') f.vy += GRAV * dt; // 공중 대시 중에는 높이 유지
   f.x += f.vx * dt; f.y += f.vy * dt;
   if (f.y >= 0) {
     if (!f.onGround) {
       f.onGround = true;
       if (f.vy > 60) dust(f.x);
-      if (f.state === 'jump') f.state = 'idle';
+      f.airDashed = false;
+      if (f.state === 'jump' || f.state === 'airdash') f.state = 'idle';
       if (f.state === 'attack' && f.atk.d.air) { f.state = 'idle'; f.atk = null; }
     }
     f.y = 0; f.vy = 0;
@@ -1660,6 +1666,15 @@ function stepFighter(f, opp, it, dt) {
   if (f.blockstun > 0) { f.blockstun -= dt; return; }
   if (f.state === 'hit') { if (f.t >= f.stun && f.onGround) f.state = 'idle'; else return; }
   if (f.state === 'taunt') { if (f.t >= 0.85) f.state = 'idle'; else return; }
+  if (f.state === 'airdash') {
+    const fwd = f.dash === 'fwd';
+    f.vx = (fwd ? 175 : -150) * f.face; f.vy = 0;
+    f.ghostT -= dt;
+    if (f.ghostT <= 0) { f.ghostT = 0.05; f.ghosts.push({ x: f.x, y: f.y, t: 0.12 }); if (f.ghosts.length > 2) f.ghosts.shift(); }
+    if (f.t > 0.08 && it.attack) f.state = 'jump';            // 공중 대시 → 점프킥으로 바로 연결
+    else if (f.t < 0.2) return;
+    else { f.state = 'jump'; f.vx *= 0.6; }
+  }
   if (f.state === 'dash') {
     const fwd = f.dash === 'fwd', dur = fwd ? 0.22 : 0.2;
     f.vx = (fwd ? 170 : -150) * f.face;
@@ -1695,7 +1710,11 @@ function stepFighter(f, opp, it, dt) {
       if (f.side === 'me') { popup('게이지 부족!', f.x, GROUND - 56, P.lgray, 10, 0.6); SFX.nope(); f.justAtk = name; }
     }
   }
-  if (!f.onGround) { if (f.state !== 'attack') f.state = 'jump'; return; }
+  if (!f.onGround) {
+    if (it.dash && !f.airDashed && f.state === 'jump' && f.y < -10) { startAirDash(f, it.dash); return; } // 점프당 한 번
+    if (f.state !== 'attack') f.state = 'jump';
+    return;
+  }
   if (it.dash && f.dashCd <= 0) { startDash(f, it.dash); return; }
   if (it.jump) { f.vy = -JUMP; f.onGround = false; f.state = 'jump'; f.vx = it.move * f.speed * 1.1; f.justJump = true; SFX.jump(); return; }
   if (it.block) { if (f.state !== 'block') f.blockStartT = T; f.state = 'block'; f.vx = 0; return; }
@@ -1703,6 +1722,13 @@ function stepFighter(f, opp, it, dt) {
   f.state = it.move ? 'walk' : 'idle';
 }
 
+function startAirDash(f, dir) {
+  f.state = 'airdash'; f.t = 0; f.dash = dir; f.atk = null; f.ghostT = 0; f.airDashed = true; f.vy = 0;
+  f.vx = (dir === 'fwd' ? 175 : -150) * f.face;
+  f.justDash = true;
+  for (let i = 0; i < 6; i++) fx.parts.push({ x: f.x - f.face * (dir === 'fwd' ? 6 : -6), y: GROUND + f.y - rand(4, 30), vx: -f.face * (dir === 'fwd' ? 60 : -60), vy: 0, g: 0, life: 0.2, max: 0.2, color: '#c9d4df', size: 1, kind: 'px' });
+  SFX.dash();
+}
 function startDash(f, dir) {
   f.state = 'dash'; f.t = 0; f.dash = dir; f.atk = null; f.ghostT = 0;
   f.dashCd = 0.35 + (dir === 'fwd' ? 0.22 : 0.2);
@@ -1944,6 +1970,7 @@ function getPose(f) {
     case 'ko': return f.onGround ? POSES.ko : POSES.hit;
     case 'taunt': return POSES.taunt;
     case 'dash': return f.dash === 'back' ? POSES.backstep : POSES.dash;
+    case 'airdash': return f.dash === 'back' ? POSES.airback : POSES.airdash;
     case 'win': return f.side === 'me' ? POSES.win : POSES.taunt;
     case 'attack': {
       const n = f.atk.name, d = f.atk.d;
