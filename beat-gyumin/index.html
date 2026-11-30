@@ -802,6 +802,19 @@ const ATK = {
   special: { start: .38, active: .12, rec: .40, dmg: 24, range: 34, h: [-56, 0],   kb: 170, stun: .82, lag: .14, chip: .35, cost: 100, sfx: 'smash' },
   beam:    { start: .42, active: .05, rec: .35, dmg: 9,  proj: true,               kb: 70,  stun: .45, lag: .07, chip: .15, cost: 50 },
   shout:   { start: .30, active: .05, rec: .35, dmg: 20, proj: true,               kb: 120, stun: .60, lag: .10, chip: .3, cost: 100, sfx: 'kick' },
+  // ---- 적 필살기 (fire: 발동 순간 SPECIAL_FIRE 호출) ----
+  sunspot:    { start: .35, active: .05, rec: .35, dmg: 14, fire: true, kb: 60,  stun: .50, lag: .08, cost: 50, unblockable: true, sfx: 'kick' },
+  staple:     { start: .18, active: .45, rec: .30, dmg: 4,  range: 22, h: [-34, -14], kb: 20, stun: .30, lag: .04, cost: 50, multi: 3, multiGap: .14, lastKb: 150, chip: .3, sfx: 'punch' },
+  paintbomb:  { start: .30, active: .05, rec: .35, dmg: 8,  fire: true, kb: 40,  stun: .35, lag: .06, cost: 50, sfx: 'punch' },
+  pudding:    { start: .30, active: .05, rec: .40, dmg: 7,  fire: true, kb: 50,  stun: .35, lag: .06, cost: 50, sfx: 'punch' },
+  ruler:      { start: .22, active: .12, rec: .32, dmg: 11, range: 48, h: [-32, -22], kb: 90, stun: .45, lag: .08, cost: 50, sfx: 'kick' },
+  eraserdrop: { start: .30, active: .05, rec: .40, dmg: 10, fire: true, kb: 50,  stun: .40, lag: .07, cost: 50, sfx: 'kick' },
+  sweep:      { start: .40, active: .05, rec: .40, dmg: 12, fire: true, kb: 80,  stun: .50, lag: .08, cost: 50, unblockable: true, sfx: 'kick' },
+  jumpcut:    { start: .25, active: .14, rec: .30, dmg: 9,  range: 22, h: [-26, -10], kb: 90, stun: .45, lag: .08, cost: 50, sfx: 'kick' },
+  grab:       { start: .28, active: .08, rec: .45, dmg: 12, range: 18, h: [-40, -4],  kb: 150, stun: .60, lag: .12, cost: 50, unblockable: true, groundOnly: true, sfx: 'smash' },
+  counter:    { start: .05, active: .80, rec: .20, dmg: 0,  range: 0,  h: [0, 0],    kb: 0,   stun: 0,   cost: 50 },
+  counterhit: { dmg: 14, kb: 140, stun: .60, lag: .12, unblockable: true, sfx: 'smash' },
+  donation:   { start: .30, active: .05, rec: .30, dmg: 6,  fire: true, kb: 40,  stun: .30, lag: .05, cost: 50, sfx: 'punch' },
   rush:    { start: .32, active: .32, rec: .35, dmg: 12, range: 14, h: [-40, -2],  kb: 130, stun: .77, lag: .09, chip: .25, cost: 50, sfx: 'kick' },
 };
 
@@ -855,6 +868,35 @@ Object.assign(ENEMIES, {
   gyuminStream: { skill: 0.72, name: '스트리머 이규민', short: '이규민', hp: 120, speed: 54, aggr: 1.15, block: 0.45, dmg: 1.05, special: 'beam', specialName: '안경빔',
                beamDmg: 1.05, boss: true, bodyW: 9, hit: ['방송 사고야!', '채팅창 진정해!', '아야!'], taunt: ['구독 좋아요~', '확성기 등장~'], ko: '...방송 종료합니다...' },
 });
+// ---- 적 필살기 배정: 캐릭터마다 다른 기술 (1편 규민·대전 규민은 원조 안경빔 유지) ----
+const SET_SPECIAL = {
+  park:         { special: 'sunspot',    specialName: '돋보기 집광' },
+  taeho:        { special: 'staple',     specialName: '스테이플러 연사' },
+  harin:        { special: 'paintbomb',  specialName: '물감 폭탄' },
+  gyuminEvil:   { special: 'pudding',    specialName: '푸딩 폭탄' },
+  gangcheol:    { special: 'ruler',      specialName: '30cm 자 찌르기' },
+  jiwoon:       { special: 'eraserdrop', specialName: '지우개 낙하', special2: 'sweep', special2Name: '다 지워버려' },
+  jaehyun:      { special: 'jumpcut',    specialName: '점프컷' },
+  hangyeol:     { special: 'grab',       specialName: '계약서 서명' },
+  gyuminStream: { special: 'counter',    specialName: '좋아요 반사', special2: 'donation', special2Name: '후원 폭탄' },
+};
+for (const id in SET_SPECIAL) Object.assign(ENEMIES[id], SET_SPECIAL[id]);
+// AI가 언제 쓰는지 (p: 판단할 때 쓸 확률, ai: 거리·상황 조건)
+const SPECIALS = {
+  beam:       { p: 0.40, ai: (g, p, d) => d > 48 },
+  rush:       { p: 0.45, ai: (g, p, d) => d > 28 && d < 110 },
+  sunspot:    { p: 0.45, ai: (g, p, d) => d > 36, sfx: 'glint' },
+  staple:     { p: 0.50, ai: (g, p, d) => d < 26, sfx: 'swing' },
+  paintbomb:  { p: 0.40, ai: (g, p, d) => d > 40, sfx: 'swing' },
+  pudding:    { p: 0.40, ai: (g, p, d) => d > 36, sfx: 'swing' },
+  ruler:      { p: 0.55, ai: (g, p, d) => d > 28 && d < 50, sfx: 'swing' },
+  eraserdrop: { p: 0.45, ai: (g, p, d) => d > 30, sfx: 'glint' },
+  sweep:      { p: 0.35, ai: () => true, sfx: 'rush' },
+  jumpcut:    { p: 0.45, ai: (g, p, d) => d > 22 && d < 80, sfx: 'glint' },
+  grab:       { p: 0.60, ai: (g, p, d) => d < 24 && (p.state === 'block' || Math.random() < 0.5), sfx: 'swing' },
+  counter:    { p: 0.35, ai: (g, p, d) => d < 34, sfx: 'glint' },
+  donation:   { p: 0.35, ai: () => true, sfx: 'select' },
+};
 const DIFF = [
   // skill: AI 실력(0~1). 반응 속도, 방어, 반격, 대공, 콤보 확률이 여기서 정해져요.
   { name: '순한 맛',     skill: 0,    aggr: 0.6,  block: 0.3, dmg: 0.7,  speed: 0.8,  hp: 0.8 },
@@ -1151,6 +1193,7 @@ const G = {
 };
 const fx = { parts: [], pops: [], shakeT: 0, shakeM: 0, flashT: 0, flashC: '#fff', hitStop: 0 };
 let projs = [];
+let hazards = []; // 바닥 빛 원, 웅덩이, 떨어지는 물체, 포물선 투사체, 바닥 쓸기
 let T = 0;
 let me, foe;
 
@@ -1243,7 +1286,7 @@ function resetRound(fresh) {
   me = newFighter(heroId(), 80, 1, mg, 'me');
   G.team = G.teamMode === 'tag' ? { members: [me, newAlly(80, 1)], idx: 0, cd: 0 } : null;
   foe = newFighter(G.foeId, 176, -1, fg);
-  projs = []; fx.parts.length = 0; fx.pops.length = 0;
+  projs = []; hazards = []; fx.parts.length = 0; fx.pops.length = 0;
   for (const k in buf) buf[k] = -9;
   Object.assign(G, { timer: 60, combo: 0, comboShow: 0, slowT: 0, roundWinner: null, koText: '', autoTagT: 0 });
   aiReset();
@@ -1289,7 +1332,7 @@ function onMatchEnd(won) {
 }
 // 최종전 도중 대화 이벤트: 끝나면 규민이가 팀에 들어와요.
 function startMidEvent(lines) {
-  G.midDone = true; projs = [];
+  G.midDone = true; projs = []; hazards = [];
   for (const f of [me, foe]) { f.atk = null; f.vx = 0; if (f.state === 'attack' || f.state === 'block' || f.state === 'walk') f.state = 'idle'; }
   playDialog(lines, () => {
     const gy = G.scenePartner || newAlly(me.x - 26 * me.face, me.face);
@@ -1582,7 +1625,7 @@ const GUIDE_KEYS = () => (touchUI() ? [
   ['대시', '←← →→ / Shift'], ['교대(협동)', 'O'], ['일시정지', 'Esc / P'], ['소리 켜기/끄기', 'M'],
 ]);
 const GUIDE_TIPS = [
-  '점프 중 펀치·킥 = 점프킥',
+  '바닥에 그림자·빛 원이 보이면 피하기!',
   '공격이 맞으면 바로 이어쳐서 콤보',
   '맞기 직전 막기 = 퍼펙트 가드 (피해 0, 게이지 +20)',
   '대시는 점프 중에도 한 번! 백스텝은 잠깐 무적',
@@ -1814,8 +1857,9 @@ function aiIntent(g, p, dt) {
   // 4) 중립: 일정 간격으로 행동을 정해요
   if (AI.t <= 0) {
     const r = Math.random(), jumpy = R.jumpy ? 0.2 : 0;
-    if (R.special === 'beam' && g.gauge >= 50 && dist > 48 && r < 0.4) AI.plan = 'beam';
-    else if (R.special === 'rush' && g.gauge >= 50 && dist > 28 && dist < 110 && r < 0.45) AI.plan = 'rush';
+    const sp = SPECIALS[R.special], sp2 = g.raged && R.special2 && SPECIALS[R.special2];
+    if (sp2 && Math.random() < 0.5 && g.gauge >= ATK[R.special2].cost && sp2.ai(g, p, dist) && r < sp2.p) AI.plan = R.special2; // 진심 모드: 두 기술을 섞어 써요
+    else if (sp && g.gauge >= ATK[R.special].cost && sp.ai(g, p, dist) && r < sp.p) AI.plan = R.special;
     else if (K.footsies) { // 거리 싸움: 상대 펀치 사거리 바로 밖에서 기회를 봐요
       if (dist > 44) AI.plan = r < 0.85 - jumpy ? 'approach' : 'jumpin';
       else if (dist > 31) AI.plan = r < 0.35 ? 'poke' : r < 0.65 ? 'hover' : r < 0.85 - jumpy ? 'approach' : 'jumpin';
@@ -1838,7 +1882,7 @@ function aiIntent(g, p, dt) {
     case 'poke': if (dist <= 30) { it.attack = 'kick'; AI.plan = 'hover'; } else it.move = dir; break;
     case 'punch': case 'kick':
       if (dist < (AI.plan === 'kick' ? 29 : 25)) { it.attack = AI.plan; AI.plan = K.footsies ? 'hover' : 'wait'; } else it.move = dir; break;
-    case 'beam': case 'rush': it.attack = AI.plan; AI.plan = 'wait'; break;
+    default: if (SPECIALS[AI.plan]) { it.attack = AI.plan; AI.plan = 'wait'; } break;
     case 'jumpin': it.jump = true; it.move = dir; AI.plan = 'airatk'; break;
     case 'airatk':
       if (!g.onGround && dist < 24 && g.vy > -60) { it.attack = 'kick'; AI.plan = 'wait'; }
@@ -1864,13 +1908,20 @@ function startAttack(f, name) {
   else if (name === 'beam') { SFX.glint(); f.bubble = { text: (f.cfg || ENEMIES[f.id]).specialName + '!', t: 0.8 }; }
   else if (name === 'shout') { SFX.shout(); f.bubble = { text: '아아아아아~!!', t: 0.9 }; }
   else if (name === 'rush') { SFX.rush(); f.bubble = { text: (f.cfg || ENEMIES[f.id]).specialName + '!', t: 0.8 }; }
+  else if (SPECIALS[name] && f.cfg) {
+    const second = name === f.cfg.special2;
+    (SFX[SPECIALS[name].sfx] || SFX.swing)();
+    f.bubble = { text: (second ? f.cfg.special2Name : f.cfg.specialName) + '!', t: 0.8 };
+    if (name === 'jumpcut') { f.invuln = d.start; f.bubble.text = '컷!'; }  // 사라지는 동안은 무적
+    if (name === 'staple') f.vx = f.face * 30;
+  }
   else SFX.swing();
 }
 
 function stepFighter(f, opp, it, dt) {
   f.t += f.state === 'attack' ? dt * (f.atkRate || 1) : dt; f.flash -= dt; f.invuln -= dt; // 공격 속도 배율
   if (f.bubble) f.bubble.t -= dt;
-  f.dashCd -= dt;
+  f.dashCd -= dt; f.slowT = (f.slowT || 0) - dt;
   if (f.ghosts.length) f.ghosts = f.ghosts.filter(g => (g.t -= dt) > 0);
   if (!f.onGround && f.state !== 'airdash') f.vy += GRAV * dt; // 공중 대시 중에는 높이 유지
   f.x += f.vx * dt; f.y += f.vy * dt;
@@ -1912,11 +1963,17 @@ function stepFighter(f, opp, it, dt) {
   if (f.state === 'attack') {
     const d = f.atk.d, n = f.atk.name;
     if (n === 'special' && f.t >= d.start && !f.atk.lunged) { f.atk.lunged = true; f.vx = f.face * 70; }
+    if (n === 'jumpcut' && f.t >= d.start - 0.12 && !f.atk.warped) { // 점프컷: 킥 0.12초 전에 상대 뒤로 나타남(보고 막을 틈)
+      f.atk.warped = true; poof(f.x);
+      f.x = clamp(opp.x - opp.face * 18, 10, W - 10); f.face = opp.x >= f.x ? 1 : -1;
+      poof(f.x); SFX.dash();
+    }
     if (n === 'rush' && f.t >= d.start && f.t < d.start + d.active && !f.atk.hasHit) {
       f.vx = f.face * 170;
       if (Math.random() < 0.5) dust(f.x - f.face * 6);
     }
     tryHit(f, opp);
+    if (!f.atk) return; // 상대의 반사 등으로 공격이 끊김
     const total = d.start + d.active + d.rec;
     const canCancel = d.cancel && f.atk.hasHit && f.t > d.start + d.active && it.attack;
     if (!canCancel && f.t < total) return;
@@ -1940,9 +1997,9 @@ function stepFighter(f, opp, it, dt) {
     return;
   }
   if (it.dash && f.dashCd <= 0) { startDash(f, it.dash); return; }
-  if (it.jump) { f.vy = -(f.jumpV || JUMP); f.onGround = false; f.state = 'jump'; f.vx = it.move * f.speed * 1.1; f.justJump = true; SFX.jump(); return; }
+  if (it.jump) { f.vy = -(f.jumpV || JUMP); f.onGround = false; f.state = 'jump'; f.vx = it.move * f.speed * 1.1 * (f.slowT > 0 ? 0.5 : 1); f.justJump = true; SFX.jump(); return; }
   if (it.block) { if (f.state !== 'block') f.blockStartT = T; f.state = 'block'; f.vx = 0; return; }
-  f.vx = it.move * f.speed * (it.move === -f.face ? 0.8 : 1);
+  f.vx = it.move * f.speed * (it.move === -f.face ? 0.8 : 1) * (f.slowT > 0 ? 0.5 : 1); // 물감 웅덩이: 절반 속도
   f.state = it.move ? 'walk' : 'idle';
 }
 
@@ -1962,22 +2019,38 @@ function startDash(f, dir) {
 }
 
 function tryHit(att, def) {
-  const a = att.atk, d = a.d;
+  const a = att.atk; let d = a.d;
   if (att.t < d.start || att.t > d.start + d.active) return;
   if (d.proj) { if (!a.fired) { a.fired = true; spawnProj(att); } return; }
-  if (a.hasHit || def.state === 'ko' || def.invuln > 0) return;
+  if (d.fire) { if (!a.fired) { a.fired = true; SPECIAL_FIRE[a.name](att, def); } return; }
+  if (def.state === 'ko' || def.invuln > 0) return;
+  if (a.hasHit && !(d.multi && (a.hitN || 0) < d.multi && att.t - a.lastHitT >= d.multiGap)) return; // 다단 히트
+  if (d.groundOnly && !def.onGround) return; // 잡기는 공중의 상대를 못 잡아요
   const dx = (def.x - att.x) * att.face;
   if (dx < -4 || dx > d.range + 6) return;
   const top = att.y + d.h[0], bot = att.y + d.h[1];
   if (bot < def.y - (def.height || 44) || top > def.y) return;
-  a.hasHit = true;
+  a.hasHit = true; a.hitN = (a.hitN || 0) + 1; a.lastHitT = att.t;
+  if (d.multi && a.hitN >= d.multi) d = { ...d, kb: d.lastKb };
   applyHit(att, def, d, att.x + att.face * Math.min(Math.max(dx, 6), d.range), GROUND + att.y + (d.h[0] + d.h[1]) / 2, a.name);
 }
 
 function applyHit(att, def, d, px, py, name) {
+  // 좋아요 반사: 자세 중에 맞으면 막고 강하게 반격 (광선·투사체는 반사 안 함)
+  const ca = def.atk;
+  if (ca && ca.name === 'counter' && def.state === 'attack' && def.t >= ca.d.start && def.t < ca.d.start + ca.d.active && !d.proj && !d.fire) {
+    def.t = ca.d.start + ca.d.active;
+    popup('반사!', def.x, GROUND - 58, P.yellow, 14, 0.8); burst(def.x, GROUND - 40, 12, [P.yellow, P.white], 70, 'star'); SFX.perfect();
+    att.atk = null; if (att.state === 'attack') att.state = 'idle';
+    def.face = att.x >= def.x ? 1 : -1;
+    applyHit(def, att, ATK.counterhit, att.x, GROUND - 24, 'counterhit');
+    return;
+  }
   let mult = att.side === 'cpu' ? att.cfg.dmg : (att.dmgMul || 1);
   if (name === 'beam' && att.cfg) mult *= att.cfg.beamDmg || 1;
-  const blocked = def.state === 'block' && def.onGround && def.face === -att.face;
+  const blocked = !d.unblockable && def.state === 'block' && def.onGround && def.face === -att.face;
+  if (d.unblockable && def.state === 'block' && name !== 'counterhit') popup('막기 불가!', def.x, GROUND - 64, P.red, 10, 0.7);
+  if (name === 'grab') popup('사인 완료!', def.x, GROUND - 56, P.white, 12, 0.8);
   if (blocked && def.side === 'me' && T - def.blockStartT <= 0.15) { // 퍼펙트 가드
     def.blockstun = 0.05; def.vx = att.face * d.kb * 0.25;
     def.gauge = Math.min(100, def.gauge + 20);
@@ -2087,6 +2160,107 @@ function updateTeam(dt) {
   else if (T - buf.tag < 0.15) { if (canTag()) doTag(false); buf.tag = -9; }
 }
 
+/* ---------------- 적 필살기 발동과 바닥 위험물 ---------------- */
+const HAZ_GRAV = 500;
+function lob(att, tx, o = {}) { // 포물선: 0.7초 뒤 tx에 떨어지게
+  const x0 = att.x + att.face * 8, y0 = att.y - 30, tf = 0.7;
+  hazards.push({ kind: 'lob', x: x0, y: y0, vx: (clamp(tx, 12, W - 12) - x0) / tf, vy: (-y0 - 0.5 * HAZ_GRAV * tf * tf) / tf,
+    t: -(o.delay || 0), owner: att, d: ATK[att.atk.name], name: att.atk.name, sprite: o.sprite, puddle: o.puddle, r: o.r || 12 });
+}
+function drop(att, o) { // 그림자로 예고하고 위에서 떨어짐
+  hazards.push({ kind: 'drop', x: o.x, track: o.track, t: -(o.delay || 0), tele: o.tele || 0.6, owner: att,
+    d: ATK[att.atk.name], name: att.atk.name, sprite: o.sprite });
+}
+const SPECIAL_FIRE = {
+  sunspot(att, tgt) { hazards.push({ kind: 'spot', x: tgt.x, t: 0, tele: 0.8, owner: att, d: ATK.sunspot, name: 'sunspot' }); },
+  paintbomb(att, tgt) { lob(att, tgt.x, { sprite: 'paint', puddle: true }); },
+  pudding(att, tgt) { [-22, 0, 22].forEach((o, i) => lob(att, tgt.x + o, { sprite: 'pudding', delay: i * 0.12 })); },
+  eraserdrop(att) { [0, 0.35, 0.7].forEach(dl => drop(att, { track: true, delay: dl, sprite: 'eraser' })); },
+  sweep(att) { hazards.push({ kind: 'sweep', x: att.x, vx: att.face * 130, t: 0, owner: att, d: ATK.sweep, name: 'sweep' }); },
+  donation(att) {
+    for (let i = 0; i < 6; i++) drop(att, { x: i === 0 ? undefined : 16 + Math.random() * (W - 32), track: i === 0, delay: i * 0.15, tele: 0.5, sprite: 'coin' });
+  },
+};
+const canBeHit = t => t.state !== 'ko' && t.invuln <= 0;
+function hazardHit(h, tgt, x, y) { // 위험물이 때릴 때는 위험물 쪽에서 날아온 것으로 처리
+  const src = Object.assign(Object.create(h.owner), { face: tgt.x >= x ? 1 : -1 });
+  applyHit(src, tgt, h.d, x, y, h.name);
+}
+function updateHazards(dt) {
+  for (const h of hazards) {
+    h.t += dt;
+    if (h.t < 0) continue;
+    const tgt = h.owner.side === 'me' ? foe : me;
+    if (h.kind === 'spot') {
+      if (!h.done && h.t >= h.tele) {
+        h.done = true; shake(2, 0.15); burst(h.x, GROUND - 6, 14, [P.yellow, P.white, P.orange], 80, 'star'); SFX.kick();
+        if (canBeHit(tgt) && tgt.onGround && Math.abs(tgt.x - h.x) < 14) hazardHit(h, tgt, h.x, GROUND - 12);
+      }
+      if (h.t >= h.tele + 0.2) h.dead = true;
+    } else if (h.kind === 'lob') {
+      h.x += h.vx * dt; h.y += h.vy * dt; h.vy += HAZ_GRAV * dt;
+      if (h.y >= 0) {
+        h.dead = true; burst(h.x, GROUND - 4, 8, h.sprite === 'paint' ? [P.pink, P.blue, P.yellow] : [P.yellow, '#8a5a3c', P.white], 50); SFX.punch();
+        if (canBeHit(tgt) && Math.abs(tgt.x - h.x) < h.r && tgt.y > -30) hazardHit(h, tgt, h.x, GROUND - 8);
+        if (h.puddle) hazards.push({ kind: 'puddle', x: h.x, t: 0, life: 2.5, owner: h.owner });
+      }
+    } else if (h.kind === 'puddle') {
+      if (h.t >= h.life) h.dead = true;
+      else if (tgt.onGround && Math.abs(tgt.x - h.x) < 13) tgt.slowT = 0.12;
+    } else if (h.kind === 'drop') {
+      if (h.x === undefined || (h.track && !h.locked)) { h.x = clamp(tgt.x, 12, W - 12); h.locked = true; }
+      if (!h.done && h.t >= h.tele) {
+        h.done = true; shake(1.5, 0.1); burst(h.x, GROUND - 4, 8, h.sprite === 'coin' ? [P.yellow, P.white] : [P.pink, P.white], 60, 'star'); SFX.kick();
+        if (canBeHit(tgt) && Math.abs(tgt.x - h.x) < 12 && tgt.y > -36) hazardHit(h, tgt, h.x, GROUND - 20);
+      }
+      if (h.t >= h.tele + 0.15) h.dead = true;
+    } else if (h.kind === 'sweep') {
+      h.x += h.vx * dt;
+      if (!h.hit && canBeHit(tgt) && Math.abs(tgt.x - h.x) < 14 && tgt.y > -16) { h.hit = true; hazardHit(h, tgt, h.x, GROUND - 8); }
+      if (h.x < -30 || h.x > W + 30) h.dead = true;
+    }
+  }
+  hazards = hazards.filter(h => !h.dead);
+}
+function drawHazards() {
+  const flick = (T * 12 | 0) % 2;
+  const ellipse = (x, y, rx, ry, c) => { ctx.fillStyle = c; for (let dy = -ry; dy <= ry; dy++) { const hw = Math.round(rx * Math.sqrt(1 - (dy / (ry + 0.5)) ** 2)); ctx.fillRect(x - hw, y + dy, hw * 2, 1); } };
+  for (const h of hazards) {
+    if (h.t < 0) continue;
+    const x = Math.round(h.x);
+    if (h.kind === 'spot') {
+      const k = Math.min(1, h.t / h.tele), r = Math.round(4 + 10 * k);
+      if (h.t < h.tele) {
+        ctx.globalAlpha = 0.25; ctx.fillStyle = P.yellow; ctx.fillRect(x - 2, 0, 4, GROUND); ctx.globalAlpha = 1;
+        ellipse(x, GROUND - 1, r, 2, flick ? P.yellow : P.orange);
+      } else { ctx.fillStyle = P.white; ctx.fillRect(x - 6, GROUND - 60, 12, 60); ctx.fillStyle = P.yellow; ctx.fillRect(x - 10, GROUND - 4, 20, 4); }
+    } else if (h.kind === 'puddle') {
+      ctx.globalAlpha = Math.min(1, (h.life - h.t) * 2);
+      ellipse(x, GROUND - 1, 13, 2, P.pink); ctx.fillStyle = P.blue; ctx.fillRect(x - 6, GROUND - 2, 4, 1); ctx.fillStyle = P.yellow; ctx.fillRect(x + 3, GROUND - 1, 4, 1);
+      ctx.globalAlpha = 1;
+    } else if (h.kind === 'lob') {
+      const y = Math.round(GROUND + h.y);
+      if (h.sprite === 'pudding') { ctx.fillStyle = P.ink; ctx.fillRect(x - 4, y - 4, 8, 8); ctx.fillStyle = P.yellow; ctx.fillRect(x - 3, y - 2, 6, 5); ctx.fillStyle = '#6b4226'; ctx.fillRect(x - 3, y - 3, 6, 2); }
+      else { ctx.fillStyle = P.ink; ctx.fillRect(x - 4, y - 4, 8, 8); ctx.fillStyle = [P.pink, P.blue, P.yellow, P.lgreen][(T * 10 | 0) % 4]; ctx.fillRect(x - 3, y - 3, 6, 6); }
+      ellipse(x, GROUND - 1, 4, 1, 'rgba(26,28,44,0.35)');
+    } else if (h.kind === 'drop' && h.x !== undefined) {
+      const k = Math.min(1, h.t / h.tele);
+      ellipse(x, GROUND - 1, Math.round(3 + 8 * k), 1, flick ? 'rgba(26,28,44,0.6)' : 'rgba(177,62,83,0.6)');
+      if (h.t > h.tele - 0.25 && h.t < h.tele + 0.05) {
+        const y = Math.round(GROUND - 110 * Math.max(0, (h.tele - h.t) / 0.25) - 8);
+        if (h.sprite === 'coin') { ctx.fillStyle = P.ink; ctx.fillRect(x - 4, y - 4, 8, 8); ctx.fillStyle = P.yellow; ctx.fillRect(x - 3, y - 3, 6, 6); ctx.fillStyle = P.orange; ctx.fillRect(x - 1, y - 2, 2, 4); }
+        else { ctx.fillStyle = P.ink; ctx.fillRect(x - 8, y - 5, 16, 10); ctx.fillStyle = P.pink; ctx.fillRect(x - 7, y - 4, 14, 8); ctx.fillStyle = P.white; ctx.fillRect(x - 7, y - 4, 5, 8); }
+      }
+    } else if (h.kind === 'sweep') {
+      const y = GROUND - 15;
+      ctx.fillStyle = P.ink; ctx.fillRect(x - 15, y - 1, 30, 16);
+      ctx.fillStyle = P.pink; ctx.fillRect(x - 14, y, 28, 14);
+      ctx.fillStyle = P.white; ctx.fillRect(x - 14 + ((T * 30 | 0) % 20), y, 6, 14);
+      for (let i = 0; i < 2; i++) fx.parts.push({ x: x - Math.sign(h.vx) * 14, y: GROUND - rand(1, 12), vx: -h.vx * 0.2, vy: rand(-20, 0), g: 60, life: 0.3, max: 0.3, color: '#ffd0d8', size: 1, kind: 'px' });
+    }
+  }
+}
+
 function spawnProj(att) {
   const sh = att.atk && att.atk.name === 'shout'; // 임소리 고음 샤우팅: 빠르고 위아래로 넓은 음파
   projs.push({ x: att.x + att.face * 12, y: att.y - (sh ? 24 : 27), vx: att.face * (sh ? 190 : 130), owner: att, life: 2.5,
@@ -2183,6 +2357,7 @@ function update(rawDt) {
     if (c > G.dlg.lastC + 1 && c <= lineText(G.dlg.lines[G.dlg.i]).length) { G.dlg.lastC = c; SFX.blip(); }
   }
   updateProjs(dt);
+  updateHazards(dt);
   for (const f of [me, foe]) f.dispHp = approach(f.dispHp, f.hp, 30 * rawDt);
   if (specialBtn) specialBtn.classList.toggle('ready', G.mode === 'fight' && me.gauge >= heroStyle(me).cost);
   document.body.classList.toggle('tagmode', !!G.team && ['intro', 'fight', 'ko', 'roundEnd'].includes(G.mode));
@@ -2203,8 +2378,9 @@ function getPose(f) {
     case 'attack': {
       const n = f.atk.name, d = f.atk.d;
       if (n === 'airkick') return POSES.airkick;
-      if (f.t < d.start) return POSES[n + 'W'];
-      return POSES[n];
+      const pn = SP_POSE[n] || n;
+      if (f.t < d.start) return POSES[pn + 'W'] || POSES[pn];
+      return POSES[pn];
     }
     default: return POSES[(T * 2 | 0) % 2 ? 'idle1' : 'idle0'];
   }
@@ -2239,7 +2415,13 @@ function drawShadow(f, bx) {
   ctx.fillRect(bx - hw, GROUND - 1, hw * 2, 2); ctx.fillRect(bx - hw + 2, GROUND - 2, hw * 2 - 4, 4);
 }
 
+// 적 필살기가 빌려 쓰는 자세
+const SP_POSE = { sunspot: 'beam', eraserdrop: 'beam', staple: 'punch', ruler: 'punch', grab: 'punch', jumpcut: 'kick',
+  paintbomb: 'throw', pudding: 'throw', sweep: 'throw', donation: 'win', counter: 'win' };
+POSES.throwW = { hip: [0, -17], neck: [-2, -31], eF: [-3, -35], hF: [-7, -40], eB: [4, -25], hB: [8, -27], kF: [6, -9], fF: [9, 0], kB: [-4, -9], fB: [-8, 0] };
+POSES.throw = { hip: [1, -17], neck: [4, -31], eF: [10, -33], hF: [16, -36], eB: [-4, -25], hB: [-8, -22], kF: [6, -9], fF: [10, 0], kB: [-5, -9], fB: [-9, 0] };
 function drawFighter(f, ox, oy) {
+  if (f.state === 'attack' && f.atk.name === 'jumpcut' && !f.atk.warped && (T * 20 | 0) % 2) return; // 사라지는 중
   const pose = getPose(f), L = LOOK[f.id], white = f.flash > 0;
   const bx = Math.round(ox ?? f.x), by = Math.round(oy ?? (GROUND + f.y));
   const face = f.face, bodyW = (f.cfg && f.cfg.bodyW) || 9, big = bodyW > 10;
@@ -2300,6 +2482,26 @@ function drawFighter(f, ox, oy) {
   }
   limb(sh, J('eF'), J('hF'), armT, L.shirt); hand(J('hF'));
   if (isSpecial && f.t >= f.atk.d.start) drawHammerAt(...J('hF'), hammerAng, face, 1.4);
+  if (f.state === 'attack' && !white) {
+    const an = f.atk.name, ad = f.atk.d, [hx, hy] = J('hF');
+    if (an === 'ruler' && f.t >= ad.start && f.t < ad.start + ad.active + 0.1) { // 30cm 자
+      const x0 = face > 0 ? hx : hx - 34;
+      ctx.fillStyle = P.ink; ctx.fillRect(x0, hy - 2, 35, 4);
+      ctx.fillStyle = P.yellow; ctx.fillRect(x0 + 1, hy - 1, 33, 2);
+      ctx.fillStyle = P.ink; for (let k = 3; k < 33; k += 4) ctx.fillRect(x0 + k, hy - 1, 1, 1);
+    }
+    if (an === 'counter' && f.t >= ad.start && f.t < ad.start + ad.active) { // 엄지척
+      const tx = bx - 3, ty = by - (f.height || 44) - 14;
+      ctx.fillStyle = P.ink; ctx.fillRect(tx - 1, ty - 1, 8, 10);
+      ctx.fillStyle = P.yellow; ctx.fillRect(tx, ty + 3, 6, 5); ctx.fillRect(tx + 1, ty, 3, 4);
+    }
+    if (an === 'grab' && f.t < ad.start) { // 계약서
+      ctx.fillStyle = P.ink; ctx.fillRect(hx - 4, hy - 6, 8, 10);
+      ctx.fillStyle = P.white; ctx.fillRect(hx - 3, hy - 5, 6, 8);
+      ctx.fillStyle = P.red; ctx.fillRect(hx - 2, hy + 1, 3, 1);
+    }
+  }
+  if (f.slowT > 0 && !white) { ctx.fillStyle = P.pink; ctx.fillRect(bx - 5, by - 3, 2, 2); ctx.fillStyle = P.blue; ctx.fillRect(bx + 3, by - 2, 2, 2); } // 물감 묻음
 }
 
 function drawFighterOverlay(f) {
@@ -2670,6 +2872,7 @@ function draw() {
       ctx.globalAlpha = 1;
       drawFighter(f);
     }
+    drawHazards();
     drawProjs();
     drawParts();
     if (G.mode !== 'story') for (const f of order) drawFighterOverlay(f);
