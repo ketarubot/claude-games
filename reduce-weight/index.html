@@ -79,10 +79,68 @@
   .float.good { color: var(--green); } .float.bad { color: var(--red); } .float.info { color: #6a4cff; }
   @keyframes floatUp { 0% { opacity: 0; margin-top: 10px; } 15% { opacity: 1; } 100% { opacity: 0; margin-top: -70px; } }
 
+  .xprow { margin-top: 6px; font-size: 13px; }
+  body.m-arena #extra { top: 124px; }
+  .track.xp { height: 8px; margin-top: 3px; background: #d0ebff; }
+  #xp { height: 100%; width: 0; background: linear-gradient(90deg, #74c0fc, #3bc9db); border-radius: 99px; }
+  .panel.wide { max-width: 760px; }
+  .choices { display: flex; gap: 12px; flex-wrap: wrap; justify-content: center; }
+  .choice { position: relative; flex: 1 1 180px; max-width: 230px; display: flex; flex-direction: column; align-items: center; gap: 4px;
+    background: #fff; border: 3px solid #ffd9e6; border-radius: 20px; padding: 14px 12px; color: var(--ink); transition: transform .12s, border-color .12s; }
+  .choice:hover, .choice:focus-visible { transform: translateY(-4px); border-color: var(--pink); outline: none; }
+  .choice .ci { font-size: 40px; }
+  .choice .cn { font-size: 20px; }
+  .choice .ct { font-size: 13px; color: #fff; background: #8d99ae; border-radius: 99px; padding: 2px 10px; }
+  .choice .ct.new { background: #f59f00; }
+  .choice .cd { font-size: 14px; color: #666; line-height: 1.3; }
+  .choice .ck { position: absolute; top: 8px; left: 10px; font-size: 13px; color: #aaa; }
+
+  /* ---------- RPG: title / town / dialog / panels ---------- */
+  .title-actions { display: flex; flex-direction: column; align-items: center; gap: 12px; margin-bottom: 8px; }
+  .save-info { background: var(--panel); border-radius: 99px; padding: 8px 18px; font-size: 16px; }
+  .btn.big { font-size: 22px; padding: 14px 34px; }
+  .btn:disabled { opacity: .45; cursor: default; }
+  .roundBtn { position: absolute; top: 12px; left: 12px; pointer-events: auto; width: 46px; height: 46px; border-radius: 50%; border: none;
+    background: var(--panel); font-size: 20px; box-shadow: 0 4px 12px rgba(0,0,0,.12); }
+  #townHud { position: fixed; inset: 0; pointer-events: none; z-index: 5; }
+  .tpanel { position: absolute; background: var(--panel); border-radius: 18px; padding: 10px 14px; box-shadow: 0 6px 18px rgba(0,0,0,.12); font-size: 15px; line-height: 1.55; }
+  #tStatus { top: 12px; left: 68px; }
+  #tStatus .tch { color: var(--pink); } #tStatus .tw { font-size: 22px; }
+  #questBox { top: 12px; right: 12px; max-width: 290px; }
+  #questBox h4 { margin: 0 0 2px; font-weight: normal; color: var(--pink); font-size: 16px; }
+  .q { font-size: 14px; } .q.done { color: var(--green); } .q.go { color: #7048e8; margin-top: 4px; }
+  #prompt { position: absolute; bottom: 64px; left: 50%; transform: translateX(-50%); pointer-events: auto; border: none; background: var(--ink); color: #fff;
+    font-size: 18px; padding: 10px 22px; border-radius: 99px; box-shadow: 0 6px 16px rgba(0,0,0,.25); white-space: nowrap; animation: bob .8s ease-in-out infinite alternate; }
+  @keyframes bob { to { margin-bottom: 6px; } }
+  .townHint { position: absolute; bottom: 14px; left: 50%; transform: translateX(-50%); background: rgba(43,45,66,.6); color: #fff; padding: 6px 14px; border-radius: 99px; font-size: 14px; white-space: nowrap; }
+  #dialog { position: fixed; left: 50%; bottom: 20px; transform: translateX(-50%); width: min(720px, calc(100% - 32px)); background: #fff; border: 3px solid var(--pink);
+    border-radius: 20px; padding: 14px 20px 28px; z-index: 12; box-shadow: 0 10px 30px rgba(0,0,0,.25); cursor: pointer; }
+  #dialog .who { color: var(--pink); font-size: 18px; }
+  #dialog .txt { font-size: 21px; line-height: 1.45; margin-top: 4px; }
+  #dialog .next { position: absolute; right: 16px; bottom: 8px; font-size: 12px; color: #aaa; animation: blink 1s infinite; }
+  @keyframes blink { 50% { opacity: .2; } }
+  .mpanel { position: relative; max-height: calc(100vh - 32px); overflow-y: auto; text-align: left; }
+  .mpanel h2 { text-align: center; } .mpanel .reason { text-align: center; }
+  .x { position: absolute; top: 12px; right: 14px; border: none; background: #f1f3f5; border-radius: 50%; width: 38px; height: 38px; font-size: 16px; }
+  .slotTitle { margin: 12px 0 6px; font-weight: normal; color: #888; }
+  .rowItem { display: flex; align-items: center; gap: 12px; background: #fff4f8; border-radius: 16px; padding: 10px 14px; margin-bottom: 8px; }
+  .rowItem .ic { font-size: 32px; } .rowItem .mid { flex: 1; min-width: 0; }
+  .rowItem .mid b { font-weight: normal; font-size: 18px; } .rowItem .mid small { display: block; color: #777; font-size: 13px; line-height: 1.35; }
+  .btn.sm { padding: 8px 16px; font-size: 15px; white-space: nowrap; }
+  .btn .cost { display: block; font-size: 12px; opacity: .9; }
+  .reward { background: #f3f0ff; border-radius: 14px; padding: 10px; margin-bottom: 12px; font-size: 18px; }
+  .reward small { display: block; color: #777; font-size: 13px; }
+  #bossBar { position: absolute; bottom: 52px; left: 50%; transform: translateX(-50%); width: min(560px, calc(100% - 32px)); text-align: center; color: #fff;
+    font-size: 18px; text-shadow: 0 2px 4px rgba(0,0,0,.5); }
+  #bossBar .bt { height: 14px; background: rgba(0,0,0,.35); border-radius: 99px; overflow: hidden; border: 2px solid #fff; margin-top: 4px; }
+  #bossHp { height: 100%; width: 100%; background: linear-gradient(90deg, #e03131, #ff8787); transition: width .15s; }
+  body.is-touch #bossBar { bottom: 170px; }
+
   /* ---------- touch controls ---------- */
   .touch { position: fixed; inset: auto 0 0 0; z-index: 7; pointer-events: none; padding: 16px; display: none; }
-  body.is-touch.m-runner #touch-runner, body.is-touch.m-rhythm #touch-rhythm, body.is-touch.m-arena #touch-arena { display: flex; }
-  body.is-touch #hint { display: none; }
+  body.is-touch.m-runner #touch-runner, body.is-touch.m-rhythm #touch-rhythm, body.is-touch.m-arena #touch-arena, body.is-touch.m-boss #touch-arena, body.is-touch.m-town #touch-arena { display: flex; }
+  body.is-touch #hint, body.is-touch .townHint { display: none; }
+  body.is-touch #prompt { bottom: 160px; }
   .tbtn { pointer-events: auto; border: none; background: rgba(255,255,255,.75); border-radius: 20px; font-size: 26px; color: var(--ink);
     box-shadow: 0 4px 12px rgba(0,0,0,.15); touch-action: none; }
   .tbtn:active, .tbtn.on { background: #fff; transform: scale(.96); }
@@ -104,53 +162,63 @@
 <canvas id="c"></canvas>
 
 <div id="hud" class="hidden">
-  <button id="pauseBtn" aria-label="일시정지">⏸</button>
+  <button id="pauseBtn" class="roundBtn" aria-label="일시정지">⏸</button>
   <div class="bar-wrap">
-    <div class="row"><span id="weight">100.0kg</span><span>목표 <b id="target">70</b>kg</span></div>
+    <div class="row"><span id="weight">100.0kg</span><span id="targetLabel">목표 <b>70</b>kg</span></div>
     <div class="track"><div id="prog"></div></div>
+    <div id="xpWrap" class="hidden">
+      <div class="row xprow"><span id="lvl">Lv 1</span><span id="weps"></span></div>
+      <div class="track xp"><div id="xp"></div></div>
+    </div>
   </div>
   <div class="side"><span id="timeLabel">시간</span><b id="time">0</b><span>점수 </span><span id="score">0</span></div>
   <div id="extra"></div>
   <div id="judge"></div>
   <div id="hint"></div>
+  <div id="bossBar" class="hidden"><div id="bossName"></div><div class="bt"><div id="bossHp"></div></div></div>
 </div>
 <div id="fx"></div>
 
 <div id="menu" class="screen">
   <div>
     <h1>살빼기 <span>3D</span></h1>
-    <p class="sub">건강하게 먹고 열심히 움직여서 목표 체중까지!</p>
+    <p class="sub">다이어트 RPG · 정크푸드 군단에게서 마을을 되찾아라!</p>
   </div>
-  <div style="width:100%;display:flex;flex-direction:column;align-items:center">
-    <div class="cards">
-      <button class="card" data-mode="runner">
-        <div class="top"><span class="emoji">🏃</span><h3>다이어트 러너</h3></div>
-        <p>3레인 길을 달리며 건강식은 먹고 정크푸드와 소파는 피하세요. 목표 70kg!</p>
-        <div class="keys">← → 이동 · Space 점프</div>
-        <div class="best" id="best-runner"></div>
-      </button>
-      <button class="card" data-mode="rhythm">
-        <div class="top"><span class="emoji">💪</span><h3>피트니스 리듬</h3></div>
-        <p>박자에 맞춰 운동하면 칼로리가 활활! 빨간 버거 노트는 누르지 말고 참으세요.</p>
-        <div class="keys">D F J K 또는 ← ↓ ↑ →</div>
-        <div class="best" id="best-rhythm"></div>
-      </button>
-      <button class="card" data-mode="arena">
-        <div class="top"><span class="emoji">🌳</span><h3>공원 서바이벌</h3></div>
-        <p>건강식을 주워 먹고, 도넛 몬스터는 대시로 들이받아 물리치세요. 무거울수록 느려져요!</p>
-        <div class="keys">WASD 이동 · Shift 대시 공격</div>
-        <div class="best" id="best-arena"></div>
-      </button>
+  <div class="title-actions">
+    <div id="saveInfo" class="save-info"></div>
+    <div class="btns">
+      <button class="btn big" id="continueBtn">▶ 이어하기</button>
+      <button class="btn big alt" id="newBtn">새 게임</button>
     </div>
-    <div class="foot">Esc 일시정지 · M 소리 끄기/켜기</div>
+    <div class="foot">WASD 이동 · E / Space 상호작용 · Esc 메뉴 · M 소리</div>
   </div>
+</div>
+
+<div id="townHud" class="hidden">
+  <button id="townMenuBtn" class="roundBtn" aria-label="메뉴">☰</button>
+  <div class="tpanel" id="tStatus"></div>
+  <div class="tpanel" id="questBox"></div>
+  <button id="prompt" class="hidden"></button>
+  <div class="townHint">WASD 이동 · E 상호작용 · Esc 메뉴</div>
+</div>
+<div id="dialog" class="hidden"><div class="who" id="dlgWho"></div><div class="txt" id="dlgTxt"></div><div class="next">▼ Space / 클릭</div></div>
+<div id="modal" class="screen hidden" style="background:rgba(43,45,66,.35)">
+  <div class="panel wide mpanel"><button class="x" id="modalX" aria-label="닫기">✕</button><div id="modalBody"></div></div>
 </div>
 
 <div id="pause" class="screen hidden" style="background:rgba(43,45,66,.35)">
   <div class="panel">
     <h2>일시정지</h2>
     <p class="reason">잠깐 물 한 잔 마시고 오세요 💧</p>
-    <div class="btns"><button class="btn" id="resumeBtn">계속하기</button><button class="btn alt" id="quitBtn">메뉴로</button></div>
+    <div class="btns"><button class="btn" id="resumeBtn">계속하기</button><button class="btn alt" id="quitBtn">마을로 🏠</button></div>
+  </div>
+</div>
+
+<div id="levelup" class="screen hidden" style="background:rgba(43,45,66,.35)">
+  <div class="panel wide">
+    <h2 id="lvTitle">레벨 업! 🎉</h2>
+    <p class="reason">강화할 운동을 고르세요 (클릭 또는 1 · 2 · 3)</p>
+    <div id="choices" class="choices"></div>
   </div>
 </div>
 
@@ -159,13 +227,14 @@
     <h2 id="resTitle">성공!</h2>
     <p class="reason" id="resReason"></p>
     <div class="newbest hidden" id="resBest">🏆 최고 기록!</div>
+    <div class="reward hidden" id="resReward"></div>
     <div class="stats">
       <div class="stat"><b id="resStart">100kg</b><small>시작 체중</small></div>
       <div class="stat"><b id="resEnd">70kg</b><small>최종 체중</small></div>
       <div class="stat"><b id="resLost">30kg</b><small>감량</small></div>
       <div class="stat"><b id="resScore">0</b><small>점수</small></div>
     </div>
-    <div class="btns"><button class="btn" id="retryBtn">다시 하기</button><button class="btn alt" id="menuBtn">메뉴로</button></div>
+    <div class="btns"><button class="btn" id="retryBtn">다시 하기</button><button class="btn alt" id="menuBtn">마을로 🏠</button></div>
   </div>
 </div>
 
@@ -287,12 +356,14 @@ const sfx = {
    ========================================================= */
 function makePlayer() {
   const g = new THREE.Group(), rig = new THREE.Group(); g.add(rig);
-  const skin = M(0xffd4b5), shirt = M(0xff7aa8), pants = M(0x4b6cd6), shoe = M(0xf5f5f5), dark = M(0x333344), hair = M(0x5a3b2e);
+  const own = c => new THREE.MeshStandardMaterial({ color: c, roughness: 0.65 });
+  const skin = M(0xffd4b5), shirt = own(0xff7aa8), pants = own(0x4b6cd6), shoe = own(0xf5f5f5), dark = M(0x333344), hair = M(0x5a3b2e);
+  const bandMat = own(0xffd43b), capMat = own(0x4dabf7);
   const body = mesh(new THREE.SphereGeometry(0.6, 28, 20), shirt); body.position.y = 1.3;
   const head = new THREE.Group(); head.position.y = 2.15;
   const skull = mesh(new THREE.SphereGeometry(0.38, 24, 18), skin);
   const hairCap = mesh(new THREE.SphereGeometry(0.4, 24, 12, 0, Math.PI * 2, 0, Math.PI / 2.1), hair); hairCap.position.y = 0.03; hairCap.rotation.x = -0.25;
-  const band = mesh(new THREE.TorusGeometry(0.385, 0.05, 8, 28), M(0xffd43b)); band.rotation.x = Math.PI / 2 - 0.25; band.position.y = 0.12;
+  const band = mesh(new THREE.TorusGeometry(0.385, 0.05, 8, 28), bandMat); band.rotation.x = Math.PI / 2 - 0.25; band.position.y = 0.12;
   const eyeG = new THREE.SphereGeometry(0.05, 10, 8);
   const eyeL = mesh(eyeG, dark, false); eyeL.position.set(-0.13, 0.04, 0.34);
   const eyeR = eyeL.clone(); eyeR.position.x = 0.13;
@@ -301,6 +372,15 @@ function makePlayer() {
   const chR = chL.clone(); chR.position.x = 0.22;
   const mouth = mesh(new THREE.TorusGeometry(0.07, 0.018, 6, 12, Math.PI), dark, false); mouth.rotation.z = Math.PI; mouth.position.set(0, -0.08, 0.36);
   head.add(skull, hairCap, band, eyeL, eyeR, chL, chR, mouth);
+  const cap = new THREE.Group();
+  const dome = mesh(new THREE.SphereGeometry(0.42, 20, 10, 0, Math.PI * 2, 0, Math.PI / 2), capMat); dome.position.y = 0.04; dome.rotation.x = -0.12;
+  const brim = mesh(new THREE.CylinderGeometry(0.3, 0.3, 0.04, 20, 1, false, -Math.PI / 2, Math.PI), capMat); brim.position.set(0, 0.07, 0.22);
+  cap.add(dome, brim); cap.visible = false; head.add(cap);
+  const crown = new THREE.Group(), gold = M(0xfcc419, { metalness: 0.6, roughness: 0.25 });
+  const cb = mesh(new THREE.CylinderGeometry(0.27, 0.24, 0.22, 8, 1, true), new THREE.MeshStandardMaterial({ color: 0xfcc419, metalness: 0.6, roughness: 0.25, side: THREE.DoubleSide }));
+  crown.add(cb);
+  for (let i = 0; i < 4; i++) { const a = i / 4 * Math.PI * 2; const j = mesh(new THREE.SphereGeometry(0.05, 8, 6), i % 2 ? gold : M(0xe03131)); j.position.set(Math.sin(a) * 0.26, 0.13, Math.cos(a) * 0.26); crown.add(j); }
+  crown.position.y = 0.42; crown.visible = false; head.add(crown);
 
   const armGeo = new THREE.CapsuleGeometry(0.11, 0.45, 4, 10);
   const handGeo = new THREE.SphereGeometry(0.13, 10, 8);
@@ -312,7 +392,17 @@ function makePlayer() {
     const l = mesh(legGeo, pants); l.position.y = -0.35; const sh = mesh(shoeGeo, shoe); sh.position.set(0, -0.73, 0.07); p.add(l, sh); return p; };
   const armL = mkArm(-1), armR = mkArm(1), legL = mkLeg(-1), legR = mkLeg(1);
   rig.add(body, head, armL, armR, legL, legR);
-  return { g, rig, body, head, mouth, armL, armR, legL, legR, f: 1.3, tf: 1.3, squash: 0 };
+  return { g, rig, body, head, mouth, armL, armR, legL, legR, f: 1.3, tf: 1.3, squash: 0, band, cap, crown,
+           mats: { shirt, pants, shoe, band: bandMat, cap: capMat } };
+}
+function applyLook(p, look = {}) {
+  p.mats.shirt.color.set(look.shirt ?? 0xff7aa8);
+  p.mats.pants.color.set(look.pants ?? 0x4b6cd6);
+  p.mats.shoe.color.set(look.shoe ?? 0xf5f5f5);
+  p.mats.band.color.set(look.band ?? 0xffd43b);
+  p.band.visible = look.cap === undefined && !look.crown;
+  p.cap.visible = look.cap !== undefined; if (look.cap !== undefined) p.mats.cap.color.set(look.cap);
+  p.crown.visible = !!look.crown;
 }
 const player = makePlayer();
 const fatFactor = w => clamp(0.55 + (w - 50) / 50 * 0.75, 0.5, 2.0);
@@ -484,7 +574,7 @@ function judge(text, sub = '') {
    Game state
    ========================================================= */
 const G = { mode: null, name: 'menu', weight: 100, start: 100, target: 70, score: 0, time: 0, limit: 0,
-            paused: false, over: false, success: false, shake: 0, extra: '' };
+            paused: false, over: false, success: false, shake: 0, extra: '', choosing: false };
 
 function setWeight(w) { G.weight = clamp(w, 45, 140); player.tf = fatFactor(G.weight); }
 let wClassT = 0;
@@ -507,14 +597,15 @@ addEventListener('keydown', e => {
   const first = !keys.has(e.code);
   keys.add(e.code);
   if (!first) return;
-  if (e.code === 'Escape') { togglePause(); return; }
+  if (G.choosing) { const n = ['Digit1', 'Digit2', 'Digit3'].indexOf(e.code); if (n >= 0 && G.mode.choose) G.mode.choose(n); return; }
+  if (e.code === 'Escape') { if (G.name === 'town') Town.onEsc(); else togglePause(); return; }
   if (e.code === 'KeyM') { muted = !muted; store.set('rw_muted', muted); return; }
-  if (e.code === 'Enter' && G.over && !$('result').classList.contains('hidden')) { startMode(G.name); return; }
+  if (e.code === 'Enter' && G.over && !$('result').classList.contains('hidden') && !$('retryBtn').classList.contains('hidden')) { startMode(G.name); return; }
   sendKey(e.code);
 });
 addEventListener('keyup', e => keys.delete(e.code));
 addEventListener('blur', () => { keys.clear(); if (G.mode && G.name !== 'menu' && !G.over) setPaused(true); });
-function sendKey(code) { if (G.mode && G.mode.onKey && !G.paused && !G.over) G.mode.onKey(code); }
+function sendKey(code) { if (G.mode && G.mode.onKey && !G.paused && !G.over && !G.choosing) G.mode.onKey(code); }
 
 // touch buttons
 document.querySelectorAll('.tbtn[data-key]').forEach(b => {
@@ -587,7 +678,7 @@ const MenuMode = {
       const f = makeFood(k), a = i / 8 * Math.PI * 2; f.position.set(Math.cos(a) * 2.8, Math.sin(i * 1.7) * 0.3, Math.sin(a) * 2.8);
       f.scale.setScalar(0.8); this.orbit.add(f);
     });
-    setWeight(100); player.f = player.tf;
+    setWeight(SAVE ? SAVE.weight : 100); player.f = player.tf;
     player.g.position.set(0, 0.4, 0); player.g.rotation.set(0, 0, 0); player.g.scale.setScalar(1); player.g.visible = true;
     world.add(player.g);
     this.t = 0;
@@ -678,7 +769,7 @@ const Runner = {
     if (code === 'ArrowLeft' || code === 'KeyA') this.lane = Math.max(0, this.lane - 1);
     else if (code === 'ArrowRight' || code === 'KeyD') this.lane = Math.min(2, this.lane + 1);
     else if ((code === 'Space' || code === 'ArrowUp' || code === 'KeyW') && this.y <= 0.001) {
-      this.vy = 10.5 - (G.weight - 70) * 0.04; sfx.jump();
+      this.vy = (10.5 - (G.weight - 70) * 0.04) * (1 + 0.03 * G.S.agi); sfx.jump();
     }
   },
   update(dt) {
@@ -686,7 +777,7 @@ const Runner = {
     this.slow = Math.max(0, this.slow - dt);
     const spd = this.speed * (this.slow > 0 ? 0.55 : 1);
     this.z -= spd * dt; this.dist += spd * dt;
-    this.x += (LANES[this.lane] - this.x) * Math.min(1, dt * 12);
+    this.x += (LANES[this.lane] - this.x) * Math.min(1, dt * 12 * (1 + 0.05 * G.S.agi));
     if (this.y > 0 || this.vy > 0) { this.vy -= 30 * dt; this.y += this.vy * dt; if (this.y <= 0) { this.y = 0; this.vy = 0; } }
     this.invul = Math.max(0, this.invul - dt);
     player.g.visible = this.invul <= 0 || Math.floor(this.invul * 12) % 2 === 0;
@@ -706,13 +797,13 @@ const Runner = {
       if (!it.done && Math.abs(dz) < 0.8 && Math.abs(LANES[it.lane] - this.x) < 1.2) {
         if (it.kind === 'food') {
           const F = FOODS[it.type], pos = it.m.position.clone().add(new THREE.Vector3(0, 1, 0));
-          changeWeight(F.good ? F.dw * 0.7 : F.dw, pos, F.emoji + ' ');
+          changeWeight(F.good ? F.dw * 0.7 * (1 + 0.05 * G.S.str) : F.dw, pos, F.emoji + ' ');
           burst(pos, F.good ? 0x51cf66 : 0xff6b6b);
           if (F.good) { sfx.good(); this.bonus += 50; } else { sfx.bad(); G.shake = 0.2; }
           it.done = true; world.remove(it.m);
         } else if (this.y < 0.8 && this.invul <= 0) {
           it.done = true; this.invul = 1.2; this.slow = 1.2;
-          changeWeight(2.0, player.g.position.clone().add(new THREE.Vector3(0, 2.6, 0)), it.sofa ? '🛋️ 소파의 유혹 ' : '💥 ');
+          changeWeight(2.0 * Math.max(0.5, 1 - 0.05 * G.S.sta), player.g.position.clone().add(new THREE.Vector3(0, 2.6, 0)), it.sofa ? '🛋️ 소파의 유혹 ' : '💥 ');
           sfx.hit(); G.shake = 0.45; burst(it.m.position.clone().add(new THREE.Vector3(0, 0.7, 0)), 0xffffff, 18);
         }
       }
@@ -797,6 +888,7 @@ const Rhythm = {
     this.songT = 0; this.nextTick = 0; this.tick = 0; this.combo = 0; this.maxCombo = 0;
     this.anim = null; this.animT = 0; this.cursor = 0; this.counts = { perfect: 0, good: 0, miss: 0 };
     this.said = 0;
+    this.win = 0.17 + 0.006 * G.S.sta; this.pwin = 0.06 + 0.003 * G.S.sta; // stamina widens timing windows
   },
   onKey(code) {
     const map = { KeyD: 0, ArrowLeft: 0, KeyF: 1, ArrowDown: 1, KeyJ: 2, ArrowUp: 2, KeyK: 3, ArrowRight: 3 };
@@ -809,17 +901,17 @@ const Rhythm = {
       if (d < bd) { bd = d; best = n; }
       if (n.t - this.songT > 0.3) break;
     }
-    if (!best || bd > 0.17) return;
+    if (!best || bd > this.win) return;
     best.res = true; if (best.m) { world.remove(best.m); best.m = null; }
     const pos = new THREE.Vector3(R_LANE_X[lane], 0.6, JUDGE_Z);
     if (best.junk) {
       this.combo = 0; changeWeight(2.0, pos, '🍔 '); sfx.bad(); G.shake = 0.3; judge('으악! 🍔', '참아야죠!'); burst(pos, 0xff6b6b);
       return;
     }
-    const perfect = bd < 0.06;
+    const perfect = bd < this.pwin;
     this.combo++; this.maxCombo = Math.max(this.maxCombo, this.combo);
     const mult = 1 + Math.min(this.combo, 40) / 40;
-    changeWeight(-(perfect ? 0.5 : 0.28) * mult, pos, '🔥 ');
+    changeWeight(-(perfect ? 0.5 : 0.28) * mult * (1 + 0.05 * G.S.str), pos, '🔥 ');
     G.score += Math.round((perfect ? 300 : 120) * mult);
     this.counts[perfect ? 'perfect' : 'good']++;
     judge(perfect ? 'PERFECT!' : 'GOOD', this.combo > 1 ? `${this.combo} 콤보 · ${R_MOVES[lane]}` : R_MOVES[lane]);
@@ -858,7 +950,7 @@ const Rhythm = {
         const z = JUDGE_Z - (n.t - this.songT) / TRAVEL * (JUDGE_Z - SPAWN_Z);
         n.m.position.set(R_LANE_X[n.lane], n.junk ? 0.05 : 0.15, z);
         if (n.junk) n.m.rotation.y += dt * 3;
-        if (!n.res && this.songT - n.t > 0.17) {
+        if (!n.res && this.songT - n.t > this.win) {
           n.res = true;
           if (n.junk) { G.score += 80; floatText('참았다! 👍', new THREE.Vector3(R_LANE_X[n.lane], 1, JUDGE_Z), 'info'); }
           else { this.combo = 0; this.counts.miss++; judge('MISS'); n.m.traverse(o => o.material && (o.material = M(0x868e96))); }
@@ -899,7 +991,6 @@ const Rhythm = {
 /* =========================================================
    MODE 3: Park arena
    ========================================================= */
-const ARENA_R = 17;
 function makeDonutMonster() {
   const g = new THREE.Group(), wheel = new THREE.Group(); g.add(wheel);
   const d = mesh(new THREE.TorusGeometry(0.62, 0.3, 14, 28), M(0xd9a066)); wheel.add(d);
@@ -921,51 +1012,354 @@ function makeDonutMonster() {
 }
 const RING_G = new THREE.RingGeometry(0.45, 0.65, 24);
 
+const ARENA_R = 34;
+const ENEMY = {
+  donut:  { hp: 10, spd: 2.7, dmg: 1.5, xp: 1, size: 1.0,  score: 10, color: 0xf06595 },
+  cake:   { hp: 7,  spd: 3.8, dmg: 1.2, xp: 1, size: 0.9,  score: 12, color: 0xffa8c5 },
+  burger: { hp: 28, spd: 2.1, dmg: 2.0, xp: 3, size: 1.25, score: 25, color: 0xe8a04f },
+  pizza:  { hp: 70, spd: 1.7, dmg: 2.5, xp: 5, size: 1.5,  score: 50, color: 0xffc94d },
+};
+// where the angry face sits on each food model (y, z) in unscaled food units
+const FACE = { donut: [0.82, 0.18], cake: [0.32, 0.44], burger: [0.5, 0.46], pizza: [0.62, 0.3] };
+const enemyTemplates = {};
+function makeEnemy(type) {
+  if (!enemyTemplates[type]) {
+    const def = ENEMY[type], g = new THREE.Group(), s = 1.5 * def.size;
+    const body = makeFood(type); body.scale.setScalar(s); g.add(body);
+    const face = new THREE.Group(); face.position.set(0, FACE[type][0] * s, FACE[type][1] * s); face.scale.setScalar(def.size);
+    const eyeW = new THREE.SphereGeometry(0.11, 10, 8), eyeB = new THREE.SphereGeometry(0.06, 8, 6), brow = new THREE.BoxGeometry(0.2, 0.045, 0.045);
+    [-1, 1].forEach(sx => {
+      const w = new THREE.Mesh(eyeW, M(0xffffff)); w.position.set(sx * 0.16, 0, 0);
+      const b = new THREE.Mesh(eyeB, M(0x222222)); b.position.set(sx * 0.16, 0, 0.08);
+      const br = new THREE.Mesh(brow, M(0x222222)); br.position.set(sx * 0.16, 0.14, 0.05); br.rotation.z = sx * 0.5;
+      face.add(w, b, br);
+    });
+    g.add(face);
+    g.traverse(o => { o.castShadow = false; o.receiveShadow = false; });
+    enemyTemplates[type] = g;
+  }
+  return enemyTemplates[type].clone(true);
+}
+
+const UPG = {
+  water:    { icon: '💧', name: '물병 샷', kind: 'weapon', max: 6, info: ['가장 가까운 적에게 물병을 던져요', '물병 +1', '공격력 +3 · 관통 +1', '물병 +1 · 쿨타임 감소', '공격력 +3 · 관통 +1', '물병 +1'] },
+  dumbbell: { icon: '🏋️', name: '회전 덤벨', kind: 'weapon', max: 5, info: ['덤벨 2개가 주위를 돌며 공격해요', '덤벨 +1', '덤벨 +1 · 공격력 +4', '덤벨 +1 · 반경 증가', '덤벨 +1 · 공격력 +4'] },
+  sweat:    { icon: '💦', name: '땀 오라', kind: 'weapon', max: 5, info: ['주변의 적에게 계속 피해를 줘요', '범위 · 피해 증가', '범위 · 피해 증가', '범위 · 피해 증가', '범위 · 피해 증가'] },
+  broccoli: { icon: '🥦', name: '브로콜리 폭탄', kind: 'weapon', max: 5, info: ['적 무리에 던져 광역 폭발', '피해 · 범위 증가, 쿨타임 감소', '폭탄 +1', '피해 · 범위 증가, 쿨타임 감소', '폭탄 +1'] },
+  shoes:    { icon: '👟', name: '러닝화', kind: 'passive', max: 5, info: '이동 속도 +10%' },
+  protein:  { icon: '🥤', name: '단백질 셰이크', kind: 'passive', max: 5, info: '공격력 +15%' },
+  stretch:  { icon: '🧘', name: '스트레칭', kind: 'passive', max: 5, info: '공격 쿨타임 -8%' },
+  magnet:   { icon: '🧲', name: '칼로리 자석', kind: 'passive', max: 5, info: '경험치 흡수 범위 +40%' },
+  salad:    { icon: '🥗', name: '샐러드', kind: 'heal', max: 999, info: '즉시 체중 -6kg' },
+};
+function wstat(id, l) {
+  switch (id) {
+    case 'water': return { cd: l >= 4 ? 0.75 : 1.0, n: 1 + (l >= 2) + (l >= 4) + (l >= 6), dmg: 12 + (l >= 3 ? 3 : 0) + (l >= 5 ? 3 : 0), pierce: 1 + (l >= 3) + (l >= 5) };
+    case 'dumbbell': return { n: 1 + l, r: l >= 4 ? 2.9 : 2.3, dmg: 9 + (l >= 3 ? 4 : 0) + (l >= 5 ? 4 : 0), spin: 2.8 };
+    case 'sweat': return { r: 2.0 + 0.4 * (l - 1), dmg: 4 + 2 * (l - 1), tick: 0.5 };
+    case 'broccoli': return { cd: 2.8 - 0.3 * ((l >= 2) + (l >= 4)), dmg: 25 + 8 * (l - 1), r: 2.0 + 0.3 * (l - 1), n: 1 + (l >= 3) + (l >= 5) };
+  }
+}
+const GEM_G = new THREE.OctahedronGeometry(0.2, 0);
+
 const Arena = {
-  hint: 'WASD / 방향키 이동 · Shift / Space 대시 · 대시로 🍩 몬스터 격파!',
+  hint: 'WASD / 방향키 이동 · Shift / Space 대시 · 공격은 자동! 레벨업하면 1·2·3으로 선택',
   init() {
     scene.background = SKY; scene.fog.color.set(0xffe6f2);
-    G.target = 75; G.limit = 90;
-    const ground = mesh(new THREE.CircleGeometry(70, 48), M(0x8fd47f), false); ground.rotation.x = -Math.PI / 2; world.add(ground);
-    const field = mesh(new THREE.CircleGeometry(ARENA_R + 0.6, 64), M(0xa9e39b), false); field.rotation.x = -Math.PI / 2; field.position.y = 0.01; world.add(field);
-    const path = mesh(new THREE.RingGeometry(ARENA_R + 0.6, ARENA_R + 2.2, 64), M(0xf1dcb5), false); path.rotation.x = -Math.PI / 2; path.position.y = 0.02; world.add(path);
-    const center = mesh(new THREE.RingGeometry(2.6, 3.0, 48), M(0xffffff, { transparent: true, opacity: 0.6 }), false); center.rotation.x = -Math.PI / 2; center.position.y = 0.03; world.add(center);
+    this.bossStage = G.name === 'boss';
+    G.target = 130; G.limit = this.bossStage ? 150 : 180;
+    const ground = mesh(new THREE.CircleGeometry(100, 48), M(0x8fd47f), false); ground.rotation.x = -Math.PI / 2; world.add(ground);
+    const field = mesh(new THREE.CircleGeometry(ARENA_R + 0.6, 96), M(0xa9e39b), false); field.rotation.x = -Math.PI / 2; field.position.y = 0.01; world.add(field);
+    const path = mesh(new THREE.RingGeometry(ARENA_R + 0.6, ARENA_R + 2.4, 96), M(0xf1dcb5), false); path.rotation.x = -Math.PI / 2; path.position.y = 0.02; world.add(path);
+    [8, 18, 26].forEach(r => { const c = mesh(new THREE.RingGeometry(r - 0.25, r + 0.25, 96), M(0xc3ecb2), false); c.rotation.x = -Math.PI / 2; c.position.y = 0.025; world.add(c); });
     const postG = new THREE.CylinderGeometry(0.08, 0.08, 0.9, 6);
-    for (let i = 0; i < 72; i++) { const a = i / 72 * Math.PI * 2; const p = mesh(postG, M(0xffffff)); p.position.set(Math.cos(a) * (ARENA_R + 0.5), 0.45, Math.sin(a) * (ARENA_R + 0.5)); world.add(p); }
-    [0.4, 0.8].forEach(y => { const r = mesh(new THREE.TorusGeometry(ARENA_R + 0.5, 0.05, 6, 96), M(0xffffff)); r.rotation.x = Math.PI / 2; r.position.y = y; world.add(r); });
-    for (let i = 0; i < 46; i++) { const a = rand(0, Math.PI * 2), r = rand(ARENA_R + 3.5, ARENA_R + 16); const t = makeTree(rand(1, 1.8)); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); world.add(t); }
-    for (let i = 0; i < 60; i++) { const a = rand(0, Math.PI * 2), r = rand(1, ARENA_R - 0.5); const f = makeFlower(); f.position.set(Math.cos(a) * r, 0.12, Math.sin(a) * r); world.add(f); }
-    for (let i = 0; i < 6; i++) { const a = i / 6 * Math.PI * 2 + 0.3; const b = makeSofa(); b.scale.setScalar(0.8); b.children.forEach(c => c.material = M(0xc08552)); b.position.set(Math.cos(a) * (ARENA_R + 3), 0, Math.sin(a) * (ARENA_R + 3)); b.lookAt(0, 0, 0); b.rotateY(Math.PI); world.add(b); }
+    for (let i = 0; i < 140; i++) { const a = i / 140 * Math.PI * 2; const p = mesh(postG, M(0xffffff)); p.position.set(Math.cos(a) * (ARENA_R + 0.5), 0.45, Math.sin(a) * (ARENA_R + 0.5)); world.add(p); }
+    [0.4, 0.8].forEach(y => { const r = mesh(new THREE.TorusGeometry(ARENA_R + 0.5, 0.05, 6, 180), M(0xffffff)); r.rotation.x = Math.PI / 2; r.position.y = y; world.add(r); });
+    for (let i = 0; i < 70; i++) { const a = rand(0, Math.PI * 2), r = rand(ARENA_R + 3.5, ARENA_R + 22); const t = makeTree(rand(1, 1.9)); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); world.add(t); }
+    for (let i = 0; i < 160; i++) { const a = rand(0, Math.PI * 2), r = rand(1, ARENA_R - 0.5); const f = makeFlower(); f.position.set(Math.cos(a) * r, 0.12, Math.sin(a) * r); world.add(f); }
 
-    this.pos = new THREE.Vector3(); this.kb = new THREE.Vector3(); this.face = 0;
-    this.drops = []; this.monsters = []; this.spawnT = 0.5; this.monT = 4; this.dash = 0; this.dashCd = 0; this.invul = 0; this.t = 0; this.eaten = 0; this.atk = 0; this.kills = 0;
+    this.pos = new THREE.Vector3(); this.face = 0; this.t = 0;
+    this.enemies = []; this.gems = []; this.shots = []; this.bombs = []; this.fx = []; this.heals = [];
+    this.spawnAcc = 0; this.dash = 0; this.dashCd = 0; this.dashId = 0; this.invul = 0; this.kills = 0; this.gemSnd = 0;
+    this.level = 1; this.xp = 0; this.pendingLv = 0; this.choiceKeys = [];
+    this.inv = { water: 1 }; this.cds = { water: 0.6, broccoli: 1.5 }; this.sweatT = 0;
+    this.events = this.bossStage
+      ? [{ t: 2, fn: 'final' }, { t: 40, fn: 'ring' }, { t: 80, fn: 'ring' }, { t: 120, fn: 'ring' }]
+      : [{ t: 45, fn: 'ring' }, { t: 60, fn: 'boss', type: 1 }, { t: 100, fn: 'ring' }, { t: 120, fn: 'boss', type: 2 }, { t: 150, fn: 'ring' }];
+    this.aura = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x74c0fc, transparent: true, opacity: 0.22, depthWrite: false }));
+    this.aura.rotation.x = -Math.PI / 2; this.aura.visible = false; world.add(this.aura);
+    this.orbit = new THREE.Group(); world.add(this.orbit); this.orbitKey = '';
     player.g.position.set(0, 0, 0); player.g.rotation.set(0, 0, 0); world.add(player.g);
-    camera.position.set(0, 15, 12);
+    camera.position.set(0, 18, 14);
   },
+  lv(id) { return this.inv[id] || 0; },
+  mul() {
+    return { dmg: (1 + 0.15 * this.lv('protein')) * (1 + 0.08 * G.S.str), cd: 1 - 0.08 * this.lv('stretch'), spd: (1 + 0.1 * this.lv('shoes')) * (1 + 0.04 * G.S.agi), mag: 2.4 * (1 + 0.4 * this.lv('magnet')) };
+  },
+  need() { return 2 + this.level * 3; },
+
   onKey(code) {
     if ((code === 'ShiftLeft' || code === 'ShiftRight' || code === 'Space') && this.dashCd <= 0) {
-      this.dash = 0.22; this.atk = 0.35; this.dashCd = 1.6; sfx.dash();
+      this.dash = 0.22; this.dashCd = 2.0 * (1 - 0.03 * G.S.agi); this.dashId++; sfx.dash();
       burst(this.pos.clone().add(new THREE.Vector3(0, 0.3, 0)), 0xffffff, 10, 3);
     }
   },
-  spawnDrop() {
-    const a = rand(0, Math.PI * 2), r = Math.sqrt(Math.random()) * (ARENA_R - 1.5);
-    const good = Math.random() < 0.6, type = pick(good ? GOOD : JUNK);
-    const m = makeFood(type); m.scale.setScalar(1.2);
-    const x = Math.cos(a) * r, z = Math.sin(a) * r; m.position.set(x, 16, z); world.add(m);
-    const ring = new THREE.Mesh(RING_G, new THREE.MeshBasicMaterial({ color: good ? 0x2f9e44 : 0xe03131, transparent: true, opacity: 0.5 }));
-    ring.rotation.x = -Math.PI / 2; ring.position.set(x, 0.05, z); world.add(ring);
-    this.drops.push({ m, ring, type, vy: -10, landed: false, life: 7 });
+
+  /* ---------- enemies ---------- */
+  spawnPoint(dist) {
+    for (let i = 0; i < 6; i++) {
+      const a = rand(0, Math.PI * 2), d = dist ?? rand(17, 22);
+      const p = new THREE.Vector3(this.pos.x + Math.cos(a) * d, 0, this.pos.z + Math.sin(a) * d);
+      if (Math.hypot(p.x, p.z) < ARENA_R - 1) return p;
+    }
+    const a = rand(0, Math.PI * 2); return new THREE.Vector3(Math.cos(a) * (ARENA_R - 1), 0, Math.sin(a) * (ARENA_R - 1));
   },
-  spawnMonster() {
-    const a = rand(0, Math.PI * 2), m = makeDonutMonster();
-    m.position.set(Math.cos(a) * (ARENA_R - 1), 0, Math.sin(a) * (ARENA_R - 1)); world.add(m);
-    burst(m.position.clone().add(new THREE.Vector3(0, 1, 0)), 0xf06595, 16);
-    this.monsters.push({ m, kb: new THREE.Vector3() });
+  spawnEnemy(type, at, boss = 0, hpOverride) {
+    const def = ENEMY[type];
+    let m, scale = 1;
+    if (boss === 2) { m = makeDonutMonster(); scale = 2.4; }
+    else { m = makeEnemy(type); if (boss) scale = 2.6; }
+    m.scale.setScalar(scale);
+    m.position.copy(at || this.spawnPoint());
+    const r = Math.hypot(m.position.x, m.position.z); if (r > ARENA_R - 1) m.position.multiplyScalar((ARENA_R - 1) / r);
+    world.add(m);
+    const hp = hpOverride ?? (boss === 2 ? 1400 : boss ? 550 : def.hp * (1 + this.t / 80));
+    const e = { m, type, def, hp, max: hp, scale, boss, spd: boss ? 2.5 : def.spd * rand(0.9, 1.1),
+                r: boss === 2 ? 2.2 : 0.55 * def.size * scale, kb: new THREE.Vector3(), hitT: 0, dbCd: 0, dashHit: -1, ph: rand(0, 6) };
+    e.name = boss === 2 ? '거대 도넛' : '거대 ' + ({ donut: '도넛', cake: '케이크', burger: '버거', pizza: '피자' })[type];
+    this.enemies.push(e); return e;
   },
+  pickType() {
+    const t = this.t, r = Math.random();
+    if (t < 25) return r < 0.75 ? 'donut' : 'cake';
+    if (t < 70) return r < 0.5 ? 'donut' : r < 0.75 ? 'cake' : 'burger';
+    return r < 0.35 ? 'donut' : r < 0.6 ? 'cake' : r < 0.88 ? 'burger' : 'pizza';
+  },
+  runEvent(ev) {
+    if (ev.fn === 'final') {
+      const c = chapter(), e = this.spawnEnemy(c.boss.type, this.spawnPoint(14), c.boss.kind, c.boss.hp);
+      e.name = c.boss.name; e.final = true; e.sumT = 8;
+      judge('👑 ' + c.boss.name, '쓰러뜨리면 승리!'); sfx.hit(); G.shake = 0.4;
+      return;
+    }
+    if (ev.fn === 'ring') {
+      judge('⚠️ 포위 공격!', '케이크 군단이 둘러쌌어요');
+      for (let i = 0; i < 24; i++) {
+        const a = i / 24 * Math.PI * 2;
+        this.spawnEnemy('cake', new THREE.Vector3(this.pos.x + Math.cos(a) * 13, 0, this.pos.z + Math.sin(a) * 13));
+      }
+    } else {
+      const big = ev.type === 2;
+      judge(big ? '👑 거대 도넛 등장!' : '👑 거대 버거 등장!', '보스를 쓰러뜨리세요');
+      this.spawnEnemy(big ? 'donut' : 'burger', this.spawnPoint(16), ev.type);
+      sfx.hit(); G.shake = 0.4;
+    }
+  },
+  hurt(e, dmg, push = 3) {
+    if (e.dead) return;
+    e.hp -= dmg; e.hitT = 0.12;
+    const dx = e.m.position.x - this.pos.x, dz = e.m.position.z - this.pos.z, d = Math.hypot(dx, dz) || 1;
+    const k = e.boss ? push * 0.12 : push;
+    e.kb.x += dx / d * k; e.kb.z += dz / d * k;
+    if (e.hp <= 0) this.kill(e);
+  },
+  kill(e) {
+    e.dead = true; world.remove(e.m); this.kills++;
+    G.score += e.boss ? 1000 : e.def.score;
+    const p = e.m.position.clone(); p.y = 0.8;
+    if (e.boss) {
+      burst(p, e.def.color, 40, 9); burst(p, 0xffd43b, 20, 7);
+      for (let i = 0; i < 10; i++) this.dropGem(p.clone().add(new THREE.Vector3(rand(-2, 2), 0, rand(-2, 2))), 5);
+      this.dropHeal(p, 'broccoli', -8);
+      judge('보스 격파! 👑'); sfx.smash(); G.shake = 0.5;
+      if (e.final) endGame(true, `${e.name}을(를) 물리쳤어요! 🎉<br><small>Lv ${this.level} · ${this.kills}마리 격파</small>`);
+    } else {
+      burst(p, e.def.color, 6, 4);
+      this.dropGem(p, e.def.xp);
+      if (Math.random() < 0.015) this.dropHeal(p, pick(['apple', 'broccoli', 'water']), -3);
+    }
+  },
+
+  /* ---------- pickups ---------- */
+  dropGem(p, xp) {
+    if (this.gems.length >= 250) { const old = this.gems.shift(); world.remove(old.m); xp += old.xp; }
+    const col = xp >= 5 ? 0xcc5de8 : xp >= 3 ? 0x51cf66 : 0x3bc9db;
+    const m = new THREE.Mesh(GEM_G, M(col, { emissive: col, emissiveIntensity: 0.6, roughness: 0.2 }));
+    m.position.set(p.x + rand(-0.3, 0.3), 0.35, p.z + rand(-0.3, 0.3));
+    m.scale.setScalar(xp >= 5 ? 1.5 : xp >= 3 ? 1.2 : 1);
+    world.add(m); this.gems.push({ m, xp, pull: false, sp: 0 });
+  },
+  dropHeal(p, type, dw) {
+    const m = makeFood(type); m.position.set(p.x, 0.1, p.z); world.add(m);
+    this.heals.push({ m, type, dw });
+  },
+  gainXp(x) {
+    this.xp += x;
+    while (this.xp >= this.need()) { this.xp -= this.need(); this.level++; this.pendingLv++; }
+    if (this.pendingLv > 0 && !G.choosing) this.openLevelUp();
+  },
+  openLevelUp() {
+    this.pendingLv--; G.choosing = true; keys.clear(); joy.x = joy.y = 0;
+    tone(523, 0.12, 'triangle', 0.12); tone(784, 0.18, 'triangle', 0.12, 0, 0.1);
+    const pool = Object.keys(UPG).filter(k => k !== 'salad' && this.lv(k) < UPG[k].max).sort(() => Math.random() - 0.5);
+    const picks = pool.slice(0, 3); while (picks.length < 3) picks.push('salad');
+    this.choiceKeys = picks;
+    $('lvTitle').textContent = `레벨 ${this.level} 달성! 🎉`;
+    $('choices').innerHTML = picks.map((k, i) => {
+      const u = UPG[k], cur = this.lv(k);
+      const tag = u.kind === 'heal' ? '회복' : cur === 0 ? 'NEW!' : `Lv ${cur} → ${cur + 1}`;
+      const info = Array.isArray(u.info) ? u.info[cur] : u.info;
+      return `<button class="choice" data-i="${i}"><span class="ci">${u.icon}</span><span class="cn">${u.name}</span><span class="ct ${cur === 0 && u.kind !== 'heal' ? 'new' : ''}">${tag}</span><span class="cd">${info}</span><span class="ck">${i + 1}</span></button>`;
+    }).join('');
+    $('choices').querySelectorAll('.choice').forEach(b => b.onclick = () => this.choose(+b.dataset.i));
+    $('levelup').classList.remove('hidden');
+  },
+  choose(i) {
+    const k = this.choiceKeys[i]; if (!k || !G.choosing) return;
+    sfx.click();
+    if (k === 'salad') changeWeight(-6, player.g.position.clone().add(new THREE.Vector3(0, 2.8, 0)), '🥗 ');
+    else this.inv[k] = this.lv(k) + 1;
+    burst(player.g.position.clone().add(new THREE.Vector3(0, 1.5, 0)), 0xffd43b, 18, 5);
+    $('levelup').classList.add('hidden'); G.choosing = false;
+    if (this.pendingLv > 0) this.openLevelUp();
+  },
+
+  /* ---------- weapons ---------- */
+  nearest(n, maxD = 20) {
+    return this.enemies.filter(e => !e.dead)
+      .map(e => ({ e, d: Math.hypot(e.m.position.x - this.pos.x, e.m.position.z - this.pos.z) }))
+      .filter(o => o.d < maxD).sort((a, b) => a.d - b.d).slice(0, n).map(o => o.e);
+  },
+  fireWater(dir, dmg, pierce) {
+    const g = new THREE.Group(), b = makeFood('water');
+    b.scale.setScalar(0.6); b.rotation.x = Math.PI / 2; b.position.z = -0.3; g.add(b);
+    g.position.set(this.pos.x, 1.1, this.pos.z); g.rotation.y = Math.atan2(dir.x, dir.z);
+    world.add(g);
+    this.shots.push({ m: g, v: dir.clone().multiplyScalar(17), life: 1.3, dmg, pierce, hit: new Set() });
+  },
+  weapons(dt, mul) {
+    // water bottles
+    const lw = this.lv('water');
+    if (lw) {
+      this.cds.water -= dt;
+      if (this.cds.water <= 0) {
+        const s = wstat('water', lw), tg = this.nearest(s.n);
+        if (tg.length) {
+          this.cds.water = s.cd * mul.cd;
+          for (let i = 0; i < s.n; i++) {
+            const e = tg[i % tg.length];
+            const dir = new THREE.Vector3(e.m.position.x - this.pos.x, 0, e.m.position.z - this.pos.z).normalize();
+            if (i >= tg.length) dir.applyAxisAngle(new THREE.Vector3(0, 1, 0), (i % 2 ? 1 : -1) * 0.25);
+            this.fireWater(dir, s.dmg * mul.dmg, s.pierce);
+          }
+          tone(900, 0.05, 'sine', 0.04, 1.6);
+        }
+      }
+    }
+    // orbiting dumbbells
+    const ld = this.lv('dumbbell');
+    if (ld) {
+      const s = wstat('dumbbell', ld), key = s.n + '_' + s.r;
+      if (key !== this.orbitKey) {
+        this.orbit.clear();
+        for (let i = 0; i < s.n; i++) {
+          const a = i / s.n * Math.PI * 2, d = makeFood('dumbbell');
+          d.scale.setScalar(0.75); d.position.set(Math.cos(a) * s.r, 0, Math.sin(a) * s.r); this.orbit.add(d);
+        }
+        this.orbitKey = key;
+      }
+      this.orbit.position.set(this.pos.x, 0.5, this.pos.z);
+      this.orbit.rotation.y += s.spin * dt;
+      for (const d of this.orbit.children) {
+        d.rotation.y += dt * 8;
+        d.getWorldPosition(tmpV);
+        for (const e of this.enemies) {
+          if (e.dead || e.dbCd > 0) continue;
+          if (Math.hypot(e.m.position.x - tmpV.x, e.m.position.z - tmpV.z) < e.r + 0.55) { this.hurt(e, s.dmg * mul.dmg, 5); e.dbCd = 0.45; }
+        }
+      }
+    }
+    // sweat aura
+    const ls = this.lv('sweat');
+    this.aura.visible = !!ls;
+    if (ls) {
+      const s = wstat('sweat', ls);
+      this.aura.position.set(this.pos.x, 0.06, this.pos.z);
+      this.aura.scale.setScalar(s.r * (1 + Math.sin(this.t * 6) * 0.03));
+      this.sweatT -= dt;
+      if (this.sweatT <= 0) {
+        this.sweatT = s.tick * mul.cd;
+        for (const e of this.enemies) {
+          if (!e.dead && Math.hypot(e.m.position.x - this.pos.x, e.m.position.z - this.pos.z) < s.r + e.r * 0.5) this.hurt(e, s.dmg * mul.dmg, 1.5);
+        }
+        burst(this.pos.clone().add(new THREE.Vector3(0, 2.3, 0)), 0x74c0fc, 2, 2);
+      }
+    }
+    // broccoli bombs
+    const lb = this.lv('broccoli');
+    if (lb) {
+      this.cds.broccoli -= dt;
+      if (this.cds.broccoli <= 0) {
+        const s = wstat('broccoli', lb), pool = this.nearest(10, 15);
+        if (pool.length) {
+          this.cds.broccoli = s.cd * mul.cd;
+          for (let i = 0; i < s.n; i++) {
+            const e = pick(pool), m = makeFood('broccoli');
+            m.position.copy(this.pos); world.add(m);
+            this.bombs.push({ m, from: this.pos.clone().setY(1.2), to: e.m.position.clone().setY(0), k: 0, dmg: s.dmg * mul.dmg, r: s.r });
+          }
+        }
+      }
+    }
+  },
+  updateProjectiles(dt) {
+    for (let i = this.shots.length - 1; i >= 0; i--) {
+      const s = this.shots[i];
+      s.m.position.addScaledVector(s.v, dt); s.life -= dt;
+      for (const e of this.enemies) {
+        if (e.dead || s.hit.has(e)) continue;
+        if (Math.hypot(e.m.position.x - s.m.position.x, e.m.position.z - s.m.position.z) < e.r + 0.45) {
+          this.hurt(e, s.dmg, 3); s.hit.add(e); s.pierce--;
+          burst(s.m.position, 0x74c0fc, 3, 2.5);
+          if (s.pierce <= 0) break;
+        }
+      }
+      if (s.pierce <= 0 || s.life <= 0) { world.remove(s.m); this.shots.splice(i, 1); }
+    }
+    for (let i = this.bombs.length - 1; i >= 0; i--) {
+      const b = this.bombs[i];
+      b.k += dt / 0.65;
+      const k = Math.min(1, b.k);
+      b.m.position.lerpVectors(b.from, b.to, k); b.m.position.y += Math.sin(k * Math.PI) * 4;
+      b.m.rotation.x += dt * 10;
+      if (b.k >= 1) {
+        world.remove(b.m); this.bombs.splice(i, 1);
+        for (const e of this.enemies) {
+          if (!e.dead && Math.hypot(e.m.position.x - b.to.x, e.m.position.z - b.to.z) < b.r + e.r * 0.5) this.hurt(e, b.dmg, 6);
+        }
+        burst(b.to.clone().setY(0.5), 0x51cf66, 16, 6);
+        const ring = new THREE.Mesh(RING_G, new THREE.MeshBasicMaterial({ color: 0x8ce99a, transparent: true, opacity: 0.8, depthWrite: false }));
+        ring.rotation.x = -Math.PI / 2; ring.position.copy(b.to).setY(0.1); world.add(ring);
+        this.fx.push({ m: ring, t: 0, max: 0.35, r: b.r });
+        tone(90, 0.25, 'sawtooth', 0.08, 0.5); G.shake = Math.max(G.shake, 0.1);
+      }
+    }
+    for (let i = this.fx.length - 1; i >= 0; i--) {
+      const f = this.fx[i]; f.t += dt; const k = f.t / f.max;
+      f.m.scale.setScalar(f.r / 0.65 * (0.4 + k * 0.8)); f.m.material.opacity = 0.8 * (1 - k);
+      if (k >= 1) { world.remove(f.m); f.m.material.dispose(); this.fx.splice(i, 1); }
+    }
+  },
+
   update(dt) {
     this.t += dt; G.time = this.t;
-    // input
+    const mul = this.mul();
+    // events & spawning
+    for (const ev of this.events) if (!ev.done && this.t >= ev.t) { ev.done = true; this.runEvent(ev); }
+    this.spawnAcc += dt * Math.min(9, 0.9 + this.t * 0.045) * (this.bossStage ? 0.7 : 1);
+    while (this.spawnAcc >= 1) { this.spawnAcc -= 1; if (this.enemies.length < 110) this.spawnEnemy(this.pickType()); }
+
+    // player movement
     let ix = 0, iz = 0;
     if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
     if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
@@ -974,18 +1368,16 @@ const Arena = {
     ix += joy.x; iz += joy.y;
     const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
     const moving = il > 0.1;
-    const spdF = clamp(1.55 - G.weight / 100 * 0.85, 0.35, 1.2);
-    this.dash = Math.max(0, this.dash - dt); this.atk = Math.max(0, this.atk - dt); this.dashCd = Math.max(0, this.dashCd - dt);
+    const spdF = clamp(1.55 - G.weight / 100 * 0.85, 0.35, 1.2) * mul.spd;
+    this.dash = Math.max(0, this.dash - dt); this.dashCd = Math.max(0, this.dashCd - dt);
     const spd = 8.5 * spdF * (this.dash > 0 ? 2.8 : 1);
     let dx = ix, dz = iz;
     if (this.dash > 0 && !moving) { dx = Math.sin(this.face); dz = Math.cos(this.face); }
-    this.pos.x += dx * spd * dt + this.kb.x * dt; this.pos.z += dz * spd * dt + this.kb.z * dt;
-    this.kb.multiplyScalar(Math.max(0, 1 - dt * 6));
+    this.pos.x += dx * spd * dt; this.pos.z += dz * spd * dt;
     const pr = Math.hypot(this.pos.x, this.pos.z); if (pr > ARENA_R - 0.8) this.pos.multiplyScalar((ARENA_R - 0.8) / pr);
     if (moving) {
-      const target = Math.atan2(ix, iz);
-      let d = target - this.face; d = Math.atan2(Math.sin(d), Math.cos(d)); this.face += d * Math.min(1, dt * 12);
-      setWeight(G.weight - 0.035 * dt);
+      let d = Math.atan2(ix, iz) - this.face; d = Math.atan2(Math.sin(d), Math.cos(d)); this.face += d * Math.min(1, dt * 12);
+      setWeight(G.weight - 0.02 * dt);
     }
     player.g.position.copy(this.pos); player.g.rotation.y = this.face;
     if (moving || this.dash > 0) runPose(player, this.t * (6 + spdF * 6), false, this.dash > 0 ? 1.3 : Math.min(1, il)); else idlePose(player, this.t);
@@ -993,85 +1385,573 @@ const Arena = {
     player.g.visible = this.invul <= 0 || Math.floor(this.invul * 12) % 2 === 0;
     $('dashBtn').classList.toggle('cool', this.dashCd > 0);
 
-    // drops
-    this.spawnT -= dt;
-    if (this.spawnT <= 0) { this.spawnDrop(); this.spawnT = Math.max(0.38, 0.7 - this.t * 0.004); }
-    for (let i = this.drops.length - 1; i >= 0; i--) {
-      const d = this.drops[i], m = d.m;
-      if (!d.landed) {
-        d.vy -= 6 * dt; m.position.y += d.vy * dt; m.rotation.y += dt * 4;
-        const k = 1 - clamp(m.position.y / 16, 0, 1); d.ring.scale.setScalar(0.6 + k * 0.8); d.ring.material.opacity = 0.25 + k * 0.4;
-        if (m.position.y <= 0.1) { m.position.y = 0.1; d.landed = true; world.remove(d.ring); burst(m.position.clone(), 0xffffff, 6, 2.5); }
-      } else {
-        d.life -= dt; m.rotation.y += dt * 1.5; m.position.y = 0.1 + Math.abs(Math.sin(this.t * 3 + i)) * 0.15;
-        m.visible = d.life > 2 || Math.floor(d.life * 8) % 2 === 0;
+    this.weapons(dt, mul);
+    this.updateProjectiles(dt);
+
+    // enemies
+    let boss = null; const summon = [];
+    for (const e of this.enemies) {
+      if (e.dead) continue;
+      const m = e.m;
+      let tx = this.pos.x - m.position.x, tz = this.pos.z - m.position.z; const dist = Math.hypot(tx, tz) || 0.001;
+      tx /= dist; tz /= dist;
+      for (const o of this.enemies) {
+        if (o === e || o.dead) continue;
+        const sx = m.position.x - o.m.position.x, sz = m.position.z - o.m.position.z, sd = Math.hypot(sx, sz), min = (e.r + o.r) * 0.85;
+        if (sd < min && sd > 0.001) { const p = (min - sd) * 0.5; m.position.x += sx / sd * p; m.position.z += sz / sd * p; }
       }
-      const near = Math.hypot(m.position.x - this.pos.x, m.position.z - this.pos.z) < 0.9 + player.f * 0.4 && m.position.y < 2;
-      if (near || d.life <= 0) {
-        if (near) {
-          const F = FOODS[d.type], pos = m.position.clone().add(new THREE.Vector3(0, 1.4, 0));
-          changeWeight(F.good ? F.dw * 0.9 : F.dw, pos, F.emoji + ' ');
-          burst(pos, F.good ? 0x51cf66 : 0xff6b6b);
-          if (F.good) { sfx.good(); G.score += 100; this.eaten++; } else { sfx.bad(); G.shake = 0.15; }
-        }
-        world.remove(m); if (!d.landed) world.remove(d.ring); this.drops.splice(i, 1);
+      m.position.x += (tx * e.spd + e.kb.x) * dt; m.position.z += (tz * e.spd + e.kb.z) * dt;
+      e.kb.multiplyScalar(Math.max(0, 1 - dt * 6));
+      const er = Math.hypot(m.position.x, m.position.z); if (er > ARENA_R - 0.5) { m.position.x *= (ARENA_R - 0.5) / er; m.position.z *= (ARENA_R - 0.5) / er; }
+      if (e.boss === 2) { m.rotation.y = Math.atan2(-tz, tx); m.userData.wheel.rotation.z -= e.spd * dt / 0.9; }
+      else { m.rotation.y = Math.atan2(tx, tz); m.rotation.z = Math.sin(this.t * 10 + e.ph) * 0.12; m.position.y = Math.abs(Math.sin(this.t * 10 + e.ph)) * 0.15 * e.scale; }
+      e.hitT = Math.max(0, e.hitT - dt); e.dbCd = Math.max(0, e.dbCd - dt);
+      m.scale.setScalar(e.scale * (1 + e.hitT * 1.6));
+      if (e.boss && (!boss || e.final)) boss = e;
+      if (e.final) { e.sumT -= dt; if (e.sumT <= 0) { e.sumT = 9; summon.push(e); } }
+      const touch = dist < e.r + 0.35 * player.f + 0.15;
+      if (touch && this.dash > 0 && e.dashHit !== this.dashId) { e.dashHit = this.dashId; this.hurt(e, 30 * mul.dmg, 8); }
+      else if (touch && this.invul <= 0 && this.dash <= 0) {
+        this.invul = 0.6;
+        changeWeight((e.boss ? 5 : e.def.dmg) * Math.max(0.5, 1 - 0.05 * G.S.sta), this.pos.clone().add(new THREE.Vector3(0, 3, 0)), '💥 ');
+        sfx.hit(); G.shake = Math.max(G.shake, 0.25);
+        e.kb.x -= tx * 6; e.kb.z -= tz * 6;
+      }
+    }
+    if (this.enemies.some(e => e.dead)) this.enemies = this.enemies.filter(e => !e.dead);
+    for (const b of summon) {
+      const minion = { burger: 'donut', cake: 'cake', donut: 'donut' }[b.type] || 'donut';
+      for (let i = 0; i < 5; i++) { const a = i / 5 * Math.PI * 2; this.spawnEnemy(minion, b.m.position.clone().add(new THREE.Vector3(Math.cos(a) * 3.5, 0, Math.sin(a) * 3.5))); }
+      burst(b.m.position.clone().setY(2), b.def.color, 20, 6);
+    }
+
+    // gems & heals
+    this.gemSnd -= dt;
+    for (let i = this.gems.length - 1; i >= 0; i--) {
+      const g = this.gems[i], m = g.m;
+      m.rotation.y += dt * 3;
+      const gx = this.pos.x - m.position.x, gz = this.pos.z - m.position.z, d = Math.hypot(gx, gz);
+      if (!g.pull && d < mul.mag) g.pull = true;
+      if (g.pull) { g.sp += dt * 40; const step = Math.min(d, (6 + g.sp) * dt); m.position.x += gx / (d || 1) * step; m.position.z += gz / (d || 1) * step; m.position.y = 0.8; }
+      else m.position.y = 0.35 + Math.sin(this.t * 4 + i) * 0.08;
+      if (d < 0.6) {
+        world.remove(m); this.gems.splice(i, 1);
+        setWeight(G.weight - 0.07 * g.xp);
+        if (this.gemSnd <= 0) { tone(1200 + Math.random() * 300, 0.05, 'sine', 0.04); this.gemSnd = 0.05; }
+        this.gainXp(g.xp);
+        if (G.choosing) break;
+      }
+    }
+    for (let i = this.heals.length - 1; i >= 0; i--) {
+      const h = this.heals[i]; h.m.rotation.y += dt * 2; h.m.position.y = 0.1 + Math.abs(Math.sin(this.t * 3)) * 0.2;
+      if (Math.hypot(h.m.position.x - this.pos.x, h.m.position.z - this.pos.z) < 1.3) {
+        const pos = h.m.position.clone().add(new THREE.Vector3(0, 1.5, 0));
+        changeWeight(h.dw, pos, FOODS[h.type].emoji + ' '); burst(pos, 0x51cf66); sfx.good();
+        world.remove(h.m); this.heals.splice(i, 1);
       }
     }
 
-    // monsters
-    this.monT -= dt;
-    if (this.monT <= 0 && this.monsters.length < Math.min(7, 1 + Math.floor(this.t / 13))) { this.spawnMonster(); this.monT = 4; }
-    const mSpd = Math.min(6.2, 3 + this.t * 0.035);
-    for (const mo of this.monsters) {
-      const m = mo.m, to = new THREE.Vector3(this.pos.x - m.position.x, 0, this.pos.z - m.position.z), dist = to.length();
-      if (dist > 0.01) to.divideScalar(dist);
-      for (const o of this.monsters) {
-        if (o === mo) continue;
-        const sx = m.position.x - o.m.position.x, sz = m.position.z - o.m.position.z, sd = Math.hypot(sx, sz);
-        if (sd < 1.8 && sd > 0.001) { m.position.x += sx / sd * (1.8 - sd) * 0.5; m.position.z += sz / sd * (1.8 - sd) * 0.5; }
-      }
-      m.position.x += (to.x * mSpd + mo.kb.x) * dt; m.position.z += (to.z * mSpd + mo.kb.z) * dt;
-      mo.kb.multiplyScalar(Math.max(0, 1 - dt * 5));
-      m.rotation.y = Math.atan2(-to.z, to.x);
-      m.userData.wheel.rotation.z -= mSpd * dt / 0.9;
-      if (this.atk > 0 && dist < 1.2 + player.f * 0.5) {
-        // dash attack: smash the donut
-        mo.dead = true; this.kills++;
-        const mp = m.position.clone().add(new THREE.Vector3(0, 1, 0));
-        burst(mp, 0xf06595, 24, 7); burst(mp, 0xd9a066, 14, 5); burst(mp, 0xffd43b, 8, 6);
-        changeWeight(-0.8, mp.clone().add(new THREE.Vector3(0, 1.5, 0)), '💥 격파! ');
-        G.score += 250; G.shake = 0.25; this.dashCd *= 0.4; sfx.smash();
-        continue;
-      }
-      if (dist < 0.9 + player.f * 0.45 && this.invul <= 0) {
-        this.invul = 1.3;
-        changeWeight(2.5, this.pos.clone().add(new THREE.Vector3(0, 3, 0)), '🍩 ');
-        this.kb.set(-to.x * 16, 0, -to.z * 16); mo.kb.set(to.x * 12, 0, to.z * 12).negate(); // monster bounces away too
-        sfx.hit(); G.shake = 0.45; burst(this.pos.clone().add(new THREE.Vector3(0, 1.2, 0)), 0xf06595, 16);
-      }
-    }
-    if (this.monsters.some(mo => mo.dead)) {
-      this.monsters = this.monsters.filter(mo => { if (mo.dead) world.remove(mo.m); return !mo.dead; });
-      this.monT = Math.max(this.monT, 2.5); // short breather before the next one
-    }
-
-    const cp = new THREE.Vector3(this.pos.x, camera.aspect < 0.8 ? 19 : 15, this.pos.z + (camera.aspect < 0.8 ? 13 : 11.5));
+    // camera
+    const portrait = camera.aspect < 0.8;
+    const cp = new THREE.Vector3(this.pos.x, portrait ? 24 : 18, this.pos.z + (portrait ? 15 : 14));
     camera.position.lerp(cp, Math.min(1, dt * 5));
-    camera.lookAt(camera.position.x, 0, camera.position.z - 11.5);
+    camera.lookAt(camera.position.x, 0, camera.position.z - (portrait ? 15 : 14) + 1);
     placeSun(this.pos.x, this.pos.z);
-    G.extra = `🐢 이동속도 ${Math.round(spdF * 100)}% · 🍩 격파 ${this.kills} · ${this.dashCd > 0 ? '대시 충전 중' : '대시 준비 ✔'}`;
 
-    if (G.weight <= G.target) endGame(true, '공원 정복! 가벼운 몸으로 산책 완료 🌳');
-    else if (G.weight >= 130) endGame(false, '도넛 몬스터에게 졌어요... 🍩');
-    else if (this.t >= G.limit) endGame(false, `시간 종료! 목표까지 ${(G.weight - G.target).toFixed(1)}kg 남았어요`);
+    // HUD
+    $('lvl').textContent = `Lv ${this.level}`;
+    $('xp').style.width = (this.xp / this.need() * 100) + '%';
+    $('weps').textContent = Object.keys(this.inv).map(k => UPG[k].icon + this.inv[k]).join(' ');
+    $('bossBar').classList.toggle('hidden', !boss);
+    if (boss) { $('bossName').textContent = '👑 ' + boss.name; $('bossHp').style.width = Math.max(0, boss.hp / boss.max * 100) + '%'; }
+    G.extra = `🍩 ${this.kills}마리 격파 · 🐢 ${Math.round(spdF * 100)}%` + (this.dashCd > 0 ? '' : ' · 대시 ✔');
+
+    if (G.weight >= 130) endGame(false, `정크푸드 군단에게 압도당했어요... 🍩<br><small>Lv ${this.level} · ${this.kills}마리 격파 · ${Math.floor(this.t)}초 생존</small>`);
+    else if (this.t >= G.limit && !G.over && this.bossStage) endGame(false, `시간 초과... 보스가 도망쳤어요 💨<br><small>Lv ${this.level} · ${this.kills}마리 격파</small>`);
+    else if (this.t >= G.limit && !G.over) {
+      for (const e of this.enemies) { burst(e.m.position.clone().setY(0.8), e.def.color, 4, 4); world.remove(e.m); }
+      this.enemies = [];
+      G.score += 2000;
+      endGame(true, `3분 생존! 정크푸드 군단을 이겨냈어요 💪<br><small>Lv ${this.level} · ${this.kills}마리 격파</small>`);
+    }
   },
 };
 
 /* =========================================================
-   Flow: menu / start / pause / result
+   RPG: save data, items, stats, chapters
    ========================================================= */
-const MODES = { menu: MenuMode, runner: Runner, rhythm: Rhythm, arena: Arena };
-const NAMES = { runner: '다이어트 러너', rhythm: '피트니스 리듬', arena: '공원 서바이벌' };
+const SAVE_KEY = 'rw_rpg';
+function newSave() {
+  return { v: 1, chapter: 1, weight: 120, coins: 100, mat: { agi: 0, str: 0, sta: 0 }, stats: { str: 0, agi: 0, sta: 0 },
+    owned: ['band_y', 'shirt_pink', 'shoe_white'], eq: { head: 'band_y', body: 'shirt_pink', feet: 'shoe_white' },
+    cp: {}, story: 'intro', ended: false };
+}
+let SAVE = store.get(SAVE_KEY, null);
+const save = () => store.set(SAVE_KEY, SAVE);
+
+const ITEMS = {
+  band_y:      { slot: 'head', icon: '🎀', name: '노란 머리띠', price: 0, look: { band: 0xffd43b } },
+  band_r:      { slot: 'head', icon: '❤️‍🔥', name: '열정의 빨간 머리띠', price: 200, bonus: { coin: 0.1 }, look: { band: 0xff4d5e } },
+  cap:         { slot: 'head', icon: '🧢', name: '스포츠 캡', price: 450, bonus: { agi: 1 }, look: { cap: 0x4dabf7 } },
+  crown:       { slot: 'head', icon: '👑', name: '챔피언 왕관', price: 1500, bonus: { str: 1, agi: 1, sta: 1, coin: 0.15 }, look: { crown: true } },
+  shirt_pink:  { slot: 'body', icon: '👕', name: '핑크 티셔츠', price: 0, look: { shirt: 0xff7aa8 } },
+  shirt_green: { slot: 'body', icon: '🎽', name: '초록 탱크탑', price: 300, bonus: { str: 1 }, look: { shirt: 0x51cf66, pants: 0x2b2d42 } },
+  shirt_blue:  { slot: 'body', icon: '🥋', name: '파란 트레이닝복', price: 300, bonus: { sta: 1 }, look: { shirt: 0x4dabf7, pants: 0x1c3d7a } },
+  shirt_gold:  { slot: 'body', icon: '🏅', name: '금빛 운동복', price: 1200, bonus: { str: 2, sta: 2 }, look: { shirt: 0xfcc419, pants: 0x5c3d00 } },
+  shoe_white:  { slot: 'feet', icon: '👟', name: '기본 운동화', price: 0, look: { shoe: 0xf5f5f5 } },
+  shoe_run:    { slot: 'feet', icon: '🏃', name: '주황 러닝화', price: 250, bonus: { agi: 1 }, look: { shoe: 0xff922b } },
+  shoe_air:    { slot: 'feet', icon: '🚀', name: '에어 슈즈', price: 800, bonus: { agi: 2, sta: 1 }, look: { shoe: 0x845ef7 } },
+};
+const STATS = {
+  str: { icon: '💪', name: '근력', mat: '근육 포인트', from: '체육관(피트니스 리듬)', eff: '리듬 감량 +5% · 서바이벌 공격력 +8% · 러너 건강식 효과 +5%' },
+  agi: { icon: '👟', name: '민첩', mat: '스피드 배지', from: '러닝 트랙(다이어트 러너)', eff: '러너 점프·레인 이동 향상 · 서바이벌 이동 +4% · 대시 쿨 -3%' },
+  sta: { icon: '❤️', name: '체력', mat: '하트', from: '공원(서바이벌)', eff: '리듬 판정 여유 증가 · 러너 장애물 피해 -5% · 서바이벌 받는 피해 -5%' },
+};
+const MAT_ICON = { agi: '👟', str: '💪', sta: '❤️' };
+const STAT_MAX = 10;
+const trainCost = lv => ({ mat: 2 + lv * 2, coins: 40 + lv * 40 });
+function statTotals() {
+  const s = { str: SAVE.stats.str, agi: SAVE.stats.agi, sta: SAVE.stats.sta, coin: 0 };
+  for (const slot of ['head', 'body', 'feet']) { const b = ITEMS[SAVE.eq[slot]].bonus || {}; for (const k in b) s[k] += b[k]; }
+  return s;
+}
+const lookFromSave = () => Object.assign({}, ...['head', 'body', 'feet'].map(s => ITEMS[SAVE.eq[s]].look));
+function bonusText(b = {}) {
+  const p = [];
+  if (b.str) p.push(`💪 근력 +${b.str}`); if (b.agi) p.push(`👟 민첩 +${b.agi}`); if (b.sta) p.push(`❤️ 체력 +${b.sta}`);
+  if (b.coin) p.push(`🪙 코인 +${Math.round(b.coin * 100)}%`);
+  return p.join(' · ');
+}
+
+const CHAPTERS = [
+  { title: '정크푸드 마을의 습격', boss: { name: '버거 대마왕', type: 'burger', kind: 1, hp: 700 },
+    quests: [{ text: '미니게임 3번 플레이', key: 'plays', goal: 3 }, { text: '트레이닝 센터에서 훈련 1회', key: 'trains', goal: 1 }, { text: '체중 112kg 이하', weight: 112 }],
+    taunt: [['버거 대마왕', '크하하! 감자튀김이랑 콜라까지 세트로 먹어야 제맛이지!'], ['버거 대마왕', '이 마을은 영원히 패스트푸드의 것이다!']] },
+  { title: '달콤한 유혹', boss: { name: '케이크 여왕', type: 'cake', kind: 1, hp: 1400 },
+    quests: [{ text: '러너 클리어 1회', key: 'runnerClear', goal: 1 }, { text: '리듬 PERFECT 누적 40개', key: 'perfects', goal: 40 }, { text: '체중 102kg 이하', weight: 102 }],
+    taunt: [['케이크 여왕', '오호호~ 디저트 배는 따로 있는 법이지요.'], ['케이크 여왕', '생크림의 달콤함에 빠져 보시겠어요?']] },
+  { title: '도넛 제국의 최후', boss: { name: '도넛 황제', type: 'donut', kind: 2, hp: 2400 },
+    quests: [{ text: '서바이벌 3분 생존', key: 'arenaClear', goal: 1 }, { text: '스탯 레벨 합계 9 이상', statSum: 9 }, { text: '체중 92kg 이하', weight: 92 }],
+    taunt: [['도넛 황제', '가운데가 비어 있으니 칼로리도 0이라네!'], ['도넛 황제', '짐의 설탕 제국은 무너지지 않는다!']] },
+];
+const STORY = {
+  intro: [
+    ['코치', '어서 와! 나는 이 마을의 운동 코치야. 🏋️'],
+    ['코치', '큰일이야. 정크푸드 군단이 마을을 점령해서 모두 몸이 무거워졌어.'],
+    ['코치', '너도... 음, 120kg이구나. 괜찮아! 오늘부터 같이 운동하면 돼.'],
+    ['코치', '러닝 트랙, 체육관, 공원에서 운동하면 코인과 재료를 얻고 체중도 빠져.'],
+    ['코치', '재료는 트레이닝 센터에서 스탯을 올리는 데, 코인은 장비 상점에서 쓰면 돼.'],
+    ['코치', '오른쪽 위 목표를 모두 채우면 북쪽 정크푸드 성의 포털이 열릴 거야. 화이팅!'],
+  ],
+  clear1: [
+    ['코치', '해냈어! 버거 대마왕이 도망쳤어! 🎉'],
+    ['코치', '그런데... 어디선가 달콤한 냄새가 나. 케이크 여왕이 다가오고 있어!'],
+    ['코치', '새로운 목표를 확인해 봐. 이번엔 더 강해져야 해.'],
+  ],
+  clear2: [
+    ['코치', '케이크 여왕까지 물리치다니, 정말 대단해!'],
+    ['코치', '이제 남은 건 정크푸드 제국의 우두머리, 도넛 황제야.'],
+    ['코치', '마지막 싸움이야. 최고의 몸 상태로 도전하자!'],
+  ],
+  clear3: [
+    ['코치', '도넛 황제가 쓰러졌어! 마을이 다시 건강해졌어! 🌸'],
+    ['코치', '처음 만났을 때 120kg이었던 네가... 정말 멋지게 변했구나.'],
+    ['코치', '넌 이 마을의 진정한 다이어트 영웅이야! 🏆'],
+    ['코치', '이제 자유롭게 운동하면서 기록에 도전해 봐. 언제든 기다릴게!'],
+  ],
+};
+const TIPS = [
+  '러너에서는 💪 근력이 높을수록 건강식 효과가 커져.',
+  '리듬 게임에서 PERFECT를 노리면 근육 포인트를 많이 얻을 수 있어.',
+  '서바이벌은 오래 버틸수록 하트를 많이 받아. 체력을 올리면 피해가 줄어!',
+  '장비 상점의 장비는 스탯 보너스도 있어. 코인을 모아 봐!',
+  '체중은 미니게임을 할 때마다 조금씩 빠져. 클리어하면 더 많이!',
+];
+const chapter = () => CHAPTERS[SAVE.chapter - 1];
+function questProgress(q) {
+  if (q.weight) return { done: SAVE.weight <= q.weight, text: `${q.text} (지금 ${SAVE.weight.toFixed(1)}kg)` };
+  if (q.statSum) { const s = SAVE.stats.str + SAVE.stats.agi + SAVE.stats.sta; return { done: s >= q.statSum, text: `${q.text} (${Math.min(s, q.statSum)}/${q.statSum})` }; }
+  const c = SAVE.cp[q.key] || 0;
+  return { done: c >= q.goal, text: `${q.text} (${Math.min(c, q.goal)}/${q.goal})` };
+}
+const chapterReady = () => !!chapter() && chapter().quests.every(q => questProgress(q).done);
+
+// Minigame → rewards. Applied once when a game ends.
+function grantRewards(success) {
+  if (!SAVE || !['runner', 'rhythm', 'arena', 'boss'].includes(G.name)) return null;
+  const n = G.name, m = G.mode;
+  let coins = 0, mat, matN = 0, kg = 0;
+  if (n === 'runner') { coins = G.score / 20; mat = 'agi'; matN = 2 + Math.floor(m.dist / 300); kg = 0.6 + m.dist / 1000; }
+  else if (n === 'rhythm') { coins = G.score / 150; mat = 'str'; matN = 2 + Math.floor(m.counts.perfect / 12); kg = 0.5 + m.counts.perfect * 0.02 + m.counts.good * 0.01; }
+  else { coins = G.score / 12; mat = 'sta'; matN = 2 + Math.floor(m.t / 30); kg = 0.5 + m.t / 60 * 0.8 + m.kills * 0.004; }
+  if (success) { coins += n === 'boss' ? 300 * SAVE.chapter : 50; matN += 3; kg += n === 'boss' ? 2.5 : n === 'arena' ? 1.5 : 1.0; }
+  coins = Math.round(coins * (1 + G.S.coin));
+  kg = Math.round(kg * 10) / 10;
+  SAVE.coins += coins; SAVE.mat[mat] += matN;
+  SAVE.weight = Math.max(60, Math.round((SAVE.weight - kg) * 10) / 10);
+  const cp = SAVE.cp, inc = (k, v = 1) => cp[k] = (cp[k] || 0) + v;
+  inc('plays');
+  if (n === 'runner' && success) inc('runnerClear');
+  if (n === 'rhythm') inc('perfects', m.counts.perfect);
+  if (n === 'arena' && success) inc('arenaClear');
+  let cleared = null;
+  if (n === 'boss' && success) {
+    cleared = SAVE.chapter;
+    SAVE.story = 'clear' + SAVE.chapter; SAVE.chapter++; SAVE.cp = {};
+    if (SAVE.chapter > CHAPTERS.length) SAVE.ended = true;
+  }
+  save();
+  return { coins, mat, matN, kg, cleared };
+}
+
+/* =========================================================
+   UI: dialog + modal panels
+   ========================================================= */
+const UI = { dlg: null, modal: false };
+function dialog(lines, done) {
+  UI.dlg = { lines, i: 0, done };
+  $('dialog').classList.remove('hidden'); showLine();
+}
+function showLine() { const [who, txt] = UI.dlg.lines[UI.dlg.i]; $('dlgWho').textContent = who; $('dlgTxt').textContent = txt; }
+function advanceDialog() {
+  if (!UI.dlg) return;
+  sfx.click(); UI.dlg.i++;
+  if (UI.dlg.i >= UI.dlg.lines.length) { const d = UI.dlg.done; UI.dlg = null; $('dialog').classList.add('hidden'); if (d) d(); }
+  else showLine();
+}
+function closeDialog() { UI.dlg = null; $('dialog').classList.add('hidden'); }
+$('dialog').addEventListener('click', advanceDialog);
+
+function openModal(html, bind) {
+  $('modalBody').innerHTML = html; UI.modal = true; $('modal').classList.remove('hidden');
+  keys.clear(); joy.x = joy.y = 0;
+  if (bind) bind($('modalBody'));
+}
+function closeModal() { UI.modal = false; $('modal').classList.add('hidden'); }
+$('modalX').onclick = () => { sfx.click(); closeModal(); };
+
+function celebrateAtPlayer() { sfx.win(); burst(player.g.position.clone().add(new THREE.Vector3(0, 2, 0)), 0xffd43b, 22, 5); }
+
+function openTraining() {
+  const rows = Object.entries(STATS).map(([k, st]) => {
+    const lv = SAVE.stats[k], c = trainCost(lv), max = lv >= STAT_MAX;
+    const ok = !max && SAVE.mat[k] >= c.mat && SAVE.coins >= c.coins;
+    return `<div class="rowItem"><span class="ic">${st.icon}</span><div class="mid"><b>${st.name} Lv ${lv}${max ? ' (MAX)' : ''}</b>
+      <small>${st.eff}</small><small>재료 ${MAT_ICON[k]} ${st.mat}: ${st.from}에서 획득 (보유 ${SAVE.mat[k]})</small></div>
+      <button class="btn sm" data-k="${k}" ${ok ? '' : 'disabled'}>${max ? 'MAX' : `훈련<span class="cost">${MAT_ICON[k]}${c.mat} · 🪙${c.coins}</span>`}</button></div>`;
+  }).join('');
+  openModal(`<h2>🏋️ 트레이닝 센터</h2><p class="reason">미니게임에서 모은 재료와 코인으로 스탯을 올려요.<br>보유 🪙 ${SAVE.coins} · 👟 ${SAVE.mat.agi} · 💪 ${SAVE.mat.str} · ❤️ ${SAVE.mat.sta}</p>${rows}`, body => {
+    body.querySelectorAll('[data-k]').forEach(b => b.onclick = () => {
+      const k = b.dataset.k, c = trainCost(SAVE.stats[k]);
+      if (SAVE.mat[k] < c.mat || SAVE.coins < c.coins) return;
+      SAVE.mat[k] -= c.mat; SAVE.coins -= c.coins; SAVE.stats[k]++; SAVE.cp.trains = (SAVE.cp.trains || 0) + 1; save();
+      celebrateAtPlayer(); refreshTownHud(); openTraining();
+    });
+  });
+}
+function openShop() {
+  const slots = { head: '🎩 머리', body: '👕 옷', feet: '👟 신발' };
+  let html = `<h2>🛍️ 장비 상점</h2><p class="reason">보유 코인 🪙 ${SAVE.coins} · 장비는 외형과 스탯을 바꿔요</p>`;
+  for (const [slot, sname] of Object.entries(slots)) {
+    html += `<h4 class="slotTitle">${sname}</h4>`;
+    for (const [id, it] of Object.entries(ITEMS)) {
+      if (it.slot !== slot) continue;
+      const own = SAVE.owned.includes(id), on = SAVE.eq[slot] === id;
+      const btn = on ? `<button class="btn sm alt" disabled>장착 중</button>`
+        : own ? `<button class="btn sm" data-eq="${id}">장착</button>`
+        : `<button class="btn sm" data-buy="${id}" ${SAVE.coins >= it.price ? '' : 'disabled'}>🪙 ${it.price}</button>`;
+      html += `<div class="rowItem"><span class="ic">${it.icon}</span><div class="mid"><b>${it.name}</b><small>${bonusText(it.bonus) || '효과 없음'}</small></div>${btn}</div>`;
+    }
+  }
+  openModal(html, body => {
+    body.querySelectorAll('[data-buy]').forEach(b => b.onclick = () => {
+      const id = b.dataset.buy, it = ITEMS[id]; if (SAVE.coins < it.price) return;
+      SAVE.coins -= it.price; SAVE.owned.push(id); SAVE.eq[it.slot] = id; save();
+      applyLook(player, lookFromSave()); celebrateAtPlayer(); refreshTownHud(); openShop();
+    });
+    body.querySelectorAll('[data-eq]').forEach(b => b.onclick = () => {
+      const id = b.dataset.eq; SAVE.eq[ITEMS[id].slot] = id; save();
+      applyLook(player, lookFromSave()); sfx.good(); openShop();
+    });
+  });
+}
+function openHome() {
+  const s = statTotals(), best = store.get('rw_best', {});
+  const rec = k => best[k] ? `${best[k].score.toLocaleString()}점` : '-';
+  const c = chapter();
+  openModal(`<h2>🏠 우리 집</h2><p class="reason">${c ? `Ch.${SAVE.chapter} ${c.title}` : '엔딩 달성! 자유 플레이 중'}</p>
+    <div class="stats">
+      <div class="stat"><b>${SAVE.weight.toFixed(1)}kg</b><small>현재 체중 (시작 120kg)</small></div>
+      <div class="stat"><b>🪙 ${SAVE.coins}</b><small>코인</small></div>
+      <div class="stat"><b>💪${s.str} 👟${s.agi} ❤️${s.sta}</b><small>스탯 (장비 포함)</small></div>
+      <div class="stat"><b>👟${SAVE.mat.agi} 💪${SAVE.mat.str} ❤️${SAVE.mat.sta}</b><small>보유 재료</small></div>
+    </div>
+    <p class="reason">🏆 최고 기록 · 러너 ${rec('runner')} · 리듬 ${rec('rhythm')} · 서바이벌 ${rec('arena')}</p>
+    <div class="btns"><button class="btn" id="hRest">😴 쉬고 나가기</button><button class="btn alt" id="hTitle">타이틀로</button></div>`, body => {
+    body.querySelector('#hRest').onclick = () => { sfx.click(); closeModal(); };
+    body.querySelector('#hTitle').onclick = () => { sfx.click(); startMode('menu'); };
+  });
+}
+function openSystem() {
+  openModal(`<h2>⚙️ 메뉴</h2><p class="reason">게임은 자동으로 저장돼요.</p>
+    <div class="btns"><button class="btn" id="sBack">계속하기</button><button class="btn alt" id="sMute">${muted ? '🔇 소리 켜기' : '🔊 소리 끄기'}</button><button class="btn alt" id="sTitle">타이틀로</button></div>`, body => {
+    body.querySelector('#sBack').onclick = () => { sfx.click(); closeModal(); };
+    body.querySelector('#sMute').onclick = () => { muted = !muted; store.set('rw_muted', muted); openSystem(); };
+    body.querySelector('#sTitle').onclick = () => { sfx.click(); startMode('menu'); };
+  });
+}
+function talkCoach() {
+  if (SAVE.ended) return dialog([['코치', '우리 마을의 영웅! 오늘도 운동하러 왔구나.'], ['코치', pick(TIPS)]]);
+  if (chapterReady()) return dialog([['코치', `좋아, 준비가 끝났어! 북쪽 포털로 가서 ${chapter().boss.name}을(를) 물리쳐 줘!`]]);
+  const left = chapter().quests.map(questProgress).filter(p => !p.done);
+  dialog([['코치', `아직 남은 목표가 있어. "${left[0].text}"`], ['코치', pick(TIPS)]]);
+}
+function usePortal() {
+  if (SAVE.ended) return dialog([['안내판', '정크푸드 성은 이제 텅 비었어요. 평화로운 마을이에요 🌸']]);
+  if (!chapterReady()) return dialog([['봉인된 포털', '문이 굳게 닫혀 있어요...'], ['봉인된 포털', '이번 챕터의 목표를 모두 달성하면 열려요.']]);
+  dialog(chapter().taunt, () => startMode('boss'));
+}
+function refreshTownHud() {
+  const c = chapter();
+  $('tStatus').innerHTML = `<div class="tch">📖 ${c ? `Ch.${SAVE.chapter} ${c.title}` : '에필로그 · 건강해진 마을'}</div>
+    <div class="tw">⚖️ ${SAVE.weight.toFixed(1)}kg</div>
+    <div>🪙 ${SAVE.coins} · 👟 ${SAVE.mat.agi} · 💪 ${SAVE.mat.str} · ❤️ ${SAVE.mat.sta}</div>`;
+  $('questBox').innerHTML = c
+    ? `<h4>🎯 목표</h4>` + c.quests.map(q => { const p = questProgress(q); return `<div class="q ${p.done ? 'done' : ''}">${p.done ? '✔' : '◻'} ${p.text}</div>`; }).join('')
+      + (chapterReady() ? `<div class="q go">➡ 북쪽 포털에서 ${c.boss.name}에게 도전!</div>` : '')
+    : `<h4>🎉 엔딩 달성</h4><div class="q">자유롭게 운동하며 기록에 도전하세요!</div>`;
+}
+
+/* =========================================================
+   MODE: Town (RPG hub)
+   ========================================================= */
+function makeLabel(text, w = 7) {
+  const c = document.createElement('canvas'); c.width = 512; c.height = 128; const g = c.getContext('2d');
+  g.fillStyle = 'rgba(255,255,255,0.92)'; g.strokeStyle = '#ff6b9a'; g.lineWidth = 8;
+  g.beginPath(); g.roundRect(6, 6, 500, 116, 50); g.fill(); g.stroke();
+  g.fillStyle = '#2b2d42'; g.font = '60px Jua, sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(text, 256, 68);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false }));
+  s.scale.set(w, w / 4, 1); return s;
+}
+function makeIconSprite(emoji, size = 1.3) {
+  const c = document.createElement('canvas'); c.width = 128; c.height = 128; const g = c.getContext('2d');
+  g.font = '100px sans-serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillText(emoji, 64, 72);
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace;
+  const s = new THREE.Sprite(new THREE.SpriteMaterial({ map: t, depthWrite: false })); s.scale.set(size, size, 1); return s;
+}
+const ROOF_G = new THREE.ConeGeometry(0.7071, 1, 4); ROOF_G.rotateY(Math.PI / 4);
+function makeHouse(b) {
+  const g = new THREE.Group();
+  const body = mesh(new THREE.BoxGeometry(b.w, b.h, b.d), M(b.wall)); body.position.y = b.h / 2; g.add(body);
+  const roof = mesh(ROOF_G, M(b.roof, { flatShading: true })); roof.scale.set(b.w + 1, 2.4, b.d + 1); roof.position.y = b.h + 1.2; g.add(roof);
+  const door = mesh(new THREE.BoxGeometry(1.5, 2.3, 0.12), M(0x8a5a3c)); door.position.set(0, 1.15, b.d / 2 + 0.06); g.add(door);
+  const knob = mesh(new THREE.SphereGeometry(0.08, 8, 6), M(0xffd43b)); knob.position.set(0.5, 1.15, b.d / 2 + 0.15); g.add(knob);
+  [-1, 1].forEach(s => { const w = mesh(new THREE.BoxGeometry(1.2, 1.0, 0.1), M(0xd0ebff, { emissive: 0xfff3bf, emissiveIntensity: 0.4 }), false); w.position.set(s * b.w * 0.3, b.h * 0.6, b.d / 2 + 0.06); g.add(w); });
+  if (b.id === 'shop') { const aw = mesh(new THREE.BoxGeometry(b.w * 0.9, 0.15, 1.3), M(0xff6b6b)); aw.position.set(0, 2.7, b.d / 2 + 0.6); aw.rotation.x = 0.25; g.add(aw); }
+  if (b.id === 'train') { const d = makeFood('dumbbell'); d.scale.setScalar(2); d.position.set(b.w / 2 + 0.6, 0, b.d / 2 - 0.5); g.add(d); }
+  if (b.id === 'home') { const ch = mesh(new THREE.BoxGeometry(0.7, 1.6, 0.7), M(0xc92a2a)); ch.position.set(b.w * 0.25, b.h + 1.6, -b.d * 0.15); g.add(ch); }
+  const lab = makeLabel(b.label); lab.position.y = b.h + 3.4; g.add(lab);
+  return g;
+}
+function makeGate(b) {
+  const g = new THREE.Group(), c = M(b.color);
+  [-2.6, 2.6].forEach(x => { const p = mesh(new THREE.BoxGeometry(0.7, 4.2, 0.7), c); p.position.set(x, 2.1, 0); g.add(p); });
+  const top = mesh(new THREE.BoxGeometry(6.4, 0.8, 0.9), c); top.position.y = 4.5; g.add(top);
+  if (b.leafy) {
+    for (let i = 0; i < 5; i++) { const l = mesh(BUSH_G, M(0x69c36b, { flatShading: true })); l.position.set(-2.6 + i * 1.3, 5.1, 0); g.add(l); }
+    for (let i = 0; i < 7; i++) { const t = makeTree(rand(1, 1.6)); t.position.set(rand(-6, 6), 0, rand(-4, -9)); g.add(t); }
+  } else {
+    const st = mesh(new THREE.BoxGeometry(6.45, 0.25, 0.95), M(0xffffff)); st.position.y = 4.5; g.add(st);
+    const tr = mesh(new THREE.RingGeometry(3.6, 5.2, 48), M(0xe8590c), false); tr.rotation.x = -Math.PI / 2; tr.scale.set(1.5, 1, 1); tr.position.set(0, 0.03, -7.5); g.add(tr);
+    const ln = mesh(new THREE.RingGeometry(4.35, 4.45, 48), M(0xffffff), false); ln.rotation.x = -Math.PI / 2; ln.scale.set(1.5, 1, 1); ln.position.set(0, 0.04, -7.5); g.add(ln);
+  }
+  const lab = makeLabel(b.label); lab.position.y = 6.8; g.add(lab);
+  return g;
+}
+
+const Town = {
+  init(from) {
+    scene.background = SKY; scene.fog.color.set(0xffe6f2);
+    G.limit = 0; this.t = 0;
+    const ground = mesh(new THREE.CircleGeometry(130, 64), M(0x9be08a), false); ground.rotation.x = -Math.PI / 2; world.add(ground);
+    const plaza = mesh(new THREE.CircleGeometry(9, 64), M(0xf1dcb5), false); plaza.rotation.x = -Math.PI / 2; plaza.position.y = 0.02; world.add(plaza);
+    const plazaRing = mesh(new THREE.RingGeometry(8.6, 9, 64), M(0xffffff), false); plazaRing.rotation.x = -Math.PI / 2; plazaRing.position.y = 0.025; world.add(plazaRing);
+    // fountain
+    const fb = mesh(new THREE.CylinderGeometry(2.6, 2.8, 0.7, 32), M(0xffffff)); fb.position.y = 0.35;
+    const fw = mesh(new THREE.CylinderGeometry(2.3, 2.3, 0.1, 32), M(0x74c0fc, { transparent: true, opacity: 0.85, roughness: 0.1 })); fw.position.y = 0.68;
+    const fp = mesh(new THREE.CylinderGeometry(0.35, 0.5, 1.8, 16), M(0xffffff)); fp.position.y = 1.2;
+    this.fTop = mesh(new THREE.SphereGeometry(0.6, 16, 12), M(0x74c0fc, { transparent: true, opacity: 0.8, roughness: 0.1 })); this.fTop.position.y = 2.3;
+    world.add(fb, fw, fp, this.fTop);
+    this.cols = [{ x: 0, z: 0, r: 2.9 }];
+    this.spots = [];
+
+    const B = [
+      { id: 'runner', kind: 'gate', x: -20, z: 0, color: 0xff922b, label: '🏃 러닝 트랙', prompt: '러닝 트랙 들어가기 (다이어트 러너 · 👟 획득)', act: () => startMode('runner') },
+      { id: 'rhythm', kind: 'house', x: -12, z: -16, w: 8, d: 6, h: 4.5, wall: 0xffc9de, roof: 0xff6b9a, label: '💪 체육관', prompt: '체육관 들어가기 (피트니스 리듬 · 💪 획득)', act: () => startMode('rhythm') },
+      { id: 'arena', kind: 'gate', leafy: true, x: 12, z: -16, color: 0x9c6b3e, label: '🌳 공원', prompt: '공원 들어가기 (공원 서바이벌 · ❤️ 획득)', act: () => startMode('arena') },
+      { id: 'train', kind: 'house', x: 20, z: 0, w: 7, d: 6, h: 4, wall: 0xd0ebff, roof: 0x4dabf7, label: '🏋️ 트레이닝 센터', prompt: '트레이닝 센터 (스탯 강화)', act: openTraining },
+      { id: 'shop', kind: 'house', x: -12, z: 14, w: 6.5, d: 5, h: 3.6, wall: 0xfff3bf, roof: 0xf59f00, label: '🛍️ 장비 상점', prompt: '장비 상점 (장비 구매 · 장착)', act: openShop },
+      { id: 'home', kind: 'house', x: 12, z: 14, w: 5.5, d: 5, h: 3.2, wall: 0xffe8cc, roof: 0xe8590c, label: '🏠 우리 집', prompt: '우리 집 (상태 · 기록)', act: openHome },
+      { id: 'boss', kind: 'portal', x: 0, z: -25, label: '👑 정크푸드 성', prompt: '포털 조사하기 (보스전)', act: usePortal },
+    ];
+    for (const b of B) {
+      const dir = new THREE.Vector3(-b.x, 0, -b.z).normalize();
+      const g = b.kind === 'house' ? makeHouse(b) : b.kind === 'gate' ? makeGate(b) : this.makePortal(b);
+      g.position.set(b.x, 0, b.z); g.rotation.y = Math.atan2(dir.x, dir.z); world.add(g);
+      // path from the plaza
+      const len = Math.hypot(b.x, b.z), pg = new THREE.Group(), p = mesh(new THREE.PlaneGeometry(3, len), M(0xf1dcb5), false);
+      p.rotation.x = -Math.PI / 2; p.position.set(0, 0.015, len / 2); pg.add(p); pg.rotation.y = Math.atan2(b.x, b.z); world.add(pg);
+      let at;
+      if (b.kind === 'house') { at = new THREE.Vector3(b.x, 0, b.z).addScaledVector(dir, b.d / 2 + 1.6); this.cols.push({ x: b.x, z: b.z, r: Math.max(b.w, b.d) / 2 + 0.2 }); }
+      else at = new THREE.Vector3(b.x, 0, b.z).addScaledVector(dir, 0.6);
+      this.spots.push({ ...b, at, dir, r: b.kind === 'house' ? 2.4 : 3 });
+    }
+    // coach NPC
+    this.coach = makePlayer();
+    applyLook(this.coach, { shirt: 0x2b8a3e, pants: 0x212529, shoe: 0xf8f9fa, cap: 0xe03131 });
+    this.coach.tf = this.coach.f = fatFactor(78); updatePlayerShape(this.coach, 1);
+    this.coach.g.position.set(4.2, 0, 3.2); world.add(this.coach.g);
+    this.mark = makeIconSprite('❗', 1.4); this.talk = makeIconSprite('💬', 1.2);
+    [this.mark, this.talk].forEach(s => { s.position.set(4.2, 3.4, 3.2); world.add(s); });
+    this.cols.push({ x: 4.2, z: 3.2, r: 0.7 });
+    this.spots.push({ id: 'coach', at: new THREE.Vector3(4.2, 0, 3.2), r: 2.6, prompt: '코치와 대화하기', act: talkCoach });
+    // joggers for some life
+    this.joggers = [0, Math.PI].map((ph, i) => {
+      const j = makePlayer();
+      applyLook(j, i ? { shirt: 0x20c997, pants: 0x343a40, shoe: 0xffffff, band: 0xffffff } : { shirt: 0xfab005, pants: 0x5c7cfa, shoe: 0xff6b6b, cap: 0xff6b6b });
+      j.tf = j.f = fatFactor(i ? 92 : 108); updatePlayerShape(j, 1); world.add(j.g);
+      return { p: j, ph };
+    });
+    // scenery
+    const near = (x, z, d) => this.spots.some(s => Math.hypot(s.x - x, s.z - z) < d) || Math.hypot(x, z) < 12;
+    for (let i = 0; i < 90; i++) { const a = rand(0, Math.PI * 2), r = rand(32, 60); const t = makeTree(rand(1, 2)); t.position.set(Math.cos(a) * r, 0, Math.sin(a) * r); world.add(t); }
+    for (let i = 0, n = 0; i < 200 && n < 18; i++) {
+      const a = rand(0, Math.PI * 2), r = rand(14, 29), x = Math.cos(a) * r, z = Math.sin(a) * r;
+      if (near(x, z, 8) || Math.abs(Math.atan2(x, z) - Math.atan2(0, -25)) < 0.2) continue;
+      const t = makeTree(rand(0.9, 1.4)); t.position.set(x, 0, z); world.add(t); this.cols.push({ x, z, r: 0.8 }); n++;
+    }
+    for (let i = 0; i < 150; i++) { const a = rand(0, Math.PI * 2), r = rand(10, 30); const f = makeFlower(); f.position.set(Math.cos(a) * r, 0.12, Math.sin(a) * r); world.add(f); }
+    for (let i = 0; i < 8; i++) {
+      const a = i / 8 * Math.PI * 2 + Math.PI / 8, x = Math.cos(a) * 9.8, z = Math.sin(a) * 9.8;
+      const pole = mesh(new THREE.CylinderGeometry(0.08, 0.1, 3, 8), M(0x495057)); pole.position.set(x, 1.5, z);
+      const lamp = mesh(new THREE.SphereGeometry(0.3, 12, 8), M(0xfff3bf, { emissive: 0xffe066, emissiveIntensity: 0.8 })); lamp.position.set(x, 3.1, z);
+      world.add(pole, lamp);
+    }
+
+    // player
+    setWeight(SAVE.weight); player.f = player.tf;
+    const fromSpot = this.spots.find(s => s.id === from);
+    if (fromSpot) { this.pos = fromSpot.at.clone().addScaledVector(fromSpot.dir, 2.2); this.face = Math.atan2(fromSpot.dir.x, fromSpot.dir.z); }
+    else { this.pos = new THREE.Vector3(0, 0, 7); this.face = Math.PI; }
+    player.g.position.copy(this.pos); player.g.rotation.set(0, this.face, 0); world.add(player.g);
+    this.near = null;
+    camera.position.set(this.pos.x, 10, this.pos.z + 12.5); camera.lookAt(this.pos.x, 1.2, this.pos.z - 1);
+    refreshTownHud();
+    if (SAVE.story) {
+      const lines = STORY[SAVE.story]; SAVE.story = null; save();
+      if (lines) setTimeout(() => { if (G.name === 'town') dialog(lines, refreshTownHud); }, 500);
+    }
+  },
+  makePortal(b) {
+    const g = new THREE.Group();
+    const base = mesh(new THREE.CylinderGeometry(2.8, 3.2, 0.4, 32), M(0x868e96)); base.position.y = 0.2; g.add(base);
+    this.pRing = mesh(new THREE.TorusGeometry(2.2, 0.35, 12, 40), new THREE.MeshStandardMaterial({ color: 0x7048e8, emissive: 0x7048e8, emissiveIntensity: 0.5 }));
+    this.pRing.position.y = 2.8; g.add(this.pRing);
+    this.pDisc = new THREE.Mesh(new THREE.CircleGeometry(2.0, 40), new THREE.MeshBasicMaterial({ color: 0xb197fc, transparent: true, opacity: 0.5, side: THREE.DoubleSide }));
+    this.pDisc.position.y = 2.8; g.add(this.pDisc);
+    const lab = makeLabel(b.label); lab.position.y = 6; g.add(lab);
+    // junk food castle in the distance
+    const castle = new THREE.Group(); castle.position.z = -17;
+    const wall = mesh(new THREE.BoxGeometry(16, 6, 2.5), M(0x5f3dc4)); wall.position.y = 3; castle.add(wall);
+    [[-7, 9], [0, 14], [7, 9]].forEach(([x, h]) => {
+      const t = mesh(new THREE.BoxGeometry(3.4, h, 3.4), M(0x7048e8)); t.position.set(x, h / 2, 0); castle.add(t);
+      const r = mesh(ROOF_G, M(0x9c36b5, { flatShading: true })); r.scale.set(4.2, 3, 4.2); r.position.set(x, h + 1.5, 0); castle.add(r);
+    });
+    const gateDoor = mesh(new THREE.BoxGeometry(3, 4, 0.3), M(0x2b2d42)); gateDoor.position.set(0, 2, 1.3); castle.add(gateDoor);
+    this.castleBurger = makeFood(SAVE.ended ? 'broccoli' : (chapter() ? chapter().boss.type : 'burger'));
+    this.castleBurger.scale.setScalar(4.5); this.castleBurger.position.set(0, 17.2, 0); castle.add(this.castleBurger);
+    g.add(castle);
+    return g;
+  },
+  onKey(code) {
+    const act = ['KeyE', 'Space', 'Enter', 'ShiftLeft', 'ShiftRight'].includes(code);
+    if (UI.dlg) { if (act) advanceDialog(); return; }
+    if (UI.modal) return;
+    if (act && this.near) { sfx.click(); this.near.act(); }
+  },
+  onEsc() {
+    if (UI.dlg) return;
+    if (UI.modal) closeModal(); else openSystem();
+  },
+  update(dt) {
+    this.t += dt;
+    const busy = UI.dlg || UI.modal;
+    const { ix, iz, il } = busy ? { ix: 0, iz: 0, il: 0 } : readMove();
+    const moving = il > 0.1;
+    this.pos.x += ix * 7.5 * dt; this.pos.z += iz * 7.5 * dt;
+    for (const c of this.cols) {
+      const dx = this.pos.x - c.x, dz = this.pos.z - c.z, d = Math.hypot(dx, dz), min = c.r + 0.6;
+      if (d < min && d > 0.001) { this.pos.x = c.x + dx / d * min; this.pos.z = c.z + dz / d * min; }
+    }
+    const pr = Math.hypot(this.pos.x, this.pos.z); if (pr > 30) this.pos.multiplyScalar(30 / pr);
+    if (moving) { let d = Math.atan2(ix, iz) - this.face; d = Math.atan2(Math.sin(d), Math.cos(d)); this.face += d * Math.min(1, dt * 12); }
+    player.g.position.copy(this.pos); player.g.rotation.y = this.face;
+    if (moving) runPose(player, this.t * 11, false, Math.min(1, il)); else idlePose(player, this.t);
+
+    // nearest interactable
+    let near = null, nd = 1e9;
+    for (const s of this.spots) { const d = Math.hypot(s.at.x - this.pos.x, s.at.z - this.pos.z); if (d < s.r && d < nd) { nd = d; near = s; } }
+    if (near !== this.near || this.wasBusy !== !!busy) {
+      this.near = near; this.wasBusy = !!busy;
+      const pb = $('prompt');
+      pb.classList.toggle('hidden', !near || !!busy);
+      if (near) pb.textContent = `${document.body.classList.contains('is-touch') ? '👆' : 'E'} · ${near.prompt}`;
+    }
+
+    // NPCs & props
+    const cg = this.coach.g, cdx = this.pos.x - cg.position.x, cdz = this.pos.z - cg.position.z;
+    idlePose(this.coach, this.t + 1);
+    if (Math.hypot(cdx, cdz) < 7) { cg.rotation.y = Math.atan2(cdx, cdz); this.coach.armR.rotation.z = 2.4 + Math.sin(this.t * 6) * 0.35; }
+    const alert = SAVE.ended ? false : chapterReady();
+    this.mark.visible = alert; this.talk.visible = !alert;
+    this.mark.position.y = this.talk.position.y = 3.4 + Math.sin(this.t * 3) * 0.15;
+    for (const j of this.joggers) {
+      j.ph += dt * 0.32;
+      const x = Math.cos(j.ph) * 12.5, z = Math.sin(j.ph) * 12.5;
+      j.p.g.position.set(x, 0, z); j.p.g.rotation.y = Math.atan2(-Math.sin(j.ph), Math.cos(j.ph));
+      runPose(j.p, this.t * 10 + j.ph * 3, false);
+    }
+    this.fTop.position.y = 2.3 + Math.sin(this.t * 2) * 0.1;
+    const ready = chapterReady();
+    this.pRing.rotation.z += dt * (ready ? 1.5 : 0.2);
+    this.pRing.material.emissiveIntensity = ready ? 0.6 + Math.sin(this.t * 4) * 0.3 : 0.1;
+    this.pDisc.material.color.set(ready ? 0xb197fc : 0x868e96);
+    this.pDisc.material.opacity = ready ? 0.55 + Math.sin(this.t * 3) * 0.15 : 0.35;
+    this.castleBurger.rotation.y += dt * 0.4;
+
+    // camera
+    const ct = new THREE.Vector3(this.pos.x, camera.aspect < 0.8 ? 14 : 10, this.pos.z + (camera.aspect < 0.8 ? 15 : 12.5));
+    camera.position.lerp(ct, Math.min(1, dt * 4));
+    camera.lookAt(camera.position.x, 1.2, camera.position.z - (ct.z - this.pos.z) - 1);
+    placeSun(this.pos.x, this.pos.z);
+  },
+};
+function readMove() {
+  let ix = 0, iz = 0;
+  if (keys.has('KeyA') || keys.has('ArrowLeft')) ix -= 1;
+  if (keys.has('KeyD') || keys.has('ArrowRight')) ix += 1;
+  if (keys.has('KeyW') || keys.has('ArrowUp')) iz -= 1;
+  if (keys.has('KeyS') || keys.has('ArrowDown')) iz += 1;
+  ix += joy.x; iz += joy.y;
+  const il = Math.hypot(ix, iz); if (il > 1) { ix /= il; iz /= il; }
+  return { ix, iz, il };
+}
+
+/* =========================================================
+   Flow: title / town / minigames / result
+   ========================================================= */
+const MODES = { menu: MenuMode, town: Town, runner: Runner, rhythm: Rhythm, arena: Arena, boss: Arena };
 
 function clearWorld() {
   world.clear(); clearParticles(); fxLayer.innerHTML = '';
@@ -1079,24 +1959,34 @@ function clearWorld() {
 }
 function startMode(name) {
   audio();
+  const from = G.name;
+  closeModal(); closeDialog();
   clearWorld();
-  Object.assign(G, { name, mode: MODES[name], weight: 100, start: 100, score: 0, time: 0, limit: 0, paused: false, over: false, shake: 0, extra: '' });
+  G.S = SAVE ? statTotals() : { str: 0, agi: 0, sta: 0, coin: 0 };
+  Object.assign(G, { name, mode: MODES[name], weight: 100, start: 100, score: 0, time: 0, limit: 0, paused: false, over: false, shake: 0, extra: '', choosing: false });
+  applyLook(player, SAVE ? lookFromSave() : {});
   setWeight(100); player.f = player.tf;
-  keys.clear();
-  G.mode.init();
-  const inGame = name !== 'menu';
-  $('menu').classList.toggle('hidden', inGame);
+  keys.clear(); joy.x = joy.y = 0;
+  G.mode.init(from);
+  const inGame = name !== 'menu' && name !== 'town';
+  const arenaLike = G.mode === Arena;
+  $('menu').classList.toggle('hidden', name !== 'menu');
+  $('townHud').classList.toggle('hidden', name !== 'town');
+  $('prompt').classList.add('hidden'); Town.near = null;
   $('hud').classList.toggle('hidden', !inGame);
-  $('result').classList.add('hidden'); $('pause').classList.add('hidden');
-  $('target').textContent = G.target;
+  $('result').classList.add('hidden'); $('pause').classList.add('hidden'); $('levelup').classList.add('hidden'); $('bossBar').classList.add('hidden');
+  $('targetLabel').innerHTML = arenaLike ? '한계 <b>130</b>kg' : `목표 <b>${G.target}</b>kg`;
+  $('xpWrap').classList.toggle('hidden', !arenaLike);
+  $('prog').style.background = '';
   $('hint').textContent = G.mode.hint || '';
   $('timeLabel').textContent = G.limit ? '남은 시간' : '시간';
-  document.body.classList.remove('m-runner', 'm-rhythm', 'm-arena');
-  if (inGame) document.body.classList.add('m-' + name);
-  if (!inGame) refreshBest();
+  $('dashBtn').textContent = name === 'town' ? '확인' : '대시';
+  document.body.classList.remove('m-runner', 'm-rhythm', 'm-arena', 'm-town', 'm-boss');
+  if (name !== 'menu') document.body.classList.add('m-' + name);
+  if (name === 'menu') refreshTitle();
 }
 function setPaused(p) {
-  if (G.over || G.name === 'menu') return;
+  if (G.over || G.name === 'menu' || G.name === 'town' || G.choosing) return;
   G.paused = p; $('pause').classList.toggle('hidden', !p);
 }
 function togglePause() { setPaused(!G.paused); }
@@ -1106,38 +1996,55 @@ function endGame(success, reason) {
   G.over = true; G.success = success; G.endT = 0;
   success ? sfx.win() : sfx.lose();
   const lost = G.start - G.weight;
-  const best = store.get('rw_best', {});
-  const prev = best[G.name];
-  const isBest = !prev || G.score > prev.score;
-  if (isBest) { best[G.name] = { score: G.score, lost: Math.round(lost * 10) / 10, clear: success || (prev && prev.clear) }; store.set('rw_best', best); }
-  else if (success && !prev.clear) { prev.clear = true; store.set('rw_best', best); }
+  let isBest = false;
+  if (G.name !== 'boss') {
+    const best = store.get('rw_best', {});
+    const prev = best[G.name];
+    isBest = !prev || G.score > prev.score;
+    if (isBest) { best[G.name] = { score: G.score, lost: Math.round(lost * 10) / 10, clear: success || (prev && prev.clear) }; store.set('rw_best', best); }
+    else if (success && !prev.clear) { prev.clear = true; store.set('rw_best', best); }
+  }
+  const rw = grantRewards(success);
   if (success) for (let i = 0; i < 4; i++) setTimeout(() => burst(player.g.position.clone().add(new THREE.Vector3(rand(-1, 1), 3, rand(-1, 1))), pick([0xff6b9a, 0xffd43b, 0x51cf66, 0x4dabf7]), 22, 7), i * 180);
   setTimeout(() => {
-    $('resTitle').textContent = success ? '성공! 🎉' : '아쉬워요 😵';
+    $('resTitle').textContent = success ? (G.name === 'boss' ? '보스 격파! 👑' : '성공! 🎉') : '아쉬워요 😵';
     $('resReason').innerHTML = reason;
     $('resStart').textContent = G.start + 'kg';
     $('resEnd').textContent = G.weight.toFixed(1) + 'kg';
     $('resLost').textContent = (lost >= 0 ? '-' : '+') + Math.abs(lost).toFixed(1) + 'kg';
     $('resScore').textContent = G.score.toLocaleString();
     $('resBest').classList.toggle('hidden', !isBest);
+    $('resReward').classList.toggle('hidden', !rw);
+    if (rw) $('resReward').innerHTML = `🎁 획득 보상 &nbsp; 🪙 +${rw.coins} &nbsp; ${MAT_ICON[rw.mat]} +${rw.matN} &nbsp; ⚖️ -${rw.kg}kg`
+      + `<small>마을 체중 ${SAVE.weight.toFixed(1)}kg${rw.cleared ? ` · 챕터 ${rw.cleared} 클리어!` : ''}</small>`;
+    $('retryBtn').classList.toggle('hidden', G.name === 'boss' && success);
+    $('menuBtn').textContent = SAVE ? '마을로 🏠' : '타이틀로';
     $('result').classList.remove('hidden');
     $('hud').classList.add('hidden');
   }, 900);
 }
-function refreshBest() {
-  const best = store.get('rw_best', {});
-  for (const k of ['runner', 'rhythm', 'arena']) {
-    const b = best[k];
-    $('best-' + k).textContent = b ? `🏆 최고 ${b.score.toLocaleString()}점 · ${b.lost >= 0 ? '-' : '+'}${Math.abs(b.lost)}kg${b.clear ? ' · 클리어 ✔' : ''}` : '';
-  }
+function refreshTitle() {
+  $('continueBtn').classList.toggle('hidden', !SAVE);
+  $('newBtn').classList.toggle('alt', !!SAVE);
+  $('newBtn').textContent = '새 게임'; $('newBtn').dataset.armed = '';
+  $('saveInfo').innerHTML = SAVE
+    ? `💾 ${chapter() ? `Ch.${SAVE.chapter} ${chapter().title}` : '엔딩 달성'} · ⚖️ ${SAVE.weight.toFixed(1)}kg · 🪙 ${SAVE.coins}`
+    : '처음 오셨네요! 새 게임으로 시작하세요.';
 }
-
-document.querySelectorAll('.card').forEach(c => c.addEventListener('click', () => { audio(); sfx.click(); startMode(c.dataset.mode); }));
+$('continueBtn').onclick = () => { sfx.click(); startMode('town'); };
+$('newBtn').onclick = () => {
+  sfx.click();
+  if (SAVE && !$('newBtn').dataset.armed) { $('newBtn').dataset.armed = '1'; $('newBtn').textContent = '정말 처음부터? 한 번 더 클릭'; return; }
+  SAVE = newSave(); save(); startMode('town');
+};
 $('retryBtn').onclick = () => { sfx.click(); startMode(G.name); };
-$('menuBtn').onclick = () => { sfx.click(); startMode('menu'); };
+$('menuBtn').onclick = () => { sfx.click(); startMode(SAVE ? 'town' : 'menu'); };
 $('pauseBtn').onclick = () => { audio(); togglePause(); };
 $('resumeBtn').onclick = () => setPaused(false);
-$('quitBtn').onclick = () => startMode('menu');
+$('quitBtn').onclick = () => startMode(SAVE ? 'town' : 'menu');
+$('townMenuBtn').onclick = () => { audio(); sfx.click(); if (!UI.dlg) openSystem(); };
+$('prompt').onclick = () => { audio(); if (Town.near && !UI.dlg && !UI.modal) { sfx.click(); Town.near.act(); } };
+
 
 /* =========================================================
    Main loop
@@ -1145,9 +2052,13 @@ $('quitBtn').onclick = () => startMode('menu');
 function updateHud(dt) {
   $('weight').textContent = G.weight.toFixed(1) + 'kg';
   wClassT -= dt; if (wClassT <= 0) $('weight').className = '';
-  $('prog').style.width = (clamp((G.start - G.weight) / (G.start - G.target), 0, 1) * 100) + '%';
+  if (G.mode === Arena) {
+    const hp = clamp((130 - G.weight) / 30, 0, 1); // full at <=100kg, empty at 130kg
+    $('prog').style.width = (hp * 100) + '%'; $('prog').style.background = `hsl(${Math.round(hp * 125)} 70% 52%)`;
+  } else $('prog').style.width = (clamp((G.start - G.weight) / (G.start - G.target), 0, 1) * 100) + '%';
   $('score').textContent = G.score.toLocaleString();
-  $('time').textContent = G.limit ? Math.max(0, Math.ceil(G.limit - G.time)) + 's' : Math.floor(G.time) + 's';
+  const sec = G.limit ? Math.max(0, Math.ceil(G.limit - G.time)) : Math.floor(G.time);
+  $('time').textContent = sec >= 60 ? `${Math.floor(sec / 60)}:${String(sec % 60).padStart(2, '0')}` : sec + 's';
   $('extra').textContent = G.extra;
 }
 function celebrate(dt) {
@@ -1167,7 +2078,7 @@ startMode('menu');
 (function loop() {
   requestAnimationFrame(loop);
   const dt = Math.min(clock.getDelta(), 0.05);
-  if (!G.paused) {
+  if (!G.paused && !G.choosing) {
     if (G.over) celebrate(dt);
     else {
       if (G.name !== 'menu' && !G.limit) G.time += dt;
@@ -1175,9 +2086,9 @@ startMode('menu');
     }
     updateParticles(dt);
     updatePlayerShape(player, dt);
-    if (G.name !== 'menu') updateHud(dt);
+    if (G.name !== 'menu' && G.name !== 'town') updateHud(dt);
   }
-  if (G.shake > 0 && !G.paused) {
+  if (G.shake > 0 && !G.paused && !G.choosing) {
     G.shake = Math.max(0, G.shake - dt);
     const s = G.shake * 0.6;
     camera.position.x += rand(-s, s); camera.position.y += rand(-s, s);
@@ -1186,7 +2097,7 @@ startMode('menu');
 })();
 
 // debug hook for automated checks
-window.__game = { G, startMode, player };
+window.__game = { G, startMode, player, render: () => renderer.render(scene, camera), get save() { return SAVE; }, Town, UI };
 </script>
 </body>
 </html>
