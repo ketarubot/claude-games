@@ -1322,7 +1322,47 @@ function takeAttack() {
   for (const k of ['punch', 'kick', 'special']) if (T - buf[k] < 0.15 && buf[k] > bt) { best = k; bt = buf[k]; }
   return best;
 }
-const MENU_MODES = new Set(['title', 'chapterSelect', 'stageSelect', 'difficulty', 'result', 'lose']);
+const MENU_MODES = new Set(['title', 'chapterSelect', 'stageSelect', 'difficulty', 'result', 'lose', 'pause']);
+const FIGHT_MODES = ['intro', 'fight', 'ko', 'roundEnd'];
+const PAUSE_BTN = { x: W / 2 + 12, y: 19, w: 14, h: 14 }; // 타이머 아래, 소리 버튼 오른쪽
+
+/* ---------------- 일시정지 ---------------- */
+function pauseGame() {
+  if (!FIGHT_MODES.includes(G.mode) || nickOpen()) return;
+  G.paused = { mode: G.mode, modeT: G.modeT, view: 'menu' };
+  for (const k in held) held[k] = false;
+  for (const k in buf) buf[k] = -9;
+  for (const b of document.querySelectorAll('#pad button.on')) b.classList.remove('on');
+  setMode('pause'); SFX.pop();
+  document.body.classList.remove('tagmode');
+  const story = G.game === 'story';
+  const leave = () => { G.paused = null; G.team = null; story ? goStageSelect() : goDifficulty(); };
+  setMenu([
+    { label: '계속하기', act: resumeGame },
+    { label: '조작 가이드', act: () => { G.paused.view = 'guide'; } },
+    { label: '처음부터 다시', act: () => { G.paused = null; startFight(); } },
+    { label: story ? '스테이지 선택으로' : '난이도 선택으로', act: leave },
+  ], 0, resumeGame);
+}
+function resumeGame() {
+  const pz = G.paused; if (!pz) return;
+  G.paused = null; G.mode = pz.mode; G.modeT = pz.modeT;
+  for (const k in held) held[k] = false;
+}
+const GUIDE_KEYS = () => (touchUI() ? [
+  ['이동', '◀ ▶'], ['점프', '▲'], ['펀치 / 킥', '펀치 · 킥'], ['막기', '막기'], ['필살기', '필살'],
+  ['대시', '◀◀ / ▶▶ 두 번 탭'], ['교대(협동)', '교대'], ['일시정지', '화면 위 ∥ 버튼'],
+] : [
+  ['이동', '← →  (A D)'], ['점프', '↑ / Space'], ['펀치', 'J'], ['킥', 'K'], ['막기', 'L / ↓'], ['필살기', 'I'],
+  ['대시', '←← →→ / Shift'], ['교대(협동)', 'O'], ['일시정지', 'Esc / P'], ['소리 켜기/끄기', 'M'],
+]);
+const GUIDE_TIPS = [
+  '점프 중 펀치·킥 = 점프킥',
+  '공격이 맞으면 바로 이어쳐서 콤보',
+  '맞기 직전 막기 = 퍼펙트 가드 (피해 0, 게이지 +20)',
+  '백스텝(뒤로 대시)은 잠깐 무적',
+  '게이지가 차면 필살기 (규민이는 절반만 차도 안경빔)',
+];
 const isMenu = () => MENU_MODES.has(G.mode) && G.menu;
 function menuNav(d) {
   const m = G.menu, n = m.items.length;
@@ -1348,6 +1388,7 @@ function menuTap(x, y) {
 }
 // 메뉴/대화/엔딩에서의 입력 (키보드와 터치 버튼 공용)
 function uiInput(k) {
+  if (G.mode === 'pause' && G.paused && G.paused.view === 'guide') { if (k) { G.paused.view = 'menu'; SFX.pop(); } return true; }
   if (isMenu()) {
     if (k === 'prev') menuNav(-1); else if (k === 'next') menuNav(1);
     else if (k === 'ok') menuConfirm(); else if (k === 'back' && G.menu.back) { SFX.pop(); G.menu.back(); }
@@ -1363,16 +1404,20 @@ function uiInput(k) {
   return false;
 }
 const UI_KEYS = { ArrowUp: 'prev', KeyW: 'prev', ArrowLeft: 'prev', KeyA: 'prev', ArrowDown: 'next', KeyS: 'next',
-  ArrowRight: 'next', KeyD: 'next', Enter: 'ok', Space: 'ok', KeyJ: 'ok', KeyZ: 'ok', Escape: 'back', Backspace: 'back' };
+  ArrowRight: 'next', KeyD: 'next', Enter: 'ok', Space: 'ok', KeyJ: 'ok', KeyZ: 'ok', Escape: 'back', Backspace: 'back', KeyP: 'back' };
 const KEYS = { ArrowLeft: 'left', KeyA: 'left', ArrowRight: 'right', KeyD: 'right', ArrowUp: 'up', KeyW: 'up', Space: 'up',
   ArrowDown: 'block', KeyS: 'block', KeyL: 'block', KeyJ: 'punch', KeyZ: 'punch', KeyK: 'kick', KeyX: 'kick',
   KeyI: 'special', KeyC: 'special', KeyO: 'tag', KeyV: 'tag', ShiftLeft: 'dash', ShiftRight: 'dash' };
 addEventListener('keydown', e => {
   if (nickOpen()) return; // 닉네임 입력 중에는 게임 키를 쓰지 않아요
   ac();
+  if (G.mode === 'pause' && G.paused && G.paused.view === 'guide') { // 가이드에서는 아무 키나 누르면 돌아가요
+    e.preventDefault(); if (!e.repeat) { G.paused.view = 'menu'; SFX.pop(); } return;
+  }
   if (e.code === 'KeyM') { if (!e.repeat) toggleMute(); return; }
   const ui = UI_KEYS[e.code];
   if (G.mode === 'ranking' && e.code === 'KeyN') { e.preventDefault(); rankNick(); return; }
+  if ((e.code === 'Escape' || e.code === 'KeyP') && FIGHT_MODES.includes(G.mode)) { e.preventDefault(); if (!e.repeat) pauseGame(); return; }
   if (MENU_MODES.has(G.mode) || G.mode === 'story' || G.mode === 'theEnd' || G.mode === 'ranking') {
     if (ui) { e.preventDefault(); if (!e.repeat) uiInput(ui); }
     return;
@@ -1383,7 +1428,8 @@ addEventListener('keydown', e => {
   if (!e.repeat) press(k);
 });
 addEventListener('keyup', e => { const k = KEYS[e.code]; if (k) release(k); });
-addEventListener('blur', () => { for (const k in held) held[k] = false; });
+addEventListener('blur', () => { for (const k in held) held[k] = false; pauseGame(); });
+document.addEventListener('visibilitychange', () => { if (document.hidden) pauseGame(); }); // 다른 탭/앱으로 가면 자동 일시정지
 
 const PAD_UI = { left: 'prev', up: 'prev', right: 'next', punch: 'ok', kick: 'ok', special: 'ok', block: 'back' };
 for (const b of document.querySelectorAll('#pad button')) {
@@ -1414,6 +1460,8 @@ const inRect = (x, y, r) => x >= r.x && x <= r.x + r.w && y >= r.y && y <= r.y +
 cv.addEventListener('pointerdown', e => {
   e.preventDefault(); ac();
   const { x, y } = toLogical(e), m = muteRect();
+  if (FIGHT_MODES.includes(G.mode) && x >= PAUSE_BTN.x - 3 && x <= PAUSE_BTN.x + PAUSE_BTN.w + 6 && y <= PAUSE_BTN.y + PAUSE_BTN.h + 4) { pauseGame(); return; }
+  if (G.mode === 'pause' && G.paused && G.paused.view === 'guide') { uiInput('ok'); return; }
   if (Math.abs(x - m.x - 6) < 10 && Math.abs(y - m.y - 5) < 9) { toggleMute(); return; }
   if (isMenu()) { menuTap(x, y); return; }
   if (G.mode === 'story') { if (inRect(x, y, SKIP_BTN)) dlgSkip(); else dlgAdvance(); return; }
@@ -1832,6 +1880,7 @@ function playerIntent() {
   return { move: (held.right ? 1 : 0) - (held.left ? 1 : 0), jump: T - buf.up < 0.1, block: held.block, attack: takeAttack(), dash };
 }
 function update(rawDt) {
+  if (G.mode === 'pause') { T += rawDt; document.body.classList.remove('tagmode'); return; } // 게임 시간 멈춤
   T += rawDt; G.modeT += rawDt;
   updateFx(rawDt);
   if (fx.hitStop > 0) { fx.hitStop -= rawDt; return; }
@@ -2045,7 +2094,7 @@ function drawParts() {
 
 /* ---------------- draw: UI ---------------- */
 function muteRect() {
-  const inFight = ['intro', 'fight', 'ko', 'roundEnd'].includes(G.mode);
+  const inFight = ['intro', 'fight', 'ko', 'roundEnd', 'pause'].includes(G.mode);
   return inFight ? { x: W / 2 - 6, y: 22 } : { x: W - 18, y: 4 };
 }
 function drawMute() {
@@ -2100,6 +2149,10 @@ function drawHUD() {
     }
   }
   drawMute();
+  if (G.mode !== 'pause') { // 일시정지 버튼 ∥
+    const { x, y } = PAUSE_BTN;
+    ctx.fillStyle = P.white; ctx.fillRect(x + 3, y + 2, 3, 10); ctx.fillRect(x + 8, y + 2, 3, 10);
+  }
   const sCost = me.id === 'gyumin' ? 50 : 100, sName = me.id === 'gyumin' ? '안경빔' : '필살';
   const myLabel = me.gauge >= sCost ? (touchUI() ? `${sName} OK!` : `${sName} OK! (I)`) : sName;
   gaugeBar(6, 136, 60, me.gauge, false, myLabel);
@@ -2260,6 +2313,31 @@ function drawRanking() {
   if (mineText) text(mineText, W / 2, 136, 8, P.cyan, 'center', null);
 }
 
+function drawPause() {
+  ctx.fillStyle = 'rgba(26,28,44,0.72)'; ctx.fillRect(0, 0, W, H);
+  if (G.paused && G.paused.view === 'guide') { drawGuide(); return; }
+  text('일시정지', W / 2, 30, 16, P.yellow);
+  drawMenu(W / 2, 46, 116, 15, 4);
+  text(touchUI() ? '화면 위 ∥ 버튼으로 언제든 멈출 수 있어요' : 'Esc 또는 P로 멈추고, 다시 누르면 계속해요', W / 2, 134, 8, P.lgray);
+}
+function drawGuide() {
+  box(6, 6, W - 12, 132, P.ink, P.white);
+  text('조작 가이드', W / 2, 16, 12, P.yellow, 'center', null);
+  const keys = GUIDE_KEYS();
+  keys.forEach(([label, key], i) => {
+    const y = 31 + i * 10;
+    text(label, 14, y, 8, P.lgray, 'left', null);
+    text(key, 124, y, 8, P.white, 'right', null);
+  });
+  ctx.fillStyle = P.gray; ctx.fillRect(130, 26, 1, 98);
+  let y = 31;
+  for (const tip of GUIDE_TIPS) {
+    wrapText(tip, 104, 8).forEach((ln, i) => { text((i ? '  ' : '• ') + ln, 136, y, 8, P.cyan, 'left', null); y += 9; });
+    y += 2;
+  }
+  text(touchUI() ? '화면이나 버튼을 누르면 돌아가요' : '아무 키나 누르면 돌아가요', W / 2, 131, 8, P.lgray, 'center', null);
+}
+
 function drawLose() {
   ctx.fillStyle = 'rgba(26,28,44,0.6)'; ctx.fillRect(0, 0, W, H);
   box(48, 18, W - 96, 108, P.white);
@@ -2314,7 +2392,7 @@ function draw() {
     if (G.mode !== 'story') for (const f of order) drawFighterOverlay(f);
   }
   ctx.restore();
-  const inFight = ['intro', 'fight', 'ko', 'roundEnd', 'result', 'lose'].includes(G.mode);
+  const inFight = ['intro', 'fight', 'ko', 'roundEnd', 'result', 'lose', 'pause'].includes(G.mode);
   if (inFight) drawHUD();
   if (G.mode === 'intro') {
     if (G.modeT < 1.1) {
@@ -2337,6 +2415,7 @@ function draw() {
   if (G.mode === 'story') drawDialog();
   if (G.mode === 'result') drawVsResult();
   if (G.mode === 'lose') drawLose();
+  if (G.mode === 'pause') drawPause();
   if (!inFight) drawMute();
   if (fx.flashT > 0) {
     ctx.globalAlpha = Math.min(0.5, fx.flashT * 4); ctx.fillStyle = fx.flashC; ctx.fillRect(0, 0, W, H); ctx.globalAlpha = 1;
