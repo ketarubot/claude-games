@@ -1125,17 +1125,32 @@ const NICK_FLAG = 'gyumin-nick-set'; // 닉네임이 있는 기기만 시작할 
 // 서버가 "잘못된 기록"이라고 답한 코드: 다시 보내도 소용없으니 대기열에서 버려요.
 const DROP_CODES = new Set(['GV001', '23514', '23505', '22P02', '22003', '22007', '22008']);
 const NET = { sb: null, ready: null, uid: null, nick: null, busy: null };
+// 저장된 로그인의 계정이 서버에서 사라졌을 때(계정 삭제 등) 받는 오류들
+const AUTH_GONE = new Set(['user_not_found', 'bad_jwt', 'session_not_found', 'refresh_token_not_found']);
+const authGone = err => !!err && (AUTH_GONE.has(err.code) || err.status === 401 || err.status === 403 || /does not exist|not found/i.test(err.message || ''));
+// 이 기기의 로그인 정보를 버리고 새 익명 계정으로 시작해요.
+async function newAnonSession() {
+  try { await NET.sb.auth.signOut({ scope: 'local' }); } catch (e) {}
+  const r = await NET.sb.auth.signInAnonymously();
+  if (r.error) throw r.error;
+  NET.nick = null; saveJSON(NICK_FLAG, 0);
+  NET.uid = r.data.session.user.id;
+  return r.data.session;
+}
 function netInit() {
   if (NET.ready) return NET.ready;
   NET.ready = (async () => {
     if (!window.supabase || !window.supabase.createClient) throw new Error('supabase sdk unavailable');
     NET.sb = NET.sb || window.supabase.createClient(SB_URL, SB_KEY);
     let session = (await NET.sb.auth.getSession()).data.session;
-    if (!session) {
-      const r = await NET.sb.auth.signInAnonymously();
-      if (r.error) throw r.error;
-      session = r.data.session;
+    if (session) { // 서버에 이 계정이 아직 있는지 확인 (지워졌으면 새 계정, 네트워크 오류면 오프라인 처리)
+      const u = await NET.sb.auth.getUser();
+      if (u.error || !u.data || !u.data.user) {
+        if (authGone(u.error)) session = await newAnonSession();
+        else throw u.error || new Error('auth check failed');
+      }
     }
+    if (!session) session = await newAnonSession();
     NET.uid = session.user.id;
     const { data, error } = await NET.sb.from('players').select('nickname').eq('id', NET.uid).maybeSingle();
     if (error) throw error;
@@ -1166,7 +1181,11 @@ function netFlush() {
 }
 function netSetNickname(nick) {
   return netInit().then(async () => {
-    const { data, error } = await NET.sb.rpc('set_nickname', { p_nickname: nick });
+    let { data, error } = await NET.sb.rpc('set_nickname', { p_nickname: nick });
+    if (error && error.code === '23503') { // 로그인은 남았는데 계정이 서버에서 지워짐 → 새 계정으로 한 번 더
+      await newAnonSession();
+      ({ data, error } = await NET.sb.rpc('set_nickname', { p_nickname: nick }));
+    }
     if (error) throw error;
     NET.nick = data;
     saveJSON(NICK_FLAG, 1);
