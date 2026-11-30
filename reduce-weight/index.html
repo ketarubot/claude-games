@@ -97,6 +97,16 @@
   .choice.evo { border-color: #fcc419; background: linear-gradient(#fff9db, #fff); box-shadow: 0 0 0 3px rgba(252,196,25,.35); }
   .choice .ct.evo { background: linear-gradient(90deg, #f59f00, #e64980); }
   .choice .cr { font-size: 12px; color: #7048e8; }
+  .seg { display: flex; gap: 10px; flex-wrap: wrap; }
+  .segb { flex: 1 1 200px; border: 3px solid #ffd9e6; background: #fff; border-radius: 16px; padding: 10px 12px; font-size: 18px; color: var(--ink); text-align: left; }
+  .segb small { display: block; font-size: 13px; color: #777; margin-top: 2px; }
+  .segb.on { border-color: var(--pink); background: #fff0f6; }
+  .diffs { display: grid; grid-template-columns: repeat(10, 1fr); gap: 6px; }
+  .dbtn { border: none; border-radius: 12px; padding: 10px 0; font-size: 18px; color: #fff; background: hsl(var(--h) 60% 55%); opacity: .55; }
+  .dbtn.on { opacity: 1; outline: 3px solid var(--ink); outline-offset: 1px; }
+  .dnum { font-weight: normal; color: var(--pink); font-size: 20px; }
+  .dinfo { background: #f8f9fa; border-radius: 14px; padding: 10px 12px; margin-top: 10px; font-size: 15px; text-align: center; line-height: 1.5; }
+  .dinfo b { font-weight: normal; color: #e8590c; }
   .recipe { background: #fff9db; border-radius: 14px; padding: 8px 12px; margin-bottom: 6px; font-size: 15px; }
   .recipe b { font-weight: normal; color: #e8590c; } .recipe small { display: block; color: #777; font-size: 13px; }
 
@@ -268,6 +278,7 @@ import * as THREE from 'three';
 const $ = id => document.getElementById(id);
 const rand = (a, b) => a + Math.random() * (b - a);
 const pick = arr => arr[Math.floor(Math.random() * arr.length)];
+const fmtTime = t => `${Math.floor(t / 60)}:${String(Math.floor(t % 60)).padStart(2, '0')}`;
 const clamp = THREE.MathUtils.clamp;
 const store = {
   get(k, d) { try { const v = localStorage.getItem(k); return v ? JSON.parse(v) : d; } catch (e) { return d; } },
@@ -1074,13 +1085,25 @@ const EVO = {
   broccoli: { pair: 'magnet',  icon: '🥗', name: '샐러드 폭격', info: '거대한 채소 폭탄 5발이 넓게 폭발해요', stat: { cd: 1.5, n: 5, dmg: 70, r: 3.6 } },
 };
 const START_WEAPONS = ['water', 'dumbbell', 'sweat', 'broccoli'];
+// Survival difficulty 1–10 scales exponentially
+const DIFF = d => ({ hp: 1.35 ** (d - 1), dmg: 1.12 ** (d - 1), spawn: 1.07 ** (d - 1), spd: 1 + 0.03 * (d - 1), rew: 1.2 ** (d - 1) });
+// Boss rotation for normal / endless survival (endless loops with stronger bosses)
+const SEQ_BOSSES = [
+  { type: 'burger', kind: 1, name: '거대 버거' }, { type: 'cake', kind: 1, name: '거대 케이크' }, { type: 'pizza', kind: 1, name: '거대 피자' },
+  { type: 'donut', kind: 2, name: '거대 도넛' }, { type: 'burger', kind: 1, name: '정크푸드 대왕', scale: 3.4 },
+];
+const survivalCfg = () => ({ mode: 'normal', diff: 1, ...(SAVE && SAVE.arenaCfg) });
 
 const Arena = {
-  hint: 'WASD / 방향키 이동 · Shift / Space 대시 · 공격은 자동! 레벨업하면 1·2·3으로 선택',
+  hint: 'WASD / 방향키 이동 · Shift / Space 대시 · 공격은 자동 · 레벨업은 1·2·3 · 👑 보스를 쓰러뜨리세요!',
   init() {
     scene.background = SKY; scene.fog.color.set(0xffe6f2);
     this.bossStage = G.name === 'boss';
-    G.target = 130; G.limit = this.bossStage ? 150 : 180;
+    const cfg = this.bossStage ? { mode: 'story', diff: 1 } : survivalCfg();
+    this.cfgMode = cfg.mode; this.diff = cfg.diff; this.D = DIFF(cfg.diff);
+    this.bossKills = 0; this.bossSpawned = 0; this.curBoss = null; this.nextBossT = 40; this.nextRing = 30;
+    if (!this.bossStage) { G.bestKey = `arena_${cfg.mode}_d${cfg.diff}`; G.extraLabel = `${cfg.mode === 'endless' ? '♾️ 무한' : '🏁 일반'} · 난이도 ${cfg.diff}`; }
+    G.target = 130; G.limit = this.bossStage ? 150 : 0;
     const ground = mesh(new THREE.CircleGeometry(100, 48), M(0x8fd47f), false); ground.rotation.x = -Math.PI / 2; world.add(ground);
     const field = mesh(new THREE.CircleGeometry(ARENA_R + 0.6, 96), M(0xa9e39b), false); field.rotation.x = -Math.PI / 2; field.position.y = 0.01; world.add(field);
     const path = mesh(new THREE.RingGeometry(ARENA_R + 0.6, ARENA_R + 2.4, 96), M(0xf1dcb5), false); path.rotation.x = -Math.PI / 2; path.position.y = 0.02; world.add(path);
@@ -1099,7 +1122,7 @@ const Arena = {
     this.inv = { [sw]: 1 }; this.evo = {}; this.sauna = 0; this.cds = { water: 0.6, broccoli: 1.5 }; this.sweatT = 0;
     this.events = this.bossStage
       ? [{ t: 2, fn: 'final' }, { t: 40, fn: 'ring' }, { t: 80, fn: 'ring' }, { t: 120, fn: 'ring' }]
-      : [{ t: 45, fn: 'ring' }, { t: 60, fn: 'boss', type: 1 }, { t: 100, fn: 'ring' }, { t: 120, fn: 'boss', type: 2 }, { t: 150, fn: 'ring' }];
+      : [];
     this.aura = new THREE.Mesh(new THREE.CircleGeometry(1, 48), new THREE.MeshBasicMaterial({ color: 0x74c0fc, transparent: true, opacity: 0.22, depthWrite: false }));
     this.aura.rotation.x = -Math.PI / 2; this.aura.visible = false; world.add(this.aura);
     this.orbit = new THREE.Group(); world.add(this.orbit); this.orbitKey = '';
@@ -1138,8 +1161,8 @@ const Arena = {
     m.position.copy(at || this.spawnPoint());
     const r = Math.hypot(m.position.x, m.position.z); if (r > ARENA_R - 1) m.position.multiplyScalar((ARENA_R - 1) / r);
     world.add(m);
-    const hp = hpOverride ?? (boss === 2 ? 1400 : boss ? 550 : def.hp * (1 + this.t / 80));
-    const e = { m, type, def, hp, max: hp, scale, boss, spd: boss ? 2.5 : def.spd * rand(0.9, 1.1),
+    const hp = hpOverride ?? (boss === 2 ? 1400 : boss ? 550 : def.hp * (1 + this.t / 80)) * this.D.hp;
+    const e = { m, type, def, hp, max: hp, scale, boss, spd: (boss ? 2.5 : def.spd * rand(0.9, 1.1)) * this.D.spd,
                 r: boss === 2 ? 2.2 : 0.55 * def.size * scale, kb: new THREE.Vector3(), hitT: 0, dbCd: 0, dashHit: -1, ph: rand(0, 6) };
     e.name = boss === 2 ? '거대 도넛' : '거대 ' + ({ donut: '도넛', cake: '케이크', burger: '버거', pizza: '피자' })[type];
     this.enemies.push(e); return e;
@@ -1149,6 +1172,16 @@ const Arena = {
     if (t < 25) return r < 0.75 ? 'donut' : 'cake';
     if (t < 70) return r < 0.5 ? 'donut' : r < 0.75 ? 'cake' : 'burger';
     return r < 0.35 ? 'donut' : r < 0.6 ? 'cake' : r < 0.88 ? 'burger' : 'pizza';
+  },
+  spawnSeqBoss() {
+    const i = this.bossSpawned++, B = SEQ_BOSSES[i % SEQ_BOSSES.length], round = Math.floor(i / SEQ_BOSSES.length);
+    const hp = 500 * 1.5 ** i * this.D.hp;
+    const e = this.spawnEnemy(B.type, this.spawnPoint(15), B.kind, hp);
+    if (B.scale) { e.scale = B.scale; e.r = 0.55 * e.def.size * B.scale; }
+    e.name = B.name + (round ? ` +${round}` : ''); e.seqBoss = true; e.sumT = 8;
+    this.curBoss = e;
+    judge(`👑 ${e.name}`, this.cfgMode === 'endless' ? `${i + 1}번째 보스` : `보스 ${i + 1} / 5`);
+    sfx.hit(); G.shake = 0.4;
   },
   runEvent(ev) {
     if (ev.fn === 'final') {
@@ -1188,6 +1221,14 @@ const Arena = {
       this.dropHeal(p, 'broccoli', -8);
       judge('보스 격파! 👑'); sfx.smash(); G.shake = 0.5;
       if (e.final) endGame(true, `${e.name}을(를) 물리쳤어요! 🎉<br><small>Lv ${this.level} · ${this.kills}마리 격파</small>`);
+      if (e.seqBoss) {
+        this.curBoss = null; this.bossKills++; this.nextBossT = this.t + 15; G.score += 300 * this.bossKills;
+        if (this.cfgMode === 'normal' && this.bossKills >= 5) {
+          for (const o of this.enemies) if (!o.dead) { burst(o.m.position.clone().setY(0.8), o.def.color, 4, 4); world.remove(o.m); o.dead = true; }
+          G.score += 3000;
+          endGame(true, `보스 5마리 격파! 공원을 지켜냈어요 💪<br><small>난이도 ${this.diff} · Lv ${this.level} · ${this.kills}마리 격파 · ${fmtTime(this.t)}</small>`);
+        }
+      }
     } else {
       burst(p, e.def.color, 6, 4);
       this.dropGem(p, e.def.xp);
@@ -1392,7 +1433,11 @@ const Arena = {
     const mul = this.mul();
     // events & spawning
     for (const ev of this.events) if (!ev.done && this.t >= ev.t) { ev.done = true; this.runEvent(ev); }
-    this.spawnAcc += dt * Math.min(9, 0.9 + this.t * 0.045) * (this.bossStage ? 0.7 : 1);
+    this.spawnAcc += dt * Math.min(9, 0.9 + this.t * 0.045) * (this.bossStage ? 0.7 : this.D.spawn);
+    if (!this.bossStage) {
+      if (this.t >= this.nextRing) { this.nextRing += 50; this.runEvent({ fn: 'ring' }); }
+      if (!this.curBoss && this.t >= this.nextBossT && (this.cfgMode === 'endless' || this.bossSpawned < 5)) this.spawnSeqBoss();
+    }
     while (this.spawnAcc >= 1) { this.spawnAcc -= 1; if (this.enemies.length < 110) this.spawnEnemy(this.pickType()); }
 
     // player movement
@@ -1445,12 +1490,12 @@ const Arena = {
       e.hitT = Math.max(0, e.hitT - dt); e.dbCd = Math.max(0, e.dbCd - dt);
       m.scale.setScalar(e.scale * (1 + e.hitT * 1.6));
       if (e.boss && (!boss || e.final)) boss = e;
-      if (e.final) { e.sumT -= dt; if (e.sumT <= 0) { e.sumT = 9; summon.push(e); } }
+      if (e.final || e.seqBoss) { e.sumT -= dt; if (e.sumT <= 0) { e.sumT = 9; summon.push(e); } }
       const touch = dist < e.r + 0.35 * player.f + 0.15;
       if (touch && this.dash > 0 && e.dashHit !== this.dashId) { e.dashHit = this.dashId; this.hurt(e, 30 * mul.dmg, 8); }
       else if (touch && this.invul <= 0 && this.dash <= 0) {
         this.invul = 0.6;
-        changeWeight((e.boss ? 5 : e.def.dmg) * Math.max(0.5, 1 - 0.05 * G.S.sta), this.pos.clone().add(new THREE.Vector3(0, 3, 0)), '💥 ');
+        changeWeight((e.boss ? 5 : e.def.dmg) * this.D.dmg * Math.max(0.5, 1 - 0.05 * G.S.sta), this.pos.clone().add(new THREE.Vector3(0, 3, 0)), '💥 ');
         sfx.hit(); G.shake = Math.max(G.shake, 0.25);
         e.kb.x -= tx * 6; e.kb.z -= tz * 6;
       }
@@ -1501,16 +1546,14 @@ const Arena = {
     $('weps').textContent = Object.keys(this.inv).map(k => this.evo[k] ? EVO[k].icon + '★' : UPG[k].icon + this.inv[k]).join(' ');
     $('bossBar').classList.toggle('hidden', !boss);
     if (boss) { $('bossName').textContent = '👑 ' + boss.name; $('bossHp').style.width = Math.max(0, boss.hp / boss.max * 100) + '%'; }
-    G.extra = `🍩 ${this.kills}마리 격파 · 🐢 ${Math.round(spdF * 100)}%` + (this.dashCd > 0 ? '' : ' · 대시 ✔');
+    G.extra = (this.bossStage ? '' : `${G.extraLabel} · 👑 ${this.bossKills}${this.cfgMode === 'normal' ? '/5' : ''} · `) + `🍩 ${this.kills} · 🐢 ${Math.round(spdF * 100)}%` + (this.dashCd > 0 ? '' : ' · 대시 ✔');
 
-    if (G.weight >= 130) endGame(false, `정크푸드 군단에게 압도당했어요... 🍩<br><small>Lv ${this.level} · ${this.kills}마리 격파 · ${Math.floor(this.t)}초 생존</small>`);
-    else if (this.t >= G.limit && !G.over && this.bossStage) endGame(false, `시간 초과... 보스가 도망쳤어요 💨<br><small>Lv ${this.level} · ${this.kills}마리 격파</small>`);
-    else if (this.t >= G.limit && !G.over) {
-      for (const e of this.enemies) { burst(e.m.position.clone().setY(0.8), e.def.color, 4, 4); world.remove(e.m); }
-      this.enemies = [];
-      G.score += 2000;
-      endGame(true, `3분 생존! 정크푸드 군단을 이겨냈어요 💪<br><small>Lv ${this.level} · ${this.kills}마리 격파</small>`);
+    const stats = `<small>${this.bossStage ? '' : `난이도 ${this.diff} · 👑 보스 ${this.bossKills}마리 · `}Lv ${this.level} · ${this.kills}마리 격파 · ${fmtTime(this.t)} 생존</small>`;
+    if (G.weight >= 130 && !G.over) {
+      if (this.cfgMode === 'endless') { G.titleOverride = '🏁 무한 모드 종료'; endGame(false, `끝까지 버텼어요! 기록을 확인하세요<br>${stats}`); }
+      else endGame(false, `정크푸드 군단에게 압도당했어요... 🍩<br>${stats}`);
     }
+    else if (this.bossStage && this.t >= G.limit && !G.over) endGame(false, `시간 초과... 보스가 도망쳤어요 💨<br>${stats}`);
   },
 };
 
@@ -1568,7 +1611,7 @@ const CHAPTERS = [
     quests: [{ text: '러너 클리어 1회', key: 'runnerClear', goal: 1 }, { text: '리듬 PERFECT 누적 40개', key: 'perfects', goal: 40 }, { text: '체중 102kg 이하', weight: 102 }],
     taunt: [['케이크 여왕', '오호호~ 디저트 배는 따로 있는 법이지요.'], ['케이크 여왕', '생크림의 달콤함에 빠져 보시겠어요?']] },
   { title: '도넛 제국의 최후', boss: { name: '도넛 황제', type: 'donut', kind: 2, hp: 2400 },
-    quests: [{ text: '서바이벌 3분 생존', key: 'arenaClear', goal: 1 }, { text: '스탯 레벨 합계 9 이상', statSum: 9 }, { text: '체중 92kg 이하', weight: 92 }],
+    quests: [{ text: '서바이벌 클리어 (무한 모드는 3분 생존)', key: 'arenaClear', goal: 1 }, { text: '스탯 레벨 합계 9 이상', statSum: 9 }, { text: '체중 92kg 이하', weight: 92 }],
     taunt: [['도넛 황제', '가운데가 비어 있으니 칼로리도 0이라네!'], ['도넛 황제', '짐의 설탕 제국은 무너지지 않는다!']] },
 ];
 const STORY = {
@@ -1620,9 +1663,10 @@ function grantRewards(success) {
   let coins = 0, mat, matN = 0, kg = 0;
   if (n === 'runner') { coins = G.score / 20; mat = 'agi'; matN = 2 + Math.floor(m.dist / 300); kg = 0.6 + m.dist / 1000; }
   else if (n === 'rhythm') { coins = G.score / 150; mat = 'str'; matN = 2 + Math.floor(m.counts.perfect / 12); kg = 0.5 + m.counts.perfect * 0.02 + m.counts.good * 0.01; }
-  else { coins = G.score / 12; mat = 'sta'; matN = 2 + Math.floor(m.t / 30); kg = 0.5 + m.t / 60 * 0.8 + m.kills * 0.004; }
+  else { coins = G.score / 12 + (m.bossKills || 0) * 40; mat = 'sta'; matN = 2 + Math.floor(m.t / 30) + (m.bossKills || 0); kg = Math.min(8, 0.5 + m.t / 60 * 0.8 + m.kills * 0.004); }
   if (success) { coins += n === 'boss' ? 300 * SAVE.chapter : 50; matN += 3; kg += n === 'boss' ? 2.5 : n === 'arena' ? 1.5 : 1.0; }
-  coins = Math.round(coins * (1 + G.S.coin));
+  const dm = n === 'arena' ? m.D.rew : 1; // higher survival difficulty pays more
+  coins = Math.round(coins * dm * (1 + G.S.coin)); matN = Math.round(matN * dm);
   kg = Math.round(kg * 10) / 10;
   SAVE.coins += coins; SAVE.mat[mat] += matN;
   SAVE.weight = Math.max(60, Math.round((SAVE.weight - kg) * 10) / 10);
@@ -1630,7 +1674,7 @@ function grantRewards(success) {
   inc('plays');
   if (n === 'runner' && success) inc('runnerClear');
   if (n === 'rhythm') inc('perfects', m.counts.perfect);
-  if (n === 'arena' && success) inc('arenaClear');
+  if (n === 'arena' && (success || (m.cfgMode === 'endless' && m.t >= 180))) inc('arenaClear');
   let cleared = null;
   if (n === 'boss' && success) {
     cleared = SAVE.chapter;
@@ -1723,7 +1767,7 @@ function openHome() {
       <div class="stat"><b>💪${s.str} 👟${s.agi} ❤️${s.sta}</b><small>스탯 (장비 포함)</small></div>
       <div class="stat"><b>👟${SAVE.mat.agi} 💪${SAVE.mat.str} ❤️${SAVE.mat.sta}</b><small>보유 재료</small></div>
     </div>
-    <p class="reason">🏆 최고 기록 · 러너 ${rec('runner')} · 리듬 ${rec('rhythm')} · 서바이벌 ${rec('arena')}</p>
+    <p class="reason">🏆 최고 기록 · 러너 ${rec('runner')} · 리듬 ${rec('rhythm')}<br>서바이벌 일반 ${survBest('normal')} · 무한 ${survBest('endless')}</p>
     <div class="btns"><button class="btn" id="hRest">😴 쉬고 나가기</button><button class="btn alt" id="hTitle">타이틀로</button></div>`, body => {
     body.querySelector('#hRest').onclick = () => { sfx.click(); closeModal(); };
     body.querySelector('#hTitle').onclick = () => { sfx.click(); startMode('menu'); };
@@ -1819,6 +1863,35 @@ function makeWeaponRack() {
   const lab = makeLabel('⚔️ 무기 거치대', 5); lab.position.y = 3; g.add(lab);
   return g;
 }
+function survBest(mode) {
+  const best = store.get('rw_best', {});
+  let top = null;
+  for (let d = 10; d >= 1; d--) { const b = best[`arena_${mode}_d${d}`]; if (b) { top = `난이도 ${d} · ${b.score.toLocaleString()}점`; break; } }
+  return top || '-';
+}
+function openSurvivalSetup(draft) {
+  const cfg = draft || survivalCfg(), D = DIFF(cfg.diff);
+  const b = store.get('rw_best', {})[`arena_${cfg.mode}_d${cfg.diff}`];
+  const diffs = Array.from({ length: 10 }, (_, i) => i + 1).map(d =>
+    `<button class="dbtn ${d === cfg.diff ? 'on' : ''}" data-d="${d}" style="--h:${120 - (d - 1) * 13}">${d}</button>`).join('');
+  const f = v => v < 10 ? v.toFixed(2) : v.toFixed(1);
+  const sw = UPG[START_WEAPONS.includes(SAVE.startWeapon) ? SAVE.startWeapon : 'water'];
+  openModal(`<h2>🌳 공원 서바이벌</h2><p class="reason">모드와 난이도를 고르세요 · 시작 무기 ${sw.icon} ${sw.name} (광장 무기 거치대에서 변경)</p>
+    <h4 class="slotTitle">모드</h4>
+    <div class="seg">
+      <button class="segb ${cfg.mode === 'normal' ? 'on' : ''}" data-m="normal">🏁 일반 모드<small>보스 5마리를 쓰러뜨리면 클리어</small></button>
+      <button class="segb ${cfg.mode === 'endless' ? 'on' : ''}" data-m="endless">♾️ 무한 모드<small>쓰러질 때까지 점점 강한 보스가 계속 등장</small></button>
+    </div>
+    <h4 class="slotTitle">난이도 <b class="dnum">${cfg.diff}</b> / 10</h4>
+    <div class="diffs">${diffs}</div>
+    <div class="dinfo">적 체력 ×${f(D.hp)} · 적 피해 ×${f(D.dmg)} · 적 수 ×${f(D.spawn)} · 적 속도 ×${f(D.spd)}<br><b>보상 ×${f(D.rew)}</b></div>
+    <p class="reason">🏆 이 설정 최고 기록: ${b ? `${b.score.toLocaleString()}점${b.bosses != null ? ` · 보스 ${b.bosses}마리` : ''}${b.t != null ? ` · ${fmtTime(b.t)}` : ''}` : '없음'}</p>
+    <div class="btns"><button class="btn big" id="svStart">시작! ▶</button></div>`, body => {
+    body.querySelectorAll('[data-m]').forEach(x => x.onclick = () => { sfx.click(); openSurvivalSetup({ ...cfg, mode: x.dataset.m }); });
+    body.querySelectorAll('[data-d]').forEach(x => x.onclick = () => { sfx.click(); openSurvivalSetup({ ...cfg, diff: +x.dataset.d }); });
+    body.querySelector('#svStart').onclick = () => { SAVE.arenaCfg = cfg; save(); startMode('arena'); };
+  });
+}
 function openArmory() {
   const cur = START_WEAPONS.includes(SAVE.startWeapon) ? SAVE.startWeapon : 'water';
   const rows = START_WEAPONS.map(w => `<div class="rowItem"><span class="ic">${UPG[w].icon}</span><div class="mid"><b>${UPG[w].name}</b><small>${UPG[w].info[0]}</small></div>
@@ -1852,7 +1925,7 @@ const Town = {
     const B = [
       { id: 'runner', kind: 'gate', x: -20, z: 0, color: 0xff922b, label: '🏃 러닝 트랙', prompt: '러닝 트랙 들어가기 (다이어트 러너 · 👟 획득)', act: () => startMode('runner') },
       { id: 'rhythm', kind: 'house', x: -12, z: -16, w: 8, d: 6, h: 4.5, wall: 0xffc9de, roof: 0xff6b9a, label: '💪 체육관', prompt: '체육관 들어가기 (피트니스 리듬 · 💪 획득)', act: () => startMode('rhythm') },
-      { id: 'arena', kind: 'gate', leafy: true, x: 12, z: -16, color: 0x9c6b3e, label: '🌳 공원', prompt: '공원 들어가기 (공원 서바이벌 · ❤️ 획득)', act: () => startMode('arena') },
+      { id: 'arena', kind: 'gate', leafy: true, x: 12, z: -16, color: 0x9c6b3e, label: '🌳 공원', prompt: '공원 들어가기 (공원 서바이벌 · ❤️ 획득)', act: () => openSurvivalSetup() },
       { id: 'train', kind: 'house', x: 20, z: 0, w: 7, d: 6, h: 4, wall: 0xd0ebff, roof: 0x4dabf7, label: '🏋️ 트레이닝 센터', prompt: '트레이닝 센터 (스탯 강화)', act: openTraining },
       { id: 'shop', kind: 'house', x: -12, z: 14, w: 6.5, d: 5, h: 3.6, wall: 0xfff3bf, roof: 0xf59f00, label: '🛍️ 장비 상점', prompt: '장비 상점 (장비 구매 · 장착)', act: openShop },
       { id: 'home', kind: 'house', x: 12, z: 14, w: 5.5, d: 5, h: 3.2, wall: 0xffe8cc, roof: 0xe8590c, label: '🏠 우리 집', prompt: '우리 집 (상태 · 기록)', act: openHome },
@@ -2030,7 +2103,7 @@ function startMode(name) {
   closeModal(); closeDialog();
   clearWorld();
   G.S = SAVE ? statTotals() : { str: 0, agi: 0, sta: 0, coin: 0 };
-  Object.assign(G, { name, mode: MODES[name], weight: 100, start: 100, score: 0, time: 0, limit: 0, paused: false, over: false, shake: 0, extra: '', choosing: false });
+  Object.assign(G, { name, mode: MODES[name], weight: 100, start: 100, score: 0, time: 0, limit: 0, paused: false, over: false, shake: 0, extra: '', choosing: false, titleOverride: null, bestKey: null });
   applyLook(player, SAVE ? lookFromSave() : {});
   setWeight(100); player.f = player.tf;
   keys.clear(); joy.x = joy.y = 0;
@@ -2066,15 +2139,15 @@ function endGame(success, reason) {
   let isBest = false;
   if (G.name !== 'boss') {
     const best = store.get('rw_best', {});
-    const prev = best[G.name];
+    const bk = G.bestKey || G.name, prev = best[bk];
     isBest = !prev || G.score > prev.score;
-    if (isBest) { best[G.name] = { score: G.score, lost: Math.round(lost * 10) / 10, clear: success || (prev && prev.clear) }; store.set('rw_best', best); }
+    if (isBest) { best[bk] = { score: G.score, t: Math.floor(G.mode.t || G.time), bosses: G.mode.bossKills, lost: Math.round(lost * 10) / 10, clear: success || (prev && prev.clear) }; store.set('rw_best', best); }
     else if (success && !prev.clear) { prev.clear = true; store.set('rw_best', best); }
   }
   const rw = grantRewards(success);
   if (success) for (let i = 0; i < 4; i++) setTimeout(() => burst(player.g.position.clone().add(new THREE.Vector3(rand(-1, 1), 3, rand(-1, 1))), pick([0xff6b9a, 0xffd43b, 0x51cf66, 0x4dabf7]), 22, 7), i * 180);
   setTimeout(() => {
-    $('resTitle').textContent = success ? (G.name === 'boss' ? '보스 격파! 👑' : '성공! 🎉') : '아쉬워요 😵';
+    $('resTitle').textContent = G.titleOverride || (success ? (G.name === 'boss' ? '보스 격파! 👑' : '성공! 🎉') : '아쉬워요 😵');
     $('resReason').innerHTML = reason;
     $('resStart').textContent = G.start + 'kg';
     $('resEnd').textContent = G.weight.toFixed(1) + 'kg';
