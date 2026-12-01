@@ -1626,7 +1626,7 @@ const GUIDE_KEYS = () => (touchUI() ? [
 ]);
 const GUIDE_TIPS = [
   '바닥에 그림자·빛 원이 보이면 피하기!',
-  '공격이 맞으면 바로 이어쳐서 콤보',
+  '3번 연속 막으면 상대를 튕겨내요 (콤보 기회!)',
   '맞기 직전 막기 = 퍼펙트 가드 (피해 0, 게이지 +20)',
   '대시는 점프 중에도 한 번! 백스텝은 잠깐 무적',
   '게이지가 차면 필살기 (규민이는 절반만 차도 안경빔)',
@@ -2067,10 +2067,14 @@ function applyHit(att, def, d, px, py, name) {
     popup('막음!', def.x, GROUND - 52, P.cyan, 10, 0.5);
     SFX.block(); fx.hitStop = 0.03;
     if (name === 'rush') att.vx = -att.face * 60;
+    // 연속으로 막으면 튕겨내기: 막기만 하다 계속 깎이는 상황 방지 (양쪽 공통)
+    def.guardN = T - (def.lastBlockT || -9) < 0.8 ? (def.guardN || 0) + 1 : 1; def.lastBlockT = T;
+    if (def.guardN >= GUARD_REPEL_N && !d.proj && Math.abs(att.x - def.x) < 60) repel(def, att);
   } else {
     const dmg = Math.round(d.dmg * mult);
     const chained = def.state === 'hit';
     def.chain = chained ? (def.chain || 1) + 1 : 1;
+    def.guardN = 0;
     def.hp -= dmg; def.state = 'hit'; def.t = 0; def.stun = d.stun * Math.max(0.45, 1 - 0.13 * (def.chain - 1)); def.vx = att.face * d.kb; def.flash = 0.06;
     def.atk = null;
     if (!def.onGround) def.vy = Math.min(def.vy, -80);
@@ -2098,6 +2102,17 @@ function applyHit(att, def, d, px, py, name) {
     }
   }
   if (def.hp <= 0) { def.hp = 0; knockOut(def, att); }
+}
+
+const GUARD_REPEL_N = 3;
+function repel(def, att) {
+  def.guardN = 0; def.blockstun = 0; def.vx = 0;
+  att.atk = null; att.state = 'hit'; att.t = 0; att.stun = 0.45; att.chain = 0;
+  att.vx = -att.face * 160; if (!att.onGround) att.vy = Math.min(att.vy, -60);
+  if (att.side === 'me') G.combo = 0;
+  popup('튕겨내기!', def.x, GROUND - 62, P.cyan, 12, 0.8);
+  burst((att.x + def.x) / 2, GROUND - 26, 12, [P.cyan, P.white], 90, 'star');
+  shake(2, 0.12); SFX.perfect(); fx.hitStop = 0.08;
 }
 
 function knockOut(def, att) {
