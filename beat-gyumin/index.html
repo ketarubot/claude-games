@@ -1186,7 +1186,7 @@ const G = {
   mode: 'title', modeT: 0, game: 'story', diff: 3, ch: 0, stage: 0, foeId: 'gyumin', bgKind: 'roof',
   round: 1, roundsToWin: 2, pW: 0, gW: 0, timer: 60, slowT: 0,
   rec: loadJSON('gyumin-fight', { w: 0, l: 0 }), prog: CHAPTERS.map(c => loadJSON(c.saveKey, { cleared: 0 })),
-  vsBest: loadJSON('gyumin-vs-best', {}),
+  vsBest: loadJSON('gyumin-vs-best', {}), easy: loadJSON('gyumin-easy', false),
   combo: 0, comboShow: 0, stats: { hits: 0, dmg: 0, maxCombo: 0, time: 0 }, roundWinner: null, koText: '',
   menu: null, menuReadyAt: 0, dlg: null, result: null,
   team: null, teamMode: 'solo', scenePartner: null, midDone: false, autoTagT: 0,
@@ -1199,12 +1199,14 @@ let me, foe;
 
 function enemyCfg(id) {
   const b = ENEMIES[id], vs = G.game === 'vs';
-  const m = vs ? DIFF[G.diff - 1] : { aggr: 1, block: 1, dmg: 1, speed: 1, hp: 1 };
+  const m = vs ? DIFF[G.diff - 1] : G.easy ? EASY : { aggr: 1, block: 1, dmg: 1, speed: 1, hp: 1 };
   const ramp = 1 + ((vs || b.boss) ? 0.08 : 0) * (G.round - 1);
   return { ...b, aggr: b.aggr * m.aggr * ramp, block: Math.min(0.85, b.block * m.block * ramp),
     dmg: b.dmg * m.dmg * ramp, speed: b.speed * m.speed, hp: b.hp * m.hp,
-    skill: vs ? m.skill : (b.skill ?? 0.5) };
+    skill: vs ? m.skill : Math.max(0.05, (b.skill ?? 0.5) - (m.skillDown || 0)) };
 }
+// 스토리 쉬움: 적이 느리고 덜 아프고 덜 막고, 반응도 느려요
+const EASY = { aggr: 0.7, block: 0.55, dmg: 0.6, speed: 0.9, hp: 0.75, skillDown: 0.25 };
 // side: 'me'(플레이어 팀) | 'cpu'. 규민이는 2편에서 플레이어 팀으로도 나와요.
 function newFighter(id, x, face, gauge = 0, side = id === 'me' ? 'me' : 'cpu') {
   const cfg = side === 'cpu' ? enemyCfg(id) : null;
@@ -1242,6 +1244,10 @@ function goChapterSelect() {
     return { label: c.title, sub: open ? `${done}/${c.stages.length}` : '1편을 먼저 깨요', star: done >= c.stages.length,
       disabled: !open, act: () => { G.ch = i; goStageSelect(); } };
   });
+  items.push({ label: `난이도: ${G.easy ? '쉬움' : '보통'}`, sub: G.easy ? '적이 약해져요' : '눌러서 바꾸기', act: () => {
+    G.easy = !G.easy; saveJSON('gyumin-easy', G.easy); SFX.pop();
+    const sel = G.menu.sel; goChapterSelect(); G.menu.sel = sel;
+  } });
   items.push({ label: '뒤로', act: goTitle });
   setMenu(items, ch2Open() ? (G.prog[1].cleared < CHAPTERS[1].stages.length ? 1 : G.ch) : 0, goTitle);
 }
@@ -2632,6 +2638,7 @@ function drawHUD() {
   box(W / 2 - 12, 2, 24, 16, P.ink, P.white);
   const sec = Math.ceil(G.timer);
   text(String(sec), W / 2, 11, 12, sec <= 10 && (T * 4 | 0) % 2 ? P.red : P.yellow, 'center', null);
+  if (G.game === 'story' && G.easy) text('쉬움', W / 2, 139, 8, P.lgreen);
   const ln = allyName(me), rn = foe.cfg.short;
   text(ln, 7, 18, 10, P.white, 'left');
   text(rn, W - 7, 18, 10, foe.raged ? P.cyan : P.white, 'right');
@@ -2702,14 +2709,14 @@ function drawTitle(full) {
 
 function drawStageSelect() {
   ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 0, W, H);
-  text(CH().title, W / 2, 13, 12, P.yellow);
+  text(CH().title + (G.easy ? ' · 쉬움' : ''), W / 2, 13, 12, P.yellow);
   const n = G.menu.items.length;
   drawMenu(W / 2, 26, 184, n > 6 ? 13 : 15, n > 6 ? 2 : 3);
 }
 function drawChapterSelect() {
   ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 0, W, H);
   text('스토리 모드', W / 2, 13, 12, P.yellow);
-  drawMenu(W / 2, 28, 184, 18, 4);
+  drawMenu(W / 2, 26, 184, 16, 3);
   if (!ch2Open()) text('1편을 끝까지 깨면 2편이 열려요', W / 2, 135, 8, P.lgray);
 }
 function drawDifficulty() {
