@@ -1,0 +1,1219 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>은총이 키우기</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<style>
+  html, body { margin: 0; height: 100%; background: #3b2a4a; overflow: hidden; touch-action: none;
+    user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent; }
+  body { display: flex; align-items: center; justify-content: center; }
+  canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+</style>
+</head>
+<body>
+<canvas id="c"></canvas>
+<script>
+'use strict';
+// =====================================================================
+//  은총이 키우기 — 말 안 듣는 은총이
+//  240x400 논리 해상도 캔버스, 정수배 확대. 모든 그림은 코드 픽셀.
+// =====================================================================
+const LW = 240, LH = 400;
+const cv = document.getElementById('c'), ctx = cv.getContext('2d');
+let S = 1;
+function resize() {
+  const dpr = window.devicePixelRatio || 1;
+  S = Math.max(1, Math.floor(Math.min(innerWidth * dpr / LW, innerHeight * dpr / LH)));
+  cv.width = LW * S; cv.height = LH * S;
+  cv.style.width = (LW * S / dpr) + 'px'; cv.style.height = (LH * S / dpr) + 'px';
+}
+addEventListener('resize', resize); resize();
+
+// ---------- utils ----------
+const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const rnd = (a, b) => a + Math.random() * (b - a);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+function weighted(w) {
+  let t = 0; for (const k in w) t += Math.max(0, w[k]);
+  let r = Math.random() * t;
+  for (const k in w) { r -= Math.max(0, w[k]); if (r < 0) return k; }
+  return Object.keys(w)[0];
+}
+function loadJSON(k, d) { try { const v = JSON.parse(localStorage.getItem(k)); return v ?? d; } catch (e) { return d; } }
+function saveJSON(k, v) { try { localStorage.setItem(k, JSON.stringify(v)); } catch (e) {} }
+function hasBatchim(w) { const c = w.charCodeAt(w.length - 1) - 0xAC00; return c >= 0 && c <= 11171 && c % 28 !== 0; }
+const josa = (w, a, b) => w + (hasBatchim(w) ? a : b);
+
+// ---------- palette ----------
+const PAL = {
+  k: '#2b1d14', w: '#ffffff', y: '#ffd23f', Y: '#e0a800', r: '#e8484f', R: '#a32a35',
+  b: '#4a7bd1', B: '#2c4f94', g: '#5cc469', G: '#2f8a45', n: '#9a6235', N: '#5e3a1f',
+  p: '#ff9fb8', s: '#ffd9b8', o: '#ff9a3c', l: '#cfd4dc', d: '#6b7280', c: '#8fe3ff',
+  v: '#9b6bd6', h: '#4a2e1f', m: '#ff5fa2',
+};
+const INK = '#2b1d14', PAPER = '#fff8ee', BG = '#3b2a4a';
+
+// ---------- game data ----------
+const STATS = { int: '지능', str: '체력', cha: '매력', art: '예술', life: '생활력' };
+const STAT_KEYS = Object.keys(STATS);
+const STAT_C = { int: '#4a7bd1', str: '#ff7a2f', cha: '#ff5fa2', art: '#9b6bd6', life: '#2f8a45' };
+const SLOTS = ['아침', '오후', '저녁'];
+const PHASES = ['유년기', '사춘기', '청년기'];
+
+const ACTS = {
+  study:    { name: '공부', stat: 'int', gain: 10, fat: 14, spot: 'desk', ja: '공부하자', hae: '공부해', ji: '공부하지', myeon: '공부하면', tog: '같이 공부할까?', done: '공부했다' },
+  exercise: { name: '운동', stat: 'str', gain: 10, fat: 18, spot: 'center', ja: '운동하자', hae: '운동해', ji: '운동하지', myeon: '운동하면', tog: '같이 운동할까?', done: '운동했다' },
+  wash:     { name: '꾸미기', stat: 'cha', gain: 7, fat: 6, spot: 'center', ja: '씻고 꾸미자', hae: '씻고 와', ji: '꾸미지', myeon: '씻으면', tog: '같이 꾸며 볼까?', done: '씻고 단장했다' },
+  chores:   { name: '청소', stat: 'life', gain: 9, fat: 14, spot: 'center', ja: '청소하자', hae: '청소해', ji: '청소하지', myeon: '청소하면', tog: '같이 청소할까?', done: '방을 청소했다' },
+  music:    { name: '기타', stat: 'art', gain: 6, fat: 10, spot: 'center', ja: '기타 치자', hae: '기타 연습해', ji: '기타 치지', myeon: '기타 연습하면', tog: '같이 기타 칠까?', done: '기타를 연습했다' },
+  draw:     { name: '그림', stat: 'art', gain: 7, fat: 8, spot: 'desk', ja: '그림 그리자', hae: '그림 그려', ji: '그림 그리지', myeon: '그림 그리면', tog: '같이 그림 그릴까?', done: '그림을 그렸다' },
+  friends:  { name: '친구', stat: 'cha', gain: 5, fat: 10, mood: 8, extra: { life: 2 }, spot: 'door', ja: '친구 만나고 와', hae: '나가서 친구 좀 만나', ji: '친구 만나지', myeon: '친구 만나고 오면', tog: '같이 친구네 갈까?', done: '친구를 만나고 왔다' },
+  rest:     { name: '쉬기', stat: null, gain: 0, fat: -32, mood: 6, spot: 'bed', ja: '좀 쉬자', hae: '좀 쉬어', ji: '쉬지', myeon: '푹 쉬면', tog: '같이 낮잠 잘까?', done: '푹 쉬었다' },
+  game:     { name: '게임', stat: null, gain: 0, fat: -4, mood: 8, spot: 'tv', done: '게임을 했다' },
+};
+const ACT_KEYS = ['study', 'exercise', 'wash', 'chores', 'music', 'draw', 'friends', 'rest'];
+const STAT_ACT = { int: 'study', str: 'exercise', cha: 'wash', art: 'music', life: 'chores' };
+
+const TONES = {
+  ask:      { name: '부탁', key: 'q', desc: '다정하게 부탁한다. 믿음이 높을수록, 클수록 잘 통한다.' },
+  order:    { name: '명령', key: 'w', desc: '어릴 땐 잘 먹히지만 매번 믿음이 깎인다. 사춘기엔 역효과.' },
+  deal:     { name: '거래', key: 'e', desc: '떡볶이 1개로 거래. 확실하지만 자주 쓰면 대충 한다.' },
+  reverse:  { name: '반대로', key: 'r', desc: '"절대 하지 마!" 사춘기 청개구리에게 특효. 자주 쓰면 들킨다. 어린애는 정말 안 한다.' },
+  together: { name: '같이', key: 't', desc: '같이 한다. 하루 2번. 잘 통하고 믿음이 오른다.' },
+};
+const TONE_KEYS = ['ask', 'order', 'deal', 'reverse', 'together'];
+
+const HINTS = {
+  study:    ['요즘 궁금한 게 많아', '책 냄새 좋지 않아', '숫자 세는 거 재밌어'],
+  exercise: ['몸이 근질근질해', '뛰고 싶다아', '다리가 심심해'],
+  wash:     ['거울 볼까', '머리 좀 만지고 싶다', '오늘 나 좀 괜찮지 않아?'],
+  chores:   ['방이 좀 지저분하네?', '저 먼지 보여?', '책상이 좁아 보여'],
+  music:    ['흥얼흥얼 ♪', '손가락이 근질근질', '노래 하나 떠올랐어'],
+  draw:     ['저 구름 모양 봐', '뭔가 그리고 싶어', '크레파스 어디 뒀더라'],
+  friends:  ['민수 뭐 하려나', '밖에 날씨 좋다', '놀이터 가고 싶다'],
+  rest:     ['하아암...', '눈꺼풀이 무거워', '침대가 날 부른다'],
+};
+const RP = {
+  fullHi: ['좋아', '그래그래', '오케이', '콜', '알았어'], fullLo: ['...알았어', '응...', '할게'],
+  deal: ['떡볶이!!', '거래 성립'], together: ['진짜? 같이?', '오, 같이 하자'], order: ['넵', '...네'],
+  reverse: ['흥, 할 건데?', '하지 말라면 더 하고 싶지'], half: ['하긴 할게...', '대충 할게'],
+  refuse: ['싫은데?', '왜애~ 싫어', '음~ 안 할래', '나중에~'], orderNo: ['(웃으며 무시)', '...싫은데?'],
+  distract: ['응응 할게~', '알았어~'], literal: ['응! 절대 안 할게!', '알겠어~ 안 할게!'],
+  caught: ['또 그 수법이지?', '그 말 몇 번째야?'], sneaky: ['싫은데?', '흥, 안 해'],
+};
+const KIND_TXT = {
+  full: ['했다', '#2f8a45'], half: ['대충 했다', '#c08a00'], refuse: ['거절', '#e8484f'],
+  distract: ['딴짓', '#9b6bd6'], sneaky: ['몰래 했다!', '#4a7bd1'], literal: ['정말 안 함', '#e8484f'], caught: ['들킴', '#e8484f'],
+};
+const MOOD_TALK = [
+  ['"다 좋았어ㅎ"', '거짓말이다. 많이 속상했던 모양이다.'],
+  ['"...괜찮았어ㅎ"', '사실 좀 서운했다.'],
+  ['"그냥 그랬어ㅎ"', '보통인 하루였다.'],
+  ['"재밌었어~ㅎ"', '꽤 즐거웠던 모양이다.'],
+  ['"오늘 진짜 최고였어!!ㅎ"', '진심이다.'],
+];
+
+const ENDINGS = [
+  { id: 'sci', name: '웃는 과학자', icon: 'flask', bg: '#4a7bd1', hint: '지능을 높이 키우면...',
+    desc: '은총이는 과학자가 되었다. 실험실을 두 번 날려 먹고 노벨상 후보에 올랐다. 인터뷰 내내 웃고 있었다.' },
+  { id: 'athlete', name: '국가대표 은총', icon: 'medal', bg: '#ff9a3c', hint: '체력을 높이 키우면...',
+    desc: '은총이는 국가대표가 되었다. 결승선에서도, 넘어졌을 때도 웃고 있어서 "미소 탱크"라 불린다.' },
+  { id: 'band', name: '인디 밴드 보컬', icon: 'music', bg: '#2b2350', hint: '기타를 많이 치면...',
+    desc: '은총이는 인디 밴드 보컬이 되었다. 슬픈 노래도 웃으며 부른다. 그게 묘하게 인기다.' },
+  { id: 'painter', name: '화가 은총', icon: 'draw', bg: '#e0a800', hint: '그림을 많이 그리면...',
+    desc: '은총이는 화가가 되었다. 그림 속 사람들은 전부 웃고 있다. 자화상도 물론.' },
+  { id: 'star', name: '인기 스타', icon: 'star', bg: '#ff5fa2', hint: '매력을 높이 키우면...',
+    desc: '은총이는 인기 스타가 되었다. 광고 서른 개를 전부 똑같은 웃는 얼굴로 찍었다.' },
+  { id: 'tteok', name: '떡볶이집 사장님', icon: 'snack', bg: '#e8484f', hint: '생활력을 높이 키우면...',
+    desc: '은총이는 떡볶이집 사장님이 되었다. 손님이 오든 안 오든 웃고 있다. 맛은 진짜다.' },
+  { id: 'happy', name: '그냥 행복한 은총', icon: 'heart', bg: '#ff9fb8', hint: '골고루 키우면...',
+    desc: '특별히 뭐가 되진 않았지만, 이것저것 조금씩 잘하는 어른이 되었다. 이번엔 진짜로 웃고 있다.' },
+  { id: 'neet', name: '웃는 백수', icon: 'game', bg: '#9b6bd6', hint: '아무것도 안 키우면...',
+    desc: '은총이는 아무것도 되지 않았다. 오늘도 소파에서 웃으며 게임 중이다. 본인은 만족한다.' },
+  { id: 'free', name: '자유로운 영혼', icon: 'globe', bg: '#5aa9e6', hint: '거절당해도 믿어 주면...',
+    desc: '시키는 건 끝까지 하나도 안 했다. 은총이는 배낭 하나 메고 세계를 떠돌며 웃고 있다.' },
+  { id: 'frog', name: '청개구리 마스터', icon: 'frog', bg: '#2f8a45', hint: '반대로 말하기의 달인이 되면...',
+    desc: '"하지 마" 소리만 들으면 뭐든 해내는 어른이 되었다. 은총이의 팀장님은 매일 "절대 일하지 마"라고 말한다.' },
+  { id: 'runaway', name: '가출한 은총', icon: 'bag', bg: '#6b7280', hint: '믿음을 잃으면...',
+    desc: '은총이는 웃으며 "안녕~" 하고 떠났다. 가끔 엽서가 온다. 사진 속 은총이는 웃고 있다.' },
+];
+const END = Object.fromEntries(ENDINGS.map(e => [e.id, e]));
+
+// ---------- core logic (DOM 없이 돌아감 — 시뮬레이션용) ----------
+const phase = G => G.day <= 10 ? 0 : G.day <= 20 ? 1 : 2;
+const moodB = m => m >= 80 ? 4 : m >= 60 ? 3 : m >= 40 ? 2 : m >= 20 ? 1 : 0;
+
+function newGame() {
+  const bias = { study: -.25, exercise: 0, wash: 0, chores: -.3, music: .05, draw: .05, friends: .3, rest: .15 };
+  const pref = {};
+  for (const k of ACT_KEYS) pref[k] = clamp(bias[k] + rnd(-.5, .5), -1, 1);
+  return {
+    v: 1, day: 1, slot: 0, stats: { int: 5, str: 5, cha: 5, art: 5, life: 5 },
+    mood: 60, trust: 50, fatigue: 10, pref, craving: null, recent: [],
+    snacks: 3, energy: 2, pets: 0, talked: false, dealStreak: 0, revHeat: 0,
+    refusals: 0, reverseWins: 0, sneaks: 0, distracts: 0, actCount: {}, usedEv: {}, lastEvDay: 0,
+    today: [], pink: false, ranAway: false,
+  };
+}
+function fix(G) {
+  G.trust = clamp(Math.round(G.trust), 0, 100); G.mood = clamp(Math.round(G.mood), 0, 100);
+  G.fatigue = clamp(Math.round(G.fatigue), 0, 100); G.snacks = clamp(G.snacks, 0, 5);
+  for (const k of ACT_KEYS) G.pref[k] = clamp(G.pref[k], -1, 1);
+  for (const k of STAT_KEYS) G.stats[k] = Math.max(0, G.stats[k]);
+}
+function pickCraving(G) {
+  if (G.fatigue >= 65 && Math.random() < .65) return 'rest';
+  const w = {};
+  for (const k of ACT_KEYS) {
+    if (k === 'rest' && G.fatigue < 30) continue;
+    w[k] = Math.exp(G.pref[k] * 2.2) * (G.recent.slice(-2).includes(k) ? .4 : 1);
+  }
+  return weighted(w);
+}
+function chance(G, act, tone) {
+  const p = phase(G);
+  let s = 36 + (G.trust - 50) * .35 + (G.mood - 50) * .35 - Math.max(0, G.fatigue - 40) * .7 + G.pref[act] * 26;
+  if (act === 'rest') s += 20 + G.fatigue * .4;
+  if (act === G.craving) s += 14;
+  s -= G.recent.filter(a => a === act).length * 17;
+  switch (tone) {
+    case 'ask': s += [4, -6, 12][p] + (G.trust - 50) * .2; break;
+    case 'order': s += [20, -22, -6][p]; break;
+    case 'deal': s += 30 - G.dealStreak * 9; break;
+    case 'reverse': s += [-30, 32, 0][p] - G.revHeat * 13; break;
+    case 'together': s += 24; break;
+  }
+  return clamp(s, 5, 90);
+}
+function doAct(G, key, m, tone) {
+  const A = ACTS[key], out = {};
+  if (A.stat) {
+    const g = Math.max(1, Math.round(A.gain * (1 + .25 * G.pref[key]) * (1 + (G.mood - 50) / 220) * (tone === 'together' ? 1.3 : 1) * m));
+    G.stats[A.stat] += g; out[A.stat] = g;
+  }
+  if (A.extra) for (const s in A.extra) { const g = Math.round(A.extra[s] * m); if (g > 0) { G.stats[s] += g; out[s] = (out[s] || 0) + g; } }
+  G.fatigue = clamp(G.fatigue + (A.fat < 0 ? A.fat : A.fat * (m < 1 ? .6 : 1)), 0, 100);
+  if (A.mood) G.mood = clamp(G.mood + A.mood, 0, 100);
+  G.actCount[key] = (G.actCount[key] || 0) + 1;
+  return out;
+}
+function tail(s, b) {
+  if (s.startsWith('(')) return s;
+  s = s.replace(/[~!.]+$/, '');
+  if (s.endsWith('?')) return s + (b >= 3 ? 'ㅎㅎ' : b === 2 ? 'ㅎ' : '..ㅎ');
+  return s + (b >= 3 ? '~!ㅎ' : b === 2 ? '~ㅎ' : '...ㅎ');
+}
+function resolve(G, act, tone) {
+  const p = phase(G), t0 = G.trust, b0 = moodB(G.mood);
+  const r = { act, tone, did: act, gains: {}, trustD: 0, kind: '' };
+  const c = chance(G, act, tone);
+  if (tone === 'deal') { G.snacks--; G.dealStreak++; }
+  if (tone === 'together') G.energy--;
+  if (tone === 'order') G.trust -= 4;
+  if (Math.random() * 100 < c) {
+    const tired = G.fatigue > 72 && Math.random() < .5;
+    const lazy = tone === 'deal' && G.dealStreak >= 3 && Math.random() < .45;
+    r.kind = (tired || lazy) ? 'half' : 'full';
+  } else if (tone === 'reverse' && p === 0) r.kind = 'literal';
+  else if (tone === 'reverse' && G.revHeat >= 2) r.kind = 'caught';
+  else r.kind = weighted({
+    refuse: tone === 'order' ? 1.6 : 1,
+    distract: .7 + (G.mood < 40 ? .5 : 0),
+    sneaky: tone === 'order' ? 0 : Math.max(.06, (G.trust - 45) / 55),
+  });
+  if (tone === 'reverse') G.revHeat++;
+  switch (r.kind) {
+    case 'full': case 'half': case 'sneaky': {
+      const m = r.kind === 'half' ? .5 : r.kind === 'sneaky' ? 1.25 : 1;
+      r.gains = doAct(G, act, m, tone);
+      let md = G.pref[act] * 8 - G.recent.filter(a => a === act).length * 5;
+      if (tone === 'order') md -= 8;
+      if (tone === 'deal') md += 6;
+      if (tone === 'together') md += 8;
+      if (act === G.craving) md += 6;
+      G.mood = clamp(G.mood + md, 0, 100);
+      if (tone === 'ask' && r.kind === 'full') G.trust += 1;
+      if (tone === 'together') G.trust += 2;
+      if (act === G.craving) G.trust += 1;
+      if (r.kind === 'sneaky') { G.trust += 4; G.sneaks++; }
+      if (tone === 'reverse') G.reverseWins++;
+      G.pref[act] = clamp(G.pref[act] + (tone === 'order' ? -.06 : .025), -1, 1);
+      break;
+    }
+    case 'refuse':
+      G.mood = clamp(G.mood + (tone === 'order' ? -5 : 2), 0, 100); G.fatigue = clamp(G.fatigue - 5, 0, 100); G.refusals++; break;
+    case 'distract':
+      r.did = (G.craving !== act && G.craving !== 'rest' && Math.random() < .5) ? G.craving : 'game';
+      r.gains = doAct(G, r.did, 1, null); G.mood = clamp(G.mood + 4, 0, 100); G.distracts++; G.refusals++; break;
+    case 'literal': G.mood = clamp(G.mood + 3, 0, 100); break;
+    case 'caught': G.trust -= 3; G.mood = clamp(G.mood - 3, 0, 100); G.refusals++; break;
+  }
+  fix(G);
+  r.trustD = G.trust - t0;
+  G.recent.push(['refuse', 'literal', 'caught'].includes(r.kind) ? '-' : r.did);
+  if (G.recent.length > 3) G.recent.shift();
+  // 대사
+  let set;
+  switch (r.kind) {
+    case 'full': set = tone === 'deal' ? RP.deal : tone === 'together' ? RP.together : tone === 'order' ? RP.order : tone === 'reverse' ? RP.reverse : (b0 >= 2 ? RP.fullHi : RP.fullLo); break;
+    case 'half': set = RP.half; break;
+    case 'refuse': set = tone === 'order' ? RP.orderNo : RP.refuse; break;
+    default: set = RP[r.kind];
+  }
+  r.reply = tail(pick(set), b0);
+  const A = ACTS[act];
+  const gainTxt = gainsText(r.gains, r.trustD);
+  r.sum = {
+    full: `은총이가 ${A.done}!`, half: `은총이가 대충 ${A.done}...`,
+    refuse: '은총이가 웃으며 거절했다.', distract: `시킨 건 안 하고 ${ACTS[r.did].done}.`,
+    sneaky: `...어라? 은총이가 몰래 ${A.done}!`, literal: '은총이는 정말로 안 했다. (어린애한테 반대로 말하면...)',
+    caught: '들켰다. 은총이가 웃으며 빤히 쳐다본다.',
+  }[r.kind] + (gainTxt ? '\n' + gainTxt : '');
+  G.today.push({ slot: G.slot, act, kind: r.kind, did: r.did });
+  return r;
+}
+function gainsText(g, td) {
+  const a = Object.keys(g).map(k => `${STATS[k]}+${g[k]}`);
+  if (td) a.push(`신뢰${td > 0 ? '+' : ''}${td}`);
+  return a.join('  ');
+}
+function overnight(G) {
+  G.fatigue = Math.max(0, G.fatigue - 45);
+  G.mood += (55 - G.mood) * .25;
+  G.trust += (50 - G.trust) * .08;
+  const big = G.day === 10 || G.day === 20;
+  for (const k of ACT_KEYS) G.pref[k] += rnd(-.12, .12) + (big ? rnd(-.4, .4) : 0);
+  G.snacks = Math.min(5, G.snacks + 1); G.energy = 2; G.pets = 0; G.talked = false;
+  G.dealStreak = Math.max(0, G.dealStreak - 1); G.revHeat = Math.max(0, G.revHeat - 1);
+  if (G.trust <= 0) G.ranAway = true;
+  G.day++; G.slot = 0; G.today = [];
+  fix(G);
+}
+
+// ---------- events ----------
+const EVENTS = [
+  { id: 'guitar', once: 1, cond: G => G.day >= 3, title: '은총이의 부탁', text: '"나 기타 배우고 싶어!" 은총이가 웃으며 졸라댄다.', choices: [
+    { t: '좋아, 배워 보자!', fx: G => { G.stats.art += 5; G.trust += 8; G.mood += 10; G.pref.music += .3; return '"진짜?! 최고야~!ㅎ" 머리카락이 빙글빙글 돈다.'; } },
+    { t: '공부나 해', fx: G => { G.trust -= 8; G.mood -= 12; G.stats.int += 2; G.pref.study -= .15; return '"...응ㅎ" 웃고는 있는데, 머리카락이 축 처졌다.'; } },
+    { t: '생각해 볼게', fx: G => { G.trust -= 2; return '"응~ 꼭 생각해 봐ㅎ"'; } }] },
+  { id: 'vase', title: '쨍그랑!', text: '은총이가 꽃병을 깼다. 웃으면서 이쪽을 본다.', choices: [
+    { t: '혼낸다', fx: G => { G.trust -= 6; G.mood -= 10; G.stats.life += 3; return '"...미안ㅎ" 웃고 있지만 목소리가 작아졌다.'; } },
+    { t: '괜찮아, 안 다쳤어?', fx: G => { G.trust += 5; G.mood += 6; return '"헤헤, 안 다쳤어~ㅎ"'; } },
+    { t: '같이 치우자', fx: G => { G.trust += 8; G.stats.life += 4; G.fatigue += 8; return '둘이서 조각을 주웠다. 은총이가 흥얼거린다.'; } }] },
+  { id: 'test', cond: G => G.day <= 14, title: '받아쓰기 100점', text: '"나 받아쓰기 100점 맞았다~!" 은총이가 시험지를 흔든다.', choices: [
+    { t: '우와, 대단해!', fx: G => { G.mood += 15; G.trust += 5; G.pref.study += .2; return '"헤헤ㅎㅎ" 시험지를 냉장고에 붙였다.'; } },
+    { t: '당연한 거지', fx: G => { G.mood -= 8; G.trust -= 3; G.stats.int += 3; return '"...그치ㅎ" 시험지를 조용히 접었다.'; } }] },
+  { id: 'cat', once: 1, title: '길고양이', text: '은총이가 비에 젖은 고양이를 안고 들어왔다. "키우면 안 돼?ㅎ"', choices: [
+    { t: '키우자!', fx: G => { G.mood += 15; G.trust += 6; G.stats.life += 5; return '고양이 이름은 "웃음이"가 되었다.'; } },
+    { t: '안 돼, 돌려보내', fx: G => { G.trust -= 6; G.mood -= 12; return '"...알았어ㅎ" 한참 동안 창밖을 봤다.'; } },
+    { t: '주인 찾을 때까지만', fx: G => { G.trust += 2; G.stats.life += 3; G.stats.cha += 2; return '전단지를 같이 붙였다. 사흘 뒤 주인을 찾았다.'; } }] },
+  { id: 'fight', title: '친구랑 싸움', text: '"민수랑 싸웠어ㅎ" 웃고 있는데 눈가가 빨갛다.', choices: [
+    { t: '무조건 네 편이야', fx: G => { G.trust += 8; G.stats.cha -= 2; return '"역시~ㅎ" 기분은 풀렸는데, 민수랑은 아직 어색하다.'; } },
+    { t: '먼저 사과해 봐', fx: G => { G.stats.cha += 5; G.trust -= 2; return '"...응ㅎ" 다음 날, 둘이 같이 웃으며 돌아왔다.'; } },
+    { t: '무슨 일인지 말해 줄래?', fx: G => { G.trust += 5; G.mood += 8; G.stats.cha += 2; return '은총이는 한참 이야기했다. 웃음이 조금 진짜가 됐다.'; } }] },
+  { id: 'nightgame', cond: G => phase(G) >= 1, title: '새벽 2시', text: '은총이 방에서 게임 소리가 새어 나온다.', choices: [
+    { t: '압수!', fx: G => { G.trust -= 8; G.mood -= 15; G.stats.int += 2; return '"...ㅎ" 웃으면서 게임기를 내밀었다. 눈은 안 웃는다.'; } },
+    { t: '모른 척한다', fx: G => { G.mood += 8; G.fatigue += 20; return '다음 날 은총이는 하품을 열 번 했다.'; } },
+    { t: '한 판만 같이 하자', fx: G => { G.trust += 10; G.mood += 10; G.fatigue += 15; return '세 판 했다. 은총이가 이겼다.'; } }] },
+  { id: 'dye', once: 1, cond: G => phase(G) === 1, title: '염색', text: '"나 머리 핑크로 염색할래ㅎ"', choices: [
+    { t: '잘 어울리겠다!', fx: G => { G.stats.cha += 6; G.mood += 12; G.trust += 5; G.pink = true; return '은총이 머리가 핑크가 됐다. 웃는 얼굴이랑 잘 어울린다.'; } },
+    { t: '절대 안 돼', fx: G => { G.trust -= 8; G.mood -= 10; return '"...알았어ㅎ" 그날 밤 문이 쾅 닫혔다.'; } },
+    { t: '방학 때 하자', fx: G => { G.trust += 2; G.mood += 3; return '"약속이다?ㅎ"'; } }] },
+  { id: 'runaway', title: '가방 싼 은총이', text: '은총이가 가방을 메고 현관에 서 있다. "나 갈게~ㅎ"', choices: [
+    { t: '붙잡는다', fx: G => { G.trust += 6; G.mood -= 4; return '"...알았어ㅎ" 가방을 내려놓았다.'; } },
+    { t: '떡볶이 먹으러 갈래?', dis: G => G.snacks < 1, fx: G => { G.snacks -= 1; G.trust += 12; G.mood += 15; return '"...떡볶이는 못 참지ㅎ" 둘이 떡볶이를 먹었다.'; } },
+    { t: '잘 가', fx: G => { if (G.trust < 15) { G.ranAway = true; return '"응! 안녕~ㅎ" 문이 닫혔다.'; } G.trust -= 5; G.mood -= 5; return '"...진짜 간다?ㅎ" 결국 신발만 신었다 벗었다.'; } }] },
+  { id: 'gift', cond: G => G.trust >= 60, title: '은총이의 선물', text: '은총이가 떡볶이를 사 왔다. "용돈 남아서~ㅎ"', choices: [
+    { t: '고마워!', fx: G => { G.snacks += 2; G.trust += 4; G.mood += 6; return '떡볶이 +2. 은총이가 뿌듯하게 웃는다.'; } },
+    { t: '용돈은 아껴야지', fx: G => { G.stats.life += 4; G.mood -= 8; return '"...ㅎ" 떡볶이는 혼자 먹었다.'; } }] },
+  { id: 'rain', title: '소나기', text: '갑자기 비가 쏟아진다. 은총이가 우산 없이 나가려 한다.', choices: [
+    { t: '우산 챙겨 줘', fx: G => { G.trust += 3; G.stats.life += 2; return '"땡큐~ㅎ"'; } },
+    { t: '같이 비 맞자!', fx: G => { G.mood += 12; G.trust += 6; G.fatigue += 15; G.stats.str += 2; return '둘 다 홀딱 젖었다. 은총이가 소리 내서 웃었다.'; } }] },
+  { id: 'mirror', once: 1, cond: G => phase(G) >= 1, title: '거울 앞', text: '은총이가 거울 앞에서 웃는 연습을 한다. "원래 웃는 얼굴인데... 연습해야 돼?ㅎ"', choices: [
+    { t: '웃는 얼굴이 최고야', fx: G => { G.stats.cha += 5; G.mood += 6; return '"그치?ㅎ" 더 크게 웃었다.'; } },
+    { t: '안 웃어도 괜찮아', fx: G => { G.trust += 10; G.mood += 6; return '"...진짜?" 처음으로 웃음기가 사라졌다. 그리고 다시, 진짜로 웃었다.'; } }] },
+  { id: 'birthday', day: 15, title: '은총이 생일', text: '오늘은 은총이 생일! 선물을 골라 주자.', choices: [
+    { t: '기타', fx: G => { G.stats.art += 8; G.pref.music += .3; G.mood += 20; G.trust += 5; return '"우와아~ㅎ" 하루 종일 쳤다.'; } },
+    { t: '축구공', fx: G => { G.stats.str += 8; G.pref.exercise += .3; G.mood += 20; G.trust += 5; return '"나가자!ㅎ" 해 질 때까지 찼다.'; } },
+    { t: '과학 백과사전', fx: G => { G.stats.int += 8; G.pref.study += .3; G.mood += 20; G.trust += 5; return '"...의외로 재밌네ㅎ" 밤새 읽었다.'; } },
+    { t: '멋진 옷', fx: G => { G.stats.cha += 8; G.pref.wash += .3; G.mood += 20; G.trust += 5; return '"어때?ㅎ" 거울 앞에서 한 시간.'; } }] },
+  { id: 'dream', day: 24, title: '진로 고민', text: '"나... 뭐가 되면 좋을까?ㅎ" 은총이가 진지하게 (웃으며) 묻는다.', choices: G => {
+    const top = STAT_KEYS.slice().sort((a, b) => G.stats[b] - G.stats[a]).slice(0, 2);
+    return [...top.map(k => ({ t: `${STATS[k]}을 살려 봐`, fx: G => { G.stats[k] += 10; G.pref[STAT_ACT[k]] += .3; G.mood += 5; return '"그래 볼까?ㅎ" 눈이 반짝였다.'; } })),
+      { t: '네가 하고 싶은 거 해', fx: G => { G.trust += 12; G.mood += 10; return '"...고마워ㅎ" 오늘 웃음은 진짜였다.'; } }];
+  } },
+];
+const evChoices = (ev, G) => typeof ev.choices === 'function' ? ev.choices(G) : ev.choices;
+function pickEvent(G) {
+  if (G.day < 2) return null;
+  const fixed = EVENTS.find(e => e.day === G.day);
+  if (fixed) return fixed;
+  if (G.trust < 20 && Math.random() < .6) return EVENTS.find(e => e.id === 'runaway');
+  if (G.day - G.lastEvDay < 2 || Math.random() > .38) return null;
+  const pool = EVENTS.filter(e => !e.day && e.id !== 'runaway' && (!e.once || !G.usedEv[e.id]) && (!e.cond || e.cond(G)) && (G.usedEv[e.id] || 0) < 2);
+  return pool.length ? pick(pool) : null;
+}
+function computeEnding(G) {
+  if (G.ranAway) return END.runaway;
+  if (G.reverseWins >= 15) return END.frog;
+  const v = G.stats, tot = STAT_KEYS.reduce((a, k) => a + v[k], 0);
+  if (G.refusals >= 33 && G.trust >= 60 && tot < 750) return END.free;
+  const mx = Math.max(...STAT_KEYS.map(k => v[k])), mn = Math.min(...STAT_KEYS.map(k => v[k]));
+  if (tot < 430 && mx < 150) return END.neet;
+  if (mn >= 80 && mn >= mx * .65) return END.happy;
+  const top = STAT_KEYS.find(k => v[k] === mx);
+  if (top === 'art') return (G.actCount.music || 0) >= (G.actCount.draw || 0) ? END.band : END.painter;
+  return { int: END.sci, str: END.athlete, cha: END.star, life: END.tteok }[top];
+}
+
+// ---------- sound ----------
+let AC = null, muted = loadJSON('eunchong-muted', false);
+function unlockAudio() {
+  if (!AC) { try { AC = new (window.AudioContext || window.webkitAudioContext)(); } catch (e) {} }
+  if (AC && AC.state === 'suspended') AC.resume();
+}
+function beep(f, t, d, type, v) {
+  const o = AC.createOscillator(), g = AC.createGain(), n = AC.currentTime + t;
+  o.type = type; o.frequency.value = f;
+  g.gain.setValueAtTime(v, n); g.gain.exponentialRampToValueAtTime(.0001, n + d);
+  o.connect(g); g.connect(AC.destination); o.start(n); o.stop(n + d + .02);
+}
+const SND = {
+  tap: [[880, 0, .05]], ok: [[523, 0, .08], [659, .08, .08], [784, .16, .12]], hm: [[392, 0, .1], [311, .1, .16]],
+  spark: [[1318, 0, .06], [1760, .06, .08]], event: [[440, 0, .1], [554, .1, .1], [659, .2, .16]],
+  night: [[392, 0, .2, 'triangle'], [330, .2, .3, 'triangle']], no: [[220, 0, .12]],
+  end: [[523, 0, .15, 'triangle'], [659, .15, .15, 'triangle'], [784, .3, .15, 'triangle'], [1046, .45, .5, 'triangle']],
+};
+function snd(n) {
+  if (muted || !AC) return;
+  try { for (const [f, t, d, ty] of SND[n] || []) beep(f, t, d, ty || 'square', ty ? .07 : .035); } catch (e) {}
+}
+
+// ---------- drawing primitives ----------
+function R(x, y, w, h, c) { ctx.fillStyle = c; ctx.fillRect(x, y, w, h); }
+function panel(x, y, w, h, bg = PAPER, bd = INK) {
+  R(x + 2, y, w - 4, h, bd); R(x, y + 2, w, h - 4, bd); R(x + 2, y + 2, w - 4, h - 4, bg);
+}
+function font(size, f) { return `${size}px ${f}, "Apple SD Gothic Neo", sans-serif`; }
+function T(s, x, y, o = {}) {
+  const size = o.size || 11, f = o.f || (size >= 14 ? 'Galmuri14' : size >= 11 ? 'Galmuri11' : 'Galmuri9');
+  ctx.font = font(size, f); ctx.textAlign = o.al || 'left'; ctx.textBaseline = 'top';
+  if (o.ol) { ctx.fillStyle = o.ol; for (const [dx, dy] of [[-1, 0], [1, 0], [0, -1], [0, 1], [1, 1]]) ctx.fillText(s, x + dx, y + dy); }
+  else if (o.sh) { ctx.fillStyle = o.sh; ctx.fillText(s, x + 1, y + 1); }
+  ctx.fillStyle = o.c || INK; ctx.fillText(s, x, y);
+}
+function wrap(s, w, size = 11) {
+  ctx.font = font(size, size >= 11 ? 'Galmuri11' : 'Galmuri9');
+  const out = [];
+  for (const para of String(s).split('\n')) {
+    let line = '';
+    for (const ch of para) {
+      if (line && ctx.measureText(line + ch).width > w) {
+        const sp = line.lastIndexOf(' ');
+        if (sp > 0 && ch !== ' ') { out.push(line.slice(0, sp)); line = line.slice(sp + 1) + ch; }
+        else { out.push(line); line = ch === ' ' ? '' : ch; }
+      } else line += ch;
+    }
+    out.push(line);
+  }
+  return out;
+}
+function gridToCanvas(g) {
+  const h = g.length, w = Math.max(...g.map(r => r.length));
+  const c = document.createElement('canvas'); c.width = w; c.height = h;
+  const x = c.getContext('2d');
+  for (let j = 0; j < h; j++) for (let i = 0; i < g[j].length; i++) { const v = g[j][i]; if (v) { x.fillStyle = PAL[v] || v; x.fillRect(i, j, 1, 1); } }
+  return c;
+}
+
+// ---------- icons (8x8 pixel maps) ----------
+const ICONS = {
+  study:    ['........', '.kk..kk.', 'kwwkkwwk', 'kwlwwlwk', 'kwwwwwwk', 'kwlwwlwk', 'kkkkkkkk', '...kk...'],
+  exercise: ['........', 'kk....kk', 'kdk..kdk', 'kdkkkkdk', 'kdkllkdk', 'kdkkkkdk', 'kdk..kdk', 'kk....kk'],
+  wash:     ['..kkkk..', '.kcwcck.', 'kcwcccck', 'kccccwck', '.kcccck.', '..kkkk..', '..knnk..', '..knnk..'],
+  chores:   ['......kn', '.....kn.', '....kn..', '...kn...', '..kYk...', '.kyyyk..', 'kyyyyk..', 'kkkkk...'],
+  music:    ['......kk', '.....knk', '....knk.', '.kkkkk..', 'kooook..', 'kookook.', 'koooook.', '.kkkkk..'],
+  draw:     ['..kkkk..', '.kwwwwk.', 'kwrwwbwk', 'kwwwwwwk', 'kwgwwkk.', 'kwwywk..', '.kwwwk..', '..kkk...'],
+  friends:  ['........', '.kk..kk.', 'krrkkrrk', 'krwrrrrk', 'krrrrrrk', '.krrrrk.', '..krrk..', '...kk...'],
+  rest:     ['...kkk..', '..kyyk..', '.kyyk...', '.kyk....', '.kyk....', '.kyyk...', '..kyyyk.', '...kkk..'],
+  game:     ['........', '.kkkkkk.', 'kddddddk', 'kdwddrdk', 'kwwwdddk', 'kdwddbdk', '.kkkkkk.', '........'],
+  snack:    ['........', '..rorr..', '.rrorro.', 'kkkkkkkk', 'kwwwwwwk', '.kwrrwk.', '..kkkk..', '........'],
+  heart:    ['........', '.kk..kk.', 'krrkkrrk', 'krwrrrrk', 'krrrrrrk', '.krrrrk.', '..krrk..', '...kk...'],
+  sweat:    ['...k....', '..kck...', '.kccck..', '.kcwck..', '..kkk...'],
+  flask:    ['..kkkk..', '...kk...', '...kk...', '..kwwk..', '.kwccck.', 'kccccwck', 'kcccccck', '.kkkkkk.'],
+  medal:    ['.kr..bk.', '..krbk..', '...kk...', '..kyyk..', '.kyYYyk.', '.kyYYyk.', '..kyyk..', '...kk...'],
+  star:     ['...kk...', '..kyyk..', 'kkkyykkk', 'kyyyyyyk', '.kyyyyk.', '.kyykyyk', 'kyk..kyk', 'kk....kk'],
+  globe:    ['..kkkk..', '.kbbgbk.', 'kbggbbbk', 'kbbggbbk', 'kbbbggbk', 'kbgbbbbk', '.kbbgbk.', '..kkkk..'],
+  frog:     ['.kk..kk.', 'kwkkkkwk', 'kgggggGk', 'kgkkkkgk', 'kggggggk', '.kGggGk.', 'kgk..kgk', 'kk....kk'],
+  bag:      ['..kkkk..', '..k..k..', 'kkkkkkkk', 'knnnnnnk', 'knnyynnk', 'knnnnnnk', 'knnnnnnk', 'kkkkkkkk'],
+};
+const iconCache = {};
+function icon(name) {
+  if (!iconCache[name]) iconCache[name] = gridToCanvas(ICONS[name].map(r => [...r].map(ch => ch === '.' ? null : ch)));
+  return iconCache[name];
+}
+function drawIcon(name, x, y, sc = 2) { const c = icon(name); ctx.drawImage(c, Math.round(x), Math.round(y), c.width * sc, c.height * sc); }
+
+// ---------- 은총이 스프라이트 (procedural pixel art) ----------
+function buildEun(o) {
+  const bodyH = [8, 10, 12][o.ph], legH = [3, 5, 7][o.ph];
+  const W = 22, H = 17 + bodyH + legH;
+  const g = Array.from({ length: H }, () => Array(W).fill(null));
+  const set = (x, y, c) => { x += 1; y += 1; if (y >= 0 && y < H && x >= 0 && x < W) g[y][x] = c; };
+  const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c); };
+  const HC = o.pink ? 'm' : 'h', hy = 4, by = hy + 10, ly = by + bodyH;
+  // 다리 + 신발
+  const l1 = o.step === 1 ? legH - 1 : legH, l2 = o.step === 2 ? legH - 1 : legH;
+  rect(6, ly, 3, l1, 'B'); rect(11, ly, 3, l2, 'B');
+  rect(5, ly + l1, 4, 1, 'r'); rect(11, ly + l2, 4, 1, 'r');
+  // 노란 후드티
+  rect(5, by, 10, bodyH, 'y'); rect(4, by + 1, 12, bodyH - 1, 'y'); rect(4, by + bodyH - 1, 12, 1, 'Y');
+  if (o.back) rect(6, by, 8, 4, 'Y');
+  else { rect(6, by, 8, 1, 'Y'); set(8, by + 1, 'w'); set(8, by + 2, 'w'); set(11, by + 1, 'w'); set(11, by + 2, 'w'); rect(7, by + bodyH - 4, 6, 2, 'Y'); }
+  // 팔
+  if (o.arms === 'up') { rect(2, by - 4, 2, 6, 'Y'); rect(16, by - 4, 2, 6, 'Y'); rect(2, by - 6, 2, 2, 's'); rect(16, by - 6, 2, 2, 's'); }
+  else if (o.arms === 'hold') {
+    rect(3, by + 1, 1, bodyH - 4, 'Y'); rect(16, by + 1, 1, bodyH - 4, 'Y');
+    rect(4, by + bodyH - 4, 3, 2, 'Y'); rect(13, by + bodyH - 4, 3, 2, 'Y');
+    rect(7, by + bodyH - 4, 2, 2, 's'); rect(11, by + bodyH - 4, 2, 2, 's');
+  } else { rect(3, by + 1, 1, bodyH - 2, 'Y'); rect(16, by + 1, 1, bodyH - 2, 'Y'); set(3, by + bodyH - 1, 's'); set(16, by + bodyH - 1, 's'); }
+  // 머리
+  rect(5, hy, 10, 10, 's'); rect(4, hy + 1, 12, 8, 's');
+  rect(5, hy, 10, 1, HC); rect(4, hy + 1, 12, 2, HC);
+  if (o.back) { rect(4, hy + 3, 12, 6, HC); rect(5, hy + 9, 10, 1, HC); }
+  else {
+    [4, 5, 8, 11, 14, 15].forEach(x => set(x, hy + 3, HC));
+    set(4, hy + 4, HC); set(15, hy + 4, HC); set(4, hy + 5, HC); set(15, hy + 5, HC);
+    // 눈: ^ (진짜 웃음)  vs  ‿ (그냥 웃는 얼굴)
+    const eye = x => {
+      if (o.eyes === 'h') { set(x - 1, hy + 6, 'k'); set(x, hy + 5, 'k'); set(x + 1, hy + 6, 'k'); }
+      else { set(x - 1, hy + 5, 'k'); set(x, hy + 6, 'k'); set(x + 1, hy + 5, 'k'); }
+    };
+    eye(7); eye(12);
+    if (o.blush) { rect(5, hy + 7, 2, 1, 'p'); rect(13, hy + 7, 2, 1, 'p'); }
+    // 입: 항상 웃는다
+    set(8, hy + 7, 'k'); set(9, hy + 7, 'R'); set(10, hy + 7, 'R'); set(11, hy + 7, 'k'); set(9, hy + 8, 'k'); set(10, hy + 8, 'k');
+  }
+  // 바보털 한 가닥
+  ({ up: [[10, 3], [10, 2], [10, 1], [11, 0]], droop: [[10, 3], [11, 2], [12, 2], [13, 3]],
+     sA: [[10, 3], [10, 2], [9, 1], [8, 1]], sB: [[10, 3], [10, 2], [11, 1], [12, 1]] }[o.hair]).forEach(([x, y]) => set(x, y, HC));
+  // 외곽선
+  const out = g.map(r => r.slice());
+  for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
+    if (g[y][x]) continue;
+    if ((g[y - 1] && g[y - 1][x]) || (g[y + 1] && g[y + 1][x]) || g[y][x - 1] || g[y][x + 1]) out[y][x] = 'k';
+  }
+  return { cv: gridToCanvas(out), w: W, h: H };
+}
+const spriteCache = new Map();
+function drawEun(x, baseY, o, sc = 2) {
+  const key = JSON.stringify(o);
+  let s = spriteCache.get(key);
+  if (!s) { s = buildEun(o); spriteCache.set(key, s); }
+  const w = s.w * sc, h = s.h * sc, left = Math.round(x - w / 2), top = Math.round(baseY - h + sc);
+  ctx.drawImage(s.cv, left, top, w, h);
+  return { left, top, w, h, headY: top + 5 * sc, handY: top + (5 + 10 + [8, 10, 12][o.ph] - 4) * sc };
+}
+
+// ---------- room ----------
+function drawRoom(slot, tvOn, doorOpen) {
+  const night = slot === 2;
+  R(0, 28, 240, 124, ['#fbe3c8', '#f8d6a4', '#5c4a7e'][slot]);
+  for (let x = 6; x < 240; x += 16) R(x, 28, 2, 122, ['#f3d3b0', '#eec58e', '#524271'][slot]);
+  // 창문
+  R(96, 40, 58, 54, '#5e3a1f'); R(100, 44, 50, 46, ['#bfe6ff', '#8fd0ff', '#241d48'][slot]);
+  if (slot === 0) { R(106, 74, 10, 10, '#ffe58a'); R(128, 54, 14, 4, '#fff'); R(132, 50, 8, 4, '#fff'); }
+  else if (slot === 1) { R(130, 50, 10, 10, '#ffd23f'); R(104, 58, 16, 4, '#fff'); R(108, 54, 8, 4, '#fff'); }
+  else { R(130, 50, 8, 8, '#fff6c8'); R(133, 49, 7, 7, '#241d48'); R(108, 52, 2, 2, '#fff'); R(116, 72, 2, 2, '#fff'); R(142, 76, 2, 2, '#fff'); }
+  R(124, 44, 2, 46, '#5e3a1f'); R(100, 66, 50, 2, '#5e3a1f'); R(98, 92, 54, 4, '#8a5a3a');
+  R(88, 36, 74, 4, '#8a5a3a'); R(90, 40, 8, 60, '#e8484f'); R(152, 40, 8, 60, '#e8484f'); R(92, 40, 2, 60, '#c23a44'); R(156, 40, 2, 60, '#c23a44');
+  // 문
+  R(6, 66, 32, 86, '#5e3a1f');
+  if (doorOpen) { R(9, 69, 26, 83, '#1d1428'); R(9, 69, 6, 83, '#b07848'); }
+  else { R(9, 69, 26, 83, '#b07848'); R(13, 74, 18, 30, '#c08a58'); R(13, 110, 18, 36, '#c08a58'); R(30, 108, 3, 4, '#ffd23f'); }
+  // 포스터
+  R(188, 50, 36, 40, INK); R(190, 52, 32, 36, '#9b6bd6'); R(202, 58, 8, 8, '#ffd23f'); R(200, 60, 12, 4, '#ffd23f'); R(194, 76, 24, 3, '#fff'); R(198, 81, 16, 2, '#fff');
+  // 바닥
+  R(0, 150, 240, 4, '#8a5a3a');
+  R(0, 154, 240, 46, night ? '#6e4a34' : '#c08552');
+  for (let y = 162; y < 200; y += 10) R(0, y, 240, 1, night ? '#5a3c2a' : '#a86f42');
+  // 책상
+  R(42, 122, 54, 6, '#8a5a3a'); R(42, 128, 54, 2, '#6b4228'); R(45, 130, 4, 26, '#6b4228'); R(89, 130, 4, 26, '#6b4228');
+  R(68, 130, 21, 12, '#9a6a45'); R(76, 135, 6, 2, '#ffd23f');
+  R(48, 108, 4, 14, '#4a7bd1'); R(52, 110, 4, 12, '#e8484f'); R(56, 107, 4, 15, '#5cc469');
+  R(80, 104, 10, 4, '#ffd23f'); R(84, 108, 2, 14, INK); R(80, 120, 10, 2, INK);
+  // TV
+  R(104, 128, 44, 24, '#8a5a3a'); R(106, 133, 40, 2, '#6b4228');
+  R(108, 104, 36, 24, INK); R(111, 107, 30, 18, tvOn ? (Math.floor(now / 150) % 2 ? '#8fe3ff' : '#c9f2ff') : '#3a4656');
+  if (!tvOn) R(113, 109, 6, 2, '#56657a');
+  R(122, 128, 8, 2, INK);
+  // 침대
+  R(168, 116, 6, 42, '#6b4228'); R(174, 134, 64, 20, '#fff8ee'); R(174, 152, 64, 4, '#8a5a3a');
+  R(192, 130, 46, 22, '#4a7bd1'); R(192, 130, 46, 3, '#2c4f94'); R(177, 128, 16, 8, '#ffffff');
+  R(176, 156, 4, 6, '#6b4228'); R(232, 156, 4, 6, '#6b4228');
+  // 러그
+  R(96, 172, 68, 14, '#e8a0b8'); R(100, 175, 60, 8, '#f4c0d0');
+  if (night) { ctx.fillStyle = 'rgba(30,20,60,.2)'; ctx.fillRect(0, 28, 240, 172); ctx.fillStyle = 'rgba(255,220,120,.18)'; ctx.fillRect(66, 96, 40, 40); }
+}
+
+// ---------- state ----------
+let mode = 'title';            // title | play | codex | ending
+let G = null;
+let ui = { sel: null, msg: null, overlay: null };
+let modal = null;              // null | 'help' | 'stats'
+let cut = null;
+let endView = null;
+let now = 0;
+const SPOT = { desk: 70, center: 128, door: 22, bed: 200, tv: 126 };
+const E = { x: 128, tx: 128, t: 0, walkT: 0, pose: null, shake: 0, hidden: false, back: false, backT: 3, cheer: 0, bubble: null, bub2: null, bub2T: 0, fxT: 0 };
+let parts = [];
+let hits = [], pressed = null, pressedT = 0;
+const DEBUG = /debug/.test(location.search);
+
+function addP(p) { parts.push(Object.assign({ vx: 0, vy: -14, life: 1, t: 0 }, p)); }
+function floats(gains, td) {
+  let i = 0;
+  const y0 = 120 - [0, 8, 16][G ? phase(G) : 0];
+  for (const k in gains) addP({ type: 'float', s: `${STATS[k]}+${gains[k]}`, c: STAT_C[k], x: E.x, y: y0 - i++ * 12, vy: -10, life: 1.6 });
+  if (td) addP({ type: 'float', s: `신뢰${td > 0 ? '+' : ''}${td}`, c: td > 0 ? '#ff5fa2' : '#6b7280', x: E.x, y: y0 - i * 12, vy: -10, life: 1.6 });
+}
+
+// ---------- cutscene runner ----------
+function runCut(steps, done) { cut = { steps, i: -1, t: 0, done }; advanceCut(); }
+function advanceCut() {
+  while (cut) {
+    cut.i++; cut.t = 0;
+    if (cut.i >= cut.steps.length) { const d = cut.done; cut = null; if (d) d(); return; }
+    const s = cut.steps[cut.i];
+    if (s.fn) s.fn();
+    if (s.say !== undefined) ui.msg = { who: s.who || 'sys', text: s.say };
+    if (s.bub !== undefined) E.bubble = s.bub;
+    if (s.go !== undefined) E.tx = s.go;
+    if (s.snd) snd(s.snd);
+    if (s.tap || s.wait || s.go !== undefined) return;
+  }
+}
+function updCut(dt) {
+  if (!cut) return;
+  const s = cut.steps[cut.i];
+  if (!s) return;
+  cut.t += dt;
+  if (s.tap) return;
+  const arrived = s.go === undefined || Math.abs(E.x - E.tx) < .6;
+  if (arrived && cut.t >= (s.wait || 0)) advanceCut();
+}
+function tapCut() {
+  if (!cut) return;
+  const s = cut.steps[cut.i];
+  if (s.tap) { snd('tap'); advanceCut(); }
+  else { if (s.go !== undefined) E.x = E.tx; cut.t = 99; }
+}
+
+// ---------- game flow ----------
+function save() { if (G) saveJSON('eunchong-save', G); }
+function startNew() {
+  G = newGame(); mode = 'play'; modal = null; ui = { sel: null, msg: null, overlay: null };
+  Object.assign(E, { x: 128, tx: 128, pose: null, hidden: false, back: false, bubble: null, bub2: null });
+  parts = [];
+  runCut([
+    { say: '이 아이는 은총이. 언제나 웃고 있다.', bub: '안녕~!ㅎ', fn: () => { E.cheer = 1.2; }, tap: true },
+    { say: '그런데 은총이는... 시키는 대로 잘 안 한다. 거절할 때도 웃는다.', bub: '싫은데?ㅎㅎ', tap: true },
+    { say: '할 일 카드를 고르고 말투를 골라 시켜 보자. 말투마다 잘 통하는 때가 다르다.', bub: null, tap: true },
+    { say: '기분은 얼굴에 안 드러난다. 바보털 한 가닥, 몸짓, 말끝을 잘 봐. 혼잣말에도 힌트가 있다.', tap: true },
+    { say: '30일 뒤, 은총이는 어떤 어른이 될까?', tap: true },
+  ], startTurn);
+}
+function continueGame() {
+  const s = loadJSON('eunchong-save', null);
+  if (!s || s.v !== 1) return startNew();
+  G = s; mode = 'play'; modal = null; ui = { sel: null, msg: null, overlay: null };
+  Object.assign(E, { x: 128, tx: 128, pose: null, hidden: false, back: false, bubble: null, bub2: null });
+  parts = [];
+  startTurn();
+}
+function startTurn() {
+  G.craving = pickCraving(G);
+  E.bubble = tail(pick(HINTS[G.craving]), moodB(G.mood));
+  E.tx = SPOT.center; E.pose = null; E.hidden = false;
+  ui.sel = null;
+  ui.msg = { who: 'sys', text: `${G.day}일차 ${SLOTS[G.slot]}. 은총이에게 뭘 시켜 볼까?` };
+  save();
+}
+function selectAct(k) {
+  if (cut || ui.overlay || modal) return;
+  ui.sel = ui.sel === k ? null : k; snd('tap');
+  ui.msg = ui.sel ? { who: 'sys', text: `${josa(ACTS[k].name, '을', '를')} 시키자. 어떻게 말할까?` } : { who: 'sys', text: '할 일을 골라 줘.' };
+}
+function doTurn(tone) {
+  if (cut || ui.overlay || modal || !ui.sel) return;
+  if (tone === 'deal' && G.snacks <= 0) { ui.msg = { who: 'sys', text: '떡볶이가 없다! (하루에 하나씩 생긴다)' }; snd('no'); return; }
+  if (tone === 'together' && G.energy <= 0) { ui.msg = { who: 'sys', text: '오늘은 같이 할 힘이 없다. (하루 2번)' }; snd('no'); return; }
+  const act = ui.sel; ui.sel = null; E.bubble = null; E.bub2 = null;
+  const r = resolve(G, act, tone);
+  const steps = [
+    { say: meLine(act, tone), who: 'me', wait: .9, snd: 'tap' },
+    { bub: r.reply, wait: 1.1, snd: (r.kind === 'full' || r.kind === 'half') ? 'ok' : 'hm' },
+  ];
+  const actSteps = key => {
+    const arr = [{ bub: null, go: SPOT[ACTS[key].spot] }];
+    if (key === 'friends') arr.push({ fn: () => { E.hidden = true; }, wait: 1.3 }, { fn: () => { E.hidden = false; }, wait: .2 });
+    else arr.push({ fn: () => { E.pose = key; }, wait: 1.7 });
+    arr.push({ fn: () => { E.pose = null; floats(r.gains, r.trustD); snd('spark'); }, wait: .5 });
+    return arr;
+  };
+  switch (r.kind) {
+    case 'full': case 'half': steps.push(...actSteps(act)); break;
+    case 'refuse': case 'literal': case 'caught':
+      steps.push({ fn: () => { E.shake = .8; }, wait: .9 });
+      if (r.trustD) steps.push({ fn: () => floats({}, r.trustD) });
+      break;
+    case 'distract': steps.push({ say: '...', wait: .3 }, ...actSteps(r.did)); break;
+    case 'sneaky':
+      steps.push({ fn: () => { E.shake = .8; }, wait: .9 }, { say: '은총이가 웃으며 거절했다...', tap: true },
+        { bub: null, say: '(잠시 후)', wait: .7 }, ...actSteps(act));
+      break;
+  }
+  steps.push({ fn: () => { E.tx = SPOT.center; E.bubble = null; }, say: r.sum, tap: true });
+  runCut(steps, afterTurn);
+}
+function meLine(act, tone) {
+  const A = ACTS[act];
+  switch (tone) {
+    case 'ask': return `은총아, ${A.ja}~ 응?`;
+    case 'order': return `은총! 당장 ${A.hae}!`;
+    case 'deal': return `${A.myeon} 떡볶이 사 줄게!`;
+    case 'reverse': return `너 절대 ${A.ji} 마. 알았지?`;
+    case 'together': return A.tog;
+  }
+}
+function afterTurn() {
+  G.slot++; G.talked = false;
+  if (G.slot > 2) endDay(); else startTurn();
+}
+function endDay() {
+  ui.overlay = { type: 'summary', day: G.day, log: G.today.slice(), mb: moodB(G.mood), mood: G.mood, snacks: G.snacks < 5 };
+  E.bubble = null;
+  snd('night');
+}
+function afterSummary() {
+  ui.overlay = null;
+  overnight(G);
+  save();
+  if (G.ranAway || G.day > 30) return startEnding();
+  const steps = [];
+  if (G.day === 11) steps.push(
+    { fn: () => { E.cheer = 1.5; }, snd: 'event', say: '11일차. 은총이가 사춘기가 됐다! 키가 쑥 컸다.', tap: true },
+    { say: '그리고... 시키면 오히려 반대로 하고 싶어하는 것 같다.', bub: '뭐? 왜?ㅎ', tap: true },
+    { say: '(명령은 역효과. "반대로" 말하기가 잘 먹힌다)', bub: null, tap: true });
+  if (G.day === 21) steps.push(
+    { fn: () => { E.cheer = 1.5; }, snd: 'event', say: '21일차. 은총이가 어른 직전이 됐다!', tap: true },
+    { say: '이제 억지로 시키는 건 잘 안 통한다. 믿음이 가장 중요하다.', bub: '나도 생각이 있다구~ㅎ', tap: true },
+    { say: '(부탁과 신뢰가 핵심. 반대로 말하기는 이제 잘 안 속는다)', bub: null, tap: true });
+  const ev = pickEvent(G);
+  const go = () => {
+    if (ev) {
+      G.usedEv[ev.id] = (G.usedEv[ev.id] || 0) + 1; G.lastEvDay = G.day;
+      ui.overlay = { type: 'event', ev, choices: evChoices(ev, G), res: null };
+      snd('event');
+    } else startTurn();
+  };
+  if (steps.length) runCut(steps, go); else go();
+}
+function chooseEvent(c) {
+  if (c.dis && c.dis(G)) { snd('no'); return; }
+  snd('tap');
+  ui.overlay.res = c.fx(G); fix(G); save();
+}
+function closeEvent() {
+  ui.overlay = null; snd('tap');
+  if (G.ranAway) return startEnding();
+  startTurn();
+}
+function startEnding() {
+  const end = computeEnding(G);
+  const seen = loadJSON('eunchong-endings', {});
+  const isNew = !seen[end.id];
+  seen[end.id] = (seen[end.id] || 0) + 1;
+  saveJSON('eunchong-endings', seen);
+  try { localStorage.removeItem('eunchong-save'); } catch (e) {}
+  const snap = { stats: { ...G.stats }, trust: G.trust, refusals: G.refusals, pink: G.pink };
+  const steps = G.ranAway
+    ? [{ fn: () => { E.back = true; }, say: '은총이가 떠났다...', tap: true }]
+    : [{ say: '그렇게 30일이 지났다.', bub: null, tap: true }, { say: '그리고 시간이 흘러...', tap: true }];
+  runCut(steps, () => { mode = 'ending'; endView = { end, isNew, snap, t: 0 }; snd('end'); });
+}
+function petEun() {
+  if (cut || ui.overlay || modal) return;
+  G.pets++; snd('tap');
+  if (G.pets <= 2) {
+    G.mood = clamp(G.mood + 5, 0, 100); G.trust = clamp(G.trust + 1, 0, 100);
+    sayTemp(tail(pick(['헤헤', '간지러워', '에헤헤']), moodB(G.mood)));
+    addP({ type: 'icon', s: 'heart', x: E.x - 8, y: 120, vy: -14, life: 1, sc: 1 });
+  } else {
+    G.mood = clamp(G.mood - 6, 0, 100);
+    sayTemp(tail(pick(['그만 만져', '머리 망가져', '이제 그만']), moodB(G.mood))); E.shake = .5;
+  }
+  save();
+}
+function talkEun() {
+  if (cut || ui.overlay || modal) return;
+  if (G.talked) { ui.msg = { who: 'sys', text: '방금 이야기했다. 다음에 또 말 걸어 보자.' }; snd('no'); return; }
+  G.talked = true; snd('tap');
+  const ks = ACT_KEYS.slice().sort((a, b) => G.pref[b] - G.pref[a]);
+  const b = moodB(G.mood), r = Math.random();
+  let s;
+  if (r < .4) s = `요즘 ${ACTS[ks[0]].name} 좋더라`;
+  else if (r < .7) s = `${josa(ACTS[ks[7]].name, '은', '는')}... 별로`;
+  else s = b >= 3 ? '오늘 기분 좋아' : b === 2 ? '그냥 그래' : '나? 괜찮은데?';
+  G.mood = clamp(G.mood + 2, 0, 100);
+  sayTemp(tail(s, b), 2.6);
+  ui.msg = { who: 'sys', text: '은총이와 이야기했다.' };
+  save();
+}
+function snackEun() {
+  if (cut || ui.overlay || modal) return;
+  if (G.snacks <= 0) { ui.msg = { who: 'sys', text: '떡볶이가 없다! (하루에 하나씩 생긴다)' }; snd('no'); return; }
+  G.snacks--; G.mood = clamp(G.mood + 12, 0, 100); G.trust = clamp(G.trust + 2, 0, 100); snd('ok');
+  sayTemp(tail('떡볶이!!', moodB(G.mood)));
+  addP({ type: 'icon', s: 'snack', x: E.x - 8, y: 120, vy: -14, life: 1, sc: 2 });
+  save();
+}
+function sayTemp(s, t = 1.8) { E.bub2 = s; E.bub2T = t; }
+
+// ---------- update ----------
+function update(dt) {
+  E.t += dt;
+  if (pressedT > 0) pressedT -= dt;
+  const dx = E.tx - E.x;
+  if (Math.abs(dx) > .5) { E.x += Math.sign(dx) * Math.min(Math.abs(dx), 80 * dt); E.walkT += dt; }
+  else { E.x = E.tx; E.walkT = 0; }
+  if (E.shake > 0) E.shake -= dt;
+  if (E.cheer > 0) E.cheer -= dt;
+  if (E.bub2T > 0) { E.bub2T -= dt; if (E.bub2T <= 0) E.bub2 = null; }
+  updCut(dt);
+  if (mode === 'play' && G && !E.hidden) {
+    const b = moodB(G.mood);
+    // 기분 0: 가끔 등 돌림
+    if (!cut && b === 0 && !ui.overlay) {
+      E.backT -= dt;
+      if (E.backT <= 0) { E.back = !E.back; E.backT = E.back ? 1.8 : rnd(3, 5); }
+    } else if (E.back && !(cut && G.ranAway)) E.back = false;
+    E.fxT -= dt;
+    if (E.fxT <= 0) {
+      const top = 192 - [56, 64, 72][phase(G)];
+      E.fxT = .4;
+      if (E.pose === 'music') addP({ type: 'txt', s: pick(['♪', '♫']), c: '#9b6bd6', x: E.x + rnd(-14, 14), y: top + 10, vx: rnd(-8, 8) });
+      else if (E.pose === 'rest') addP({ type: 'txt', s: 'Z', c: '#4a7bd1', x: E.x + 10, y: top + 4, vx: 8 });
+      else if (E.pose === 'wash') addP({ type: 'spark', c: '#8fe3ff', x: E.x + rnd(-16, 16), y: top + rnd(0, 30) });
+      else if (E.pose === 'chores') { E.fxT = .15; addP({ type: 'dust', c: '#b8a48c', x: E.x + rnd(-20, 20), y: 188, vy: -8, vx: rnd(-10, 10), life: .7 }); }
+      else if (E.pose === 'exercise') addP({ type: 'drop', c: '#8fe3ff', x: E.x + rnd(-10, 10), y: top + 6, vy: 20, vx: rnd(-20, 20), life: .6 });
+      else if (E.pose === 'study' || E.pose === 'draw') { E.fxT = .7; addP({ type: 'txt', s: pick(['!', '?', '...']), c: INK, x: E.x + 14, y: top }); }
+      else if (E.pose === 'game') addP({ type: 'txt', s: pick(['!', '★']), c: '#e8484f', x: E.x + rnd(-10, 10), y: top });
+      else if (b === 4) addP({ type: 'spark', c: '#ffd23f', x: E.x + rnd(-20, 20), y: top + rnd(-4, 24) });
+      else if (b === 0) { E.fxT = .5; addP({ type: 'steam', c: '#9aa0ab', x: E.x + rnd(-8, 8), y: top + 2, vy: -16, life: 1.1 }); }
+    }
+  }
+  for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
+  parts = parts.filter(p => p.t < p.life);
+  if (endView) endView.t += dt;
+}
+
+// ---------- input ----------
+function hit(x, y, w, h, fn, id, key) { hits.push({ x, y, w, h, fn, id, key }); }
+function button(id, x, y, w, h, label, fn, o = {}) {
+  const pr = pressed === id && pressedT > 0 ? 1 : 0;
+  const bg = o.dis ? '#d9cfc2' : o.on ? (o.onc || '#ffd23f') : (o.bg || PAPER);
+  R(x + 2, y + h - 2 + 2, w - 4, 2, 'rgba(0,0,0,.28)');
+  panel(x, y + pr, w, h, bg, o.dis ? '#8a7f74' : INK);
+  if (o.icon) {
+    drawIcon(o.icon, x + (w - 16) / 2, y + pr + 4);
+    T(label, x + w / 2, y + pr + h - 13, { al: 'center', size: 9, c: o.dis ? '#8a7f74' : INK });
+  } else {
+    const size = o.size || 11;
+    T(label, x + w / 2, y + pr + Math.round((h - size) / 2), { al: 'center', size, c: o.dis ? '#8a7f74' : (o.tc || INK) });
+  }
+  if (o.badge !== undefined) T(String(o.badge), x + w - 4, y + pr + 3, { al: 'right', size: 9, c: o.dis ? '#8a7f74' : '#e8484f' });
+  hit(x, y, w, h, fn, id, o.key);
+}
+cv.addEventListener('pointerdown', e => {
+  e.preventDefault(); unlockAudio();
+  const r = cv.getBoundingClientRect();
+  const x = (e.clientX - r.left) / r.width * LW, y = (e.clientY - r.top) / r.height * LH;
+  for (let i = hits.length - 1; i >= 0; i--) {
+    const h = hits[i];
+    if (x >= h.x && x < h.x + h.w && y >= h.y && y < h.y + h.h) { pressed = h.id; pressedT = .12; hits = []; h.fn(); return; }
+  }
+});
+addEventListener('keydown', e => {
+  unlockAudio();
+  let k = e.key.toLowerCase();
+  if (k === ' ' || k === 'enter') { e.preventDefault(); k = 'go'; }
+  if (k === 'escape') k = 'esc';
+  const h = hits.find(h => h.key === k);
+  if (h) { pressed = h.id; pressedT = .12; hits = []; h.fn(); }
+  if (DEBUG && k === 'n' && mode === 'play' && !cut && !ui.overlay) { G.slot = 2; afterTurn(); }
+});
+
+// ---------- draw: shared ----------
+function eunOpts(b, extra = {}) {
+  const walking = E.walkT > 0;
+  return Object.assign({
+    ph: phase(G), eyes: b >= 2 ? 'h' : 'f',
+    hair: b >= 4 ? (Math.floor(E.t * 6) % 2 ? 'sA' : 'sB') : b >= 2 ? 'up' : 'droop',
+    blush: b >= 3, back: E.back, step: walking ? (Math.floor(E.walkT * 8) % 2 ? 1 : 2) : 0,
+    arms: E.pose && E.pose !== 'rest' ? 'hold' : E.cheer > 0 ? 'up' : 'down', pink: G.pink,
+  }, extra);
+}
+function drawEunInRoom() {
+  if (E.hidden) return null;
+  const b = moodB(G.mood);
+  const o = eunOpts(b, E.pose === 'rest' ? { eyes: 'f' } : {});
+  let bob = 0, sx = 0;
+  if (E.walkT > 0) bob = o.step === 1 ? -1 : 0;
+  else if (E.pose === 'exercise') bob = -Math.abs(Math.sin(E.t * 9)) * 10;
+  else if (b === 4) bob = -Math.abs(Math.sin(E.t * 7)) * 4;
+  else if (b === 3) bob = -Math.abs(Math.sin(E.t * 4)) * 2;
+  else if (b === 2) sx = Math.round(Math.sin(E.t * 1.6));
+  if (E.shake > 0) sx = Math.round(Math.sin(E.t * 40)) * 2;
+  R(Math.round(E.x) - 14, 190, 28, 3, 'rgba(0,0,0,.18)');
+  const m = drawEun(Math.round(E.x + sx), 192 + Math.round(bob), o);
+  if (E.pose && E.pose !== 'rest' && E.pose !== 'friends') drawIcon(E.pose, Math.round(E.x + sx) - 8, m.handY - 8);
+  if (!E.back && b === 1 && !E.pose) drawIcon('sweat', m.left + m.w - 12, m.headY + 2, 2);
+  return m;
+}
+function drawBubble(text, cx, by) {
+  if (!text) return;
+  const lines = wrap(text, 130, 11);
+  ctx.font = font(11, 'Galmuri11');
+  let w = 0; for (const l of lines) w = Math.max(w, ctx.measureText(l).width);
+  w = Math.ceil(w) + 14; const h = lines.length * 13 + 8;
+  const x = Math.round(clamp(cx - w / 2, 3, LW - 3 - w));
+  const y = Math.max(31, Math.round(by - h - 4));
+  const tx = Math.round(clamp(cx - 3, x + 6, x + w - 12));
+  panel(x, y, w, h, '#ffffff', INK);
+  R(tx, y + h - 2, 6, 2, '#fff'); R(tx, y + h, 6, 2, INK); R(tx + 2, y + h, 2, 2, '#fff'); R(tx + 1, y + h + 2, 4, 2, INK); R(tx + 2, y + h + 4, 2, 1, INK);
+  lines.forEach((l, i) => T(l, x + 7, y + 5 + i * 13));
+}
+function drawParts() {
+  for (const p of parts) {
+    const a = 1 - p.t / p.life;
+    ctx.globalAlpha = clamp(a * 1.5, 0, 1);
+    const x = Math.round(p.x), y = Math.round(p.y);
+    if (p.type === 'float') T(p.s, x, y, { al: 'center', size: 11, c: p.c, ol: '#fff' });
+    else if (p.type === 'txt') T(p.s, x, y, { al: 'center', size: 11, c: p.c, ol: '#fff' });
+    else if (p.type === 'spark') { R(x - 1, y - 3, 2, 6, p.c); R(x - 3, y - 1, 6, 2, p.c); }
+    else if (p.type === 'steam') { const s = 4 + Math.round(p.t * 4) * 2; R(x - s / 2, y - s / 2, s, s, p.c); }
+    else if (p.type === 'dust') R(x, y, 3, 3, p.c);
+    else if (p.type === 'drop') R(x, y, 2, 3, p.c);
+    else if (p.type === 'icon') drawIcon(p.s, x, y, p.sc || 2);
+    ctx.globalAlpha = 1;
+  }
+}
+function bar(x, y, w, h, v, c) { R(x, y, w, h, INK); R(x + 1, y + 1, w - 2, h - 2, '#5a4a66'); R(x + 1, y + 1, Math.round((w - 2) * clamp(v, 0, 1)), h - 2, c); }
+
+// ---------- draw: play ----------
+function drawTopBar() {
+  R(0, 0, LW, 28, BG); R(0, 27, LW, 1, '#21172b');
+  T(`${Math.min(G.day, 30)}일차 · ${SLOTS[Math.min(G.slot, 2)]}`, 5, 3, { c: '#fff' });
+  const ph = PHASES[phase(G)];
+  ctx.font = font(9, 'Galmuri9'); const pw = Math.ceil(ctx.measureText(ph).width) + 8;
+  const px = 82;
+  R(px, 3, pw, 12, ['#5cc469', '#ff5fa2', '#4a7bd1'][phase(G)]); T(ph, px + 4, 4, { size: 9, c: '#fff' });
+  T(`D-${Math.max(1, 30 - G.day + 1)}`, px + pw + 5, 4, { size: 9, c: '#cbb8dd' });
+  button('stats', 158, 2, 32, 15, '능력', () => { modal = 'stats'; snd('tap'); }, { size: 9, key: 's' });
+  button('help', 192, 2, 18, 15, '?', () => { modal = 'help'; snd('tap'); }, { size: 9, key: 'h' });
+  button('mute', 212, 2, 24, 15, muted ? '음소' : '소리', () => { muted = !muted; saveJSON('eunchong-muted', muted); }, { size: 9, key: 'm' });
+  // 게이지
+  drawIcon('heart', 4, 18, 1); bar(14, 19, 38, 6, G.trust / 100, '#ff5fa2');
+  drawIcon('sweat', 58, 18, 1); bar(66, 19, 38, 6, G.fatigue / 100, G.fatigue > 70 ? '#e8484f' : '#8fe3ff');
+  drawIcon('snack', 112, 18, 1); T(`×${G.snacks}`, 122, 17, { size: 9, c: '#fff' });
+  T('같이', 146, 17, { size: 9, c: '#fff' });
+  for (let i = 0; i < 2; i++) R(168 + i * 8, 19, 6, 6, i < G.energy ? '#ffd23f' : '#5a4a66');
+  T(`신뢰 ${G.trust}`, 236, 17, { size: 9, c: '#cbb8dd', al: 'right' });
+}
+function drawMsgBox() {
+  panel(3, 202, 234, 52, PAPER, INK);
+  const m = ui.msg;
+  if (!m) return;
+  if (m.who !== 'sys') {
+    const name = m.who === 'me' ? '나' : '은총';
+    R(10, 196, 30, 11, m.who === 'me' ? '#4a7bd1' : '#e0a800'); T(name, 25, 197, { al: 'center', size: 9, c: '#fff' });
+  }
+  const lines = wrap(m.text, 220, 11).slice(0, 3);
+  lines.forEach((l, i) => T(l, 10, 211 + i * 14, { c: m.who === 'sys' ? '#5e4a3a' : INK }));
+  if (cut && cut.steps[cut.i] && cut.steps[cut.i].tap && Math.floor(now / 350) % 2) { R(225, 244, 6, 2, INK); R(226, 246, 4, 2, INK); R(227, 248, 2, 2, INK); }
+}
+function drawControls() {
+  const busy = !!cut;
+  ACT_KEYS.forEach((k, i) => {
+    const x = 4 + (i % 4) * 59, y = 258 + Math.floor(i / 4) * 42;
+    button('act_' + k, x, y, 55, 38, ACTS[k].name, () => selectAct(k), { icon: k, on: ui.sel === k, dis: busy, key: String(i + 1) });
+  });
+  TONE_KEYS.forEach((t, i) => {
+    const x = 4 + i * 47, y = 344;
+    const dis = busy || !ui.sel || (t === 'deal' && G.snacks <= 0) || (t === 'together' && G.energy <= 0);
+    button('tone_' + t, x, y, 44, 26, TONES[t].name, () => doTurn(t), {
+      dis, onc: '#ffd23f', key: TONES[t].key, size: 11,
+      badge: t === 'deal' ? G.snacks : t === 'together' ? G.energy : undefined,
+    });
+  });
+  const tip = busy ? '' : ui.sel ? '말투를 골라 줘  (Q W E R T · ? 말투 설명)' : '할 일을 골라 줘  (1~8)  · 은총이를 누르면 쓰담';
+  T(tip, 120, 378, { al: 'center', size: 9, c: '#cbb8dd' });
+}
+function drawRoomButtons() {
+  const busy = !!cut || !!ui.overlay;
+  button('pet', 42, 32, 40, 16, '쓰담', petEun, { size: 9, dis: busy, key: 'a' });
+  button('talk', 42, 51, 40, 16, '말걸기', talkEun, { size: 9, dis: busy || G.talked, key: 'z' });
+  button('snack', 42, 70, 40, 16, '떡볶이', snackEun, { size: 9, dis: busy || G.snacks <= 0, key: 'x' });
+}
+function drawPlay() {
+  drawRoom(G.slot, E.pose === 'game', E.hidden);
+  const m = drawEunInRoom();
+  drawParts();
+  const bub = E.bub2 || E.bubble;
+  if (bub && !E.hidden) drawBubble(bub, E.x, m ? m.top + 4 : 120);
+  drawTopBar();
+  drawRoomButtons();
+  if (m && !cut && !ui.overlay) hit(m.left + 6, m.top, m.w - 12, m.h, petEun, 'eun');
+  drawMsgBox();
+  drawControls();
+  if (cut) { hits.length = 0; hit(0, 0, LW, LH, tapCut, 'cut', 'go'); }
+  if (ui.overlay) { hits.length = 0; ctx.fillStyle = 'rgba(30,20,40,.55)'; ctx.fillRect(0, 0, LW, LH); }
+  if (ui.overlay && ui.overlay.type === 'summary') drawSummary();
+  if (ui.overlay && ui.overlay.type === 'event') drawEvent();
+}
+function drawSummary() {
+  const o = ui.overlay;
+  panel(12, 52, 216, 290, PAPER, INK);
+  R(14, 54, 212, 26, '#5c4a7e');
+  T(`${o.day}일차 밤`, 120, 60, { al: 'center', size: 14, c: '#fff' });
+  T('오늘 한 일', 24, 90, { size: 9, c: '#8a7f74' });
+  o.log.forEach((l, i) => {
+    const y = 104 + i * 18;
+    T(SLOTS[l.slot], 24, y, { size: 11, c: '#8a7f74' });
+    drawIcon(l.act, 56, y - 3, 1);
+    T(ACTS[l.act].name, 70, y);
+    const [kt, kc] = KIND_TXT[l.kind];
+    T(kt + (l.kind === 'distract' ? ` (${ACTS[l.did].name})` : ''), 216, y, { al: 'right', c: kc });
+  });
+  R(24, 164, 192, 1, '#d9cfc2');
+  T('은총이 속마음', 24, 172, { size: 9, c: '#8a7f74' });
+  const [q, note] = MOOD_TALK[o.mb];
+  wrap(q, 190, 11).forEach((l, i) => T(l, 24, 188 + i * 14));
+  wrap(note, 190, 9).forEach((l, i) => T(l, 24, 208 + i * 12, { size: 9, c: '#8a7f74' }));
+  T('기분', 24, 236, { size: 9, c: '#8a7f74' });
+  for (let i = 0; i < 5; i++) R(52 + i * 14, 236, 11, 9, i <= o.mb ? ['#6b7280', '#8fa3c0', '#ffd23f', '#ff9fb8', '#ff5fa2'][o.mb] : '#e8ded2');
+  T(`믿음 ${G.trust}   피로 ${G.fatigue}`, 24, 256, { size: 9, c: '#8a7f74' });
+  if (o.snacks) { drawIcon('snack', 24, 272, 2); T('떡볶이가 하나 생겼다', 46, 276, { size: 9 }); }
+  button('sum_ok', 70, 306, 100, 26, G.day >= 30 ? '그 후...' : '다음 날 ▶', afterSummary, { key: 'go', onc: '#ffd23f', on: true });
+}
+function drawEvent() {
+  const o = ui.overlay, ev = o.ev;
+  const textLines = wrap(o.res || ev.text, 192, 11);
+  const nC = o.res ? 1 : o.choices.length;
+  const h = 46 + textLines.length * 15 + 10 + nC * 30 + 6;
+  const y0 = Math.round(200 - h / 2);
+  panel(12, y0, 216, h, PAPER, INK);
+  R(14, y0 + 2, 212, 26, '#e0a800');
+  T(ev.title, 120, y0 + 8, { al: 'center', size: 14, c: '#fff', sh: '#a87a00' });
+  textLines.forEach((l, i) => T(l, 24, y0 + 38 + i * 15));
+  let y = y0 + 46 + textLines.length * 15;
+  if (o.res) button('ev_ok', 60, y, 120, 26, '계속 ▶', closeEvent, { key: 'go', on: true });
+  else o.choices.forEach((c, i) => {
+    const dis = c.dis && c.dis(G);
+    button('ev_' + i, 22, y + i * 30, 196, 26, `${i + 1}. ${c.t}`, () => chooseEvent(c), { key: String(i + 1), dis });
+  });
+}
+
+// ---------- draw: modals ----------
+function drawStats() {
+  hits.length = 0;
+  ctx.fillStyle = 'rgba(30,20,40,.6)'; ctx.fillRect(0, 0, LW, LH);
+  panel(14, 40, 212, 320, PAPER, INK);
+  R(16, 42, 208, 24, '#4a7bd1');
+  T('은총이 능력치', 120, 47, { al: 'center', size: 14, c: '#fff' });
+  const smax = Math.max(150, ...STAT_KEYS.map(k => G.stats[k]));
+  STAT_KEYS.forEach((k, i) => {
+    const y = 78 + i * 22;
+    T(STATS[k], 26, y);
+    bar(76, y + 1, 110, 10, G.stats[k] / smax, STAT_C[k]);
+    T(String(G.stats[k]), 214, y, { al: 'right' });
+  });
+  let y = 194;
+  T('믿음', 26, y); bar(76, y + 1, 110, 10, G.trust / 100, '#ff5fa2'); T(String(G.trust), 214, y, { al: 'right' });
+  y += 22; T('피로', 26, y); bar(76, y + 1, 110, 10, G.fatigue / 100, '#8fe3ff'); T(String(G.fatigue), 214, y, { al: 'right' });
+  y += 26; T('기분은 숫자로 볼 수 없다. 은총이를 잘 봐.', 120, y, { al: 'center', size: 9, c: '#8a7f74' });
+  y += 20;
+  T(`거절당한 횟수  ${G.refusals}`, 26, y, { size: 9 }); T(`몰래 해 준 횟수  ${G.sneaks}`, 130, y, { size: 9 });
+  y += 14; T(`청개구리 성공  ${G.reverseWins}`, 26, y, { size: 9 }); T(`딴짓  ${G.distracts}`, 130, y, { size: 9 });
+  y += 14; T(`${PHASES[phase(G)]} · ${G.day}일차 / 30일`, 26, y, { size: 9, c: '#8a7f74' });
+  button('st_close', 70, 324, 100, 26, '닫기', () => { modal = null; snd('tap'); }, { key: 'esc' });
+  hits.push({ x: 0, y: 0, w: 0, h: 0, fn: () => { modal = null; }, id: 'st_go', key: 'go' });
+}
+const HELP = [
+  ['은총이는?', '항상 웃고 있다. 거절할 때도, 삐졌을 때도.'],
+  ['한 턴', '할 일 카드를 고르고 말투를 고르면 시킨다. 하루 3번, 30일.'],
+  ['부탁', TONES.ask.desc], ['명령', TONES.order.desc], ['거래', TONES.deal.desc],
+  ['반대로', TONES.reverse.desc], ['같이', TONES.together.desc],
+  ['기분 읽기', '바보털 한 가닥(빙글/섬/처짐), 몸짓, 말끝(~! / ...ㅎ), 땀·김. 그리고 눈웃음 모양도...?'],
+  ['요령', '혼잣말에 하고 싶은 게 숨어 있다. 같은 걸 계속 시키면 질린다. 피곤하면 쉬게 하자.'],
+];
+function drawHelp() {
+  hits.length = 0;
+  ctx.fillStyle = 'rgba(30,20,40,.6)'; ctx.fillRect(0, 0, LW, LH);
+  panel(8, 12, 224, 376, PAPER, INK);
+  R(10, 14, 220, 24, '#ff5fa2');
+  T('도움말', 120, 19, { al: 'center', size: 14, c: '#fff' });
+  let y = 46;
+  for (const [h, d] of HELP) {
+    T(h, 18, y, { size: 11, c: '#c23a44' });
+    const ls = wrap(d, 140, 9);
+    ls.forEach((l, i) => T(l, 82, y + 1 + i * 12, { size: 9 }));
+    y += Math.max(16, ls.length * 12 + 6);
+  }
+  button('help_close', 70, 352, 100, 26, '닫기', () => { modal = null; snd('tap'); }, { key: 'esc' });
+  hits.push({ x: 0, y: 0, w: 0, h: 0, fn: () => { modal = null; }, id: 'help_go', key: 'go' });
+}
+
+// ---------- draw: title / codex / ending ----------
+const TITLE_LINES = ['싫은데?ㅎㅎ', '안녕~!ㅎ', '왜애~ㅎ', '...한 번만이다ㅎ', '떡볶이!!ㅎ'];
+function drawTitle() {
+  R(0, 0, LW, LH, BG);
+  drawRoom(0, false, false);
+  ctx.fillStyle = 'rgba(59,42,74,.25)'; ctx.fillRect(0, 28, LW, 172);
+  T('은총이 키우기', 120, 36, { al: 'center', size: 28, f: 'Galmuri14', c: '#ffd23f', ol: INK });
+  T('~ 말 안 듣는 은총이 ~', 120, 70, { al: 'center', size: 11, c: '#fff', ol: INK });
+  const t = now / 1000;
+  const o = { ph: 0, eyes: 'h', hair: Math.floor(t * 6) % 2 ? 'sA' : 'sB', blush: true, back: false, step: 0, arms: Math.floor(t / 2.4) % 3 === 0 ? 'up' : 'down', pink: false };
+  R(114, 190, 28, 3, 'rgba(0,0,0,.18)');
+  const m = drawEun(128, 192 - Math.round(Math.abs(Math.sin(t * 5)) * 4), o);
+  drawBubble(TITLE_LINES[Math.floor(t / 2.4) % TITLE_LINES.length], 128, m.top + 4);
+  const hasSave = !!loadJSON('eunchong-save', null);
+  const seen = loadJSON('eunchong-endings', {});
+  let y = 214;
+  button('new', 40, y, 160, 28, '새로 시작', () => { snd('ok'); startNew(); }, { key: hasSave ? 'n' : 'go', on: !hasSave });
+  y += 34;
+  if (hasSave) { button('cont', 40, y, 160, 28, '이어 하기', () => { snd('ok'); continueGame(); }, { key: 'go', on: true }); y += 34; }
+  button('codex', 40, y, 160, 28, `엔딩 도감 (${Object.keys(seen).length}/${ENDINGS.length})`, () => { snd('tap'); mode = 'codex'; }, { key: 'c' });
+  y += 34;
+  button('thelp', 40, y, 160, 28, '도움말', () => { snd('tap'); modal = 'help'; }, { key: 'h' });
+  T('은총이는 언제나 웃고 있다.', 120, 384, { al: 'center', size: 9, c: '#cbb8dd' });
+  button('tmute', 212, 4, 24, 15, muted ? '음소' : '소리', () => { muted = !muted; saveJSON('eunchong-muted', muted); }, { size: 9, key: 'm' });
+}
+function drawCodex() {
+  R(0, 0, LW, LH, BG);
+  const seen = loadJSON('eunchong-endings', {});
+  T('엔딩 도감', 120, 10, { al: 'center', size: 14, c: '#ffd23f', ol: INK });
+  T(`${Object.keys(seen).length} / ${ENDINGS.length}`, 120, 28, { al: 'center', size: 9, c: '#cbb8dd' });
+  ENDINGS.forEach((e, i) => {
+    const y = 42 + i * 29;
+    const got = !!seen[e.id];
+    panel(8, y, 224, 26, got ? PAPER : '#5a4a66', INK);
+    R(12, y + 4, 18, 18, got ? e.bg : '#3b2a4a');
+    if (got) drawIcon(e.icon, 13, y + 5, 2);
+    else T('?', 21, y + 7, { al: 'center', c: '#8a7f99' });
+    T(got ? e.name : '???', 36, y + 4, { size: 11, c: got ? INK : '#cbb8dd' });
+    T(got ? `${seen[e.id]}번 봤다` : e.hint, 36, y + 15, { size: 9, c: got ? '#8a7f74' : '#a898b8' });
+  });
+  button('cx_back', 70, 366, 100, 26, '돌아가기', () => { snd('tap'); mode = 'title'; }, { key: 'esc' });
+}
+function drawEnding() {
+  const v = endView, e = v.end;
+  R(0, 0, LW, LH, e.bg);
+  for (let y = 0; y < 210; y += 12) R(0, y, LW, 6, 'rgba(255,255,255,.07)');
+  R(0, 196, LW, 14, 'rgba(0,0,0,.15)');
+  T('ENDING', 120, 14, { al: 'center', size: 11, c: '#fff', ol: INK });
+  const run = e.id === 'runaway';
+  const t = v.t;
+  const o = { ph: 2, eyes: 'h', hair: run ? 'up' : (Math.floor(t * 6) % 2 ? 'sA' : 'sB'), blush: !run, back: run,
+    step: run ? (Math.floor(t * 4) % 2 ? 1 : 2) : 0, arms: run ? 'down' : (Math.floor(t * 1.5) % 2 ? 'up' : 'hold'), pink: v.snap.pink };
+  const x = run ? 120 + Math.min(40, t * 6) : 100;
+  R(x - 30, 194, 60, 4, 'rgba(0,0,0,.2)');
+  const m = drawEun(x, 196 - (run ? 0 : Math.round(Math.abs(Math.sin(t * 4)) * 4)), o, 3);
+  if (o.arms === 'hold') drawIcon(e.icon, x - 12, m.handY - 12, 3);
+  else if (!run) drawIcon(e.icon, 160, 120 + Math.round(Math.sin(t * 3) * 4), 4);
+  else drawIcon('bag', x + 16, m.handY - 4, 3);
+  panel(10, 214, 220, 140, PAPER, INK);
+  T(e.name, 120, 224, { al: 'center', size: 14 });
+  if (v.isNew) { R(186, 220, 36, 14, '#e8484f'); T('NEW!', 204, 222, { al: 'center', size: 9, c: '#fff' }); }
+  const ls = wrap(e.desc, 196, 11);
+  ls.forEach((l, i) => T(l, 22, 246 + i * 14));
+  const tr = v.snap.trust;
+  const epi = tr >= 70 ? '지금도 매주 전화해서 웃는다.' : tr >= 40 ? '명절마다 웃으며 찾아온다.' : '연락은 뜸하지만, 사진 속에선 웃고 있다.';
+  T(epi, 22, 250 + ls.length * 14, { size: 9, c: '#8a7f74' });
+  const st = v.snap.stats;
+  T(STAT_KEYS.map(k => `${STATS[k]} ${st[k]}`).join('  '), 120, 338, { al: 'center', size: 9, c: '#8a7f74' });
+  button('end_codex', 22, 362, 94, 26, '엔딩 도감', () => { snd('tap'); mode = 'codex'; endView = null; G = null; }, { key: 'c' });
+  button('end_title', 124, 362, 94, 26, '처음으로', () => { snd('tap'); mode = 'title'; endView = null; G = null; }, { key: 'go', on: true });
+}
+
+// ---------- main loop ----------
+function draw() {
+  ctx.setTransform(S, 0, 0, S, 0, 0);
+  ctx.imageSmoothingEnabled = false;
+  hits = [];
+  R(0, 0, LW, LH, BG);
+  if (mode === 'title') drawTitle();
+  else if (mode === 'codex') drawCodex();
+  else if (mode === 'play') drawPlay();
+  else if (mode === 'ending') drawEnding();
+  if (modal === 'stats' && G) drawStats();
+  if (modal === 'help') drawHelp();
+}
+let last = performance.now();
+function frame(t) {
+  now = t;
+  const dt = Math.min(.05, (t - last) / 1000); last = t;
+  update(dt); draw();
+  requestAnimationFrame(frame);
+}
+const fontsReady = Promise.all(['11px Galmuri11', '9px Galmuri9', '14px Galmuri14'].map(f => document.fonts ? document.fonts.load(f).catch(() => {}) : null));
+Promise.race([fontsReady, new Promise(r => setTimeout(r, 2500))]).then(() => requestAnimationFrame(frame));
+
+// ---------- debug / simulation ----------
+if (DEBUG) {
+  const avail = (g, t) => !(t === 'deal' && g.snacks <= 0) && !(t === 'together' && g.energy <= 0);
+  const POLICY = {
+    random: g => [pick(ACT_KEYS), pick(TONE_KEYS.filter(t => avail(g, t)))],
+    smart: g => {
+      const a = g.fatigue > 70 ? 'rest' : g.craving;
+      const p = phase(g);
+      const prefs = p === 0 ? ['ask', 'order'] : p === 1 ? (g.revHeat < 2 ? ['reverse'] : ['together', 'deal', 'ask']) : ['ask', 'together'];
+      return [a, prefs.find(t => avail(g, t)) || 'ask'];
+    },
+    focus: g => [g.fatigue > 70 ? 'rest' : 'study', avail(g, 'together') ? 'together' : 'ask'],
+    order: g => [pick(ACT_KEYS), 'order'],
+    balance: g => { const lo = STAT_KEYS.slice().sort((a, b) => g.stats[a] - g.stats[b])[0]; const a = g.fatigue > 70 ? 'rest' : (Math.random() < .5 ? g.craving : STAT_ACT[lo]); return [a, avail(g, 'together') ? 'together' : 'ask']; },
+    lazy: g => [Math.random() < .6 ? 'rest' : g.craving, 'ask'],
+  };
+  window.SIM = (n = 500, policy = 'smart') => {
+    const tally = {}, sum = { tot: 0, trust: 0, refusals: 0, rev: 0 };
+    for (let i = 0; i < n; i++) {
+      const g = newGame();
+      while (g.day <= 30 && !g.ranAway) {
+        const ev = pickEvent(g);
+        if (ev) { g.usedEv[ev.id] = (g.usedEv[ev.id] || 0) + 1; g.lastEvDay = g.day; const cs = evChoices(ev, g).filter(c => !(c.dis && c.dis(g))); pick(cs).fx(g); fix(g); }
+        if (g.ranAway) break;
+        for (g.slot = 0; g.slot < 3; g.slot++) { g.craving = pickCraving(g); const [a, t] = POLICY[policy](g); resolve(g, a, t); }
+        overnight(g);
+      }
+      const e = computeEnding(g);
+      tally[e.id] = (tally[e.id] || 0) + 1;
+      sum.tot += STAT_KEYS.reduce((a, k) => a + g.stats[k], 0); for (const k of STAT_KEYS) sum[k] = (sum[k] || 0) + g.stats[k]; sum.min = (sum.min || 0) + Math.min(...STAT_KEYS.map(k => g.stats[k])); sum.max = (sum.max || 0) + Math.max(...STAT_KEYS.map(k => g.stats[k])); sum.trust += g.trust; sum.refusals += g.refusals; sum.rev += g.reverseWins;
+    }
+    for (const k in sum) sum[k] = Math.round(sum[k] / n);
+    return { tally, avg: sum };
+  };
+  window.DBG = {
+    get G() { return G; }, E,
+    jump(d) { G.day = d; G.slot = 0; startTurn(); },
+    set(k, v) { if (k in G.stats) G.stats[k] = v; else G[k] = v; },
+    end() { G.day = 30; G.slot = 2; afterTurn(); },
+  };
+}
+</script>
+</body>
+</html>
