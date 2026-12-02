@@ -152,7 +152,7 @@ function newGame() {
   for (const k of ACT_KEYS) pref[k] = clamp(bias[k] + rnd(-.5, .5), -1, 1);
   return {
     v: 1, day: 1, slot: 0, stats: { int: 5, str: 5, cha: 5, art: 5, life: 5 },
-    mood: 60, trust: 50, fatigue: 10, pref, craving: null, recent: [],
+    mood: 60, trust: typeof P !== 'undefined' ? clamp(Math.round(P.trust), 20, 80) : 50, fatigue: 10, pref, craving: null, recent: [],
     snacks: 3, energy: 2, pets: 0, talked: false, dealStreak: 0, revHeat: 0,
     refusals: 0, reverseWins: 0, sneaks: 0, distracts: 0, actCount: {}, usedEv: {}, lastEvDay: 0,
     today: [], pink: false, ranAway: false,
@@ -464,22 +464,23 @@ function buildEun(o) {
   const g = Array.from({ length: H }, () => Array(W).fill(null));
   const set = (x, y, c) => { x += 1; y += 1; if (y >= 0 && y < H && x >= 0 && x < W) g[y][x] = c; };
   const rect = (x, y, w, h, c) => { for (let j = 0; j < h; j++) for (let i = 0; i < w; i++) set(x + i, y + j, c); };
-  const HC = o.pink ? 'm' : 'h', hy = 4, by = hy + 10, ly = by + bodyH;
+  const SH = o.shirt || 'y', SD = o.shirt2 || 'Y';
+  const HC = o.hairC || (o.pink ? 'm' : 'h'), hy = 4, by = hy + 10, ly = by + bodyH;
   // 다리 + 신발
   const l1 = o.step === 1 ? legH - 1 : legH, l2 = o.step === 2 ? legH - 1 : legH;
   rect(6, ly, 3, l1, 'B'); rect(11, ly, 3, l2, 'B');
   rect(5, ly + l1, 4, 1, 'r'); rect(11, ly + l2, 4, 1, 'r');
   // 노란 후드티
-  rect(5, by, 10, bodyH, 'y'); rect(4, by + 1, 12, bodyH - 1, 'y'); rect(4, by + bodyH - 1, 12, 1, 'Y');
-  if (o.back) rect(6, by, 8, 4, 'Y');
-  else { rect(6, by, 8, 1, 'Y'); set(8, by + 1, 'w'); set(8, by + 2, 'w'); set(11, by + 1, 'w'); set(11, by + 2, 'w'); rect(7, by + bodyH - 4, 6, 2, 'Y'); }
+  rect(5, by, 10, bodyH, SH); rect(4, by + 1, 12, bodyH - 1, SH); rect(4, by + bodyH - 1, 12, 1, SD);
+  if (o.back) rect(6, by, 8, 4, SD);
+  else { rect(6, by, 8, 1, SD); set(8, by + 1, 'w'); set(8, by + 2, 'w'); set(11, by + 1, 'w'); set(11, by + 2, 'w'); rect(7, by + bodyH - 4, 6, 2, SD); }
   // 팔
-  if (o.arms === 'up') { rect(2, by - 4, 2, 6, 'Y'); rect(16, by - 4, 2, 6, 'Y'); rect(2, by - 6, 2, 2, 's'); rect(16, by - 6, 2, 2, 's'); }
+  if (o.arms === 'up') { rect(2, by - 4, 2, 6, SD); rect(16, by - 4, 2, 6, SD); rect(2, by - 6, 2, 2, 's'); rect(16, by - 6, 2, 2, 's'); }
   else if (o.arms === 'hold') {
-    rect(3, by + 1, 1, bodyH - 4, 'Y'); rect(16, by + 1, 1, bodyH - 4, 'Y');
-    rect(4, by + bodyH - 4, 3, 2, 'Y'); rect(13, by + bodyH - 4, 3, 2, 'Y');
+    rect(3, by + 1, 1, bodyH - 4, SD); rect(16, by + 1, 1, bodyH - 4, SD);
+    rect(4, by + bodyH - 4, 3, 2, SD); rect(13, by + bodyH - 4, 3, 2, SD);
     rect(7, by + bodyH - 4, 2, 2, 's'); rect(11, by + bodyH - 4, 2, 2, 's');
-  } else { rect(3, by + 1, 1, bodyH - 2, 'Y'); rect(16, by + 1, 1, bodyH - 2, 'Y'); set(3, by + bodyH - 1, 's'); set(16, by + bodyH - 1, 's'); }
+  } else { rect(3, by + 1, 1, bodyH - 2, SD); rect(16, by + 1, 1, bodyH - 2, SD); set(3, by + bodyH - 1, 's'); set(16, by + bodyH - 1, 's'); }
   // 머리
   rect(5, hy, 10, 10, 's'); rect(4, hy + 1, 12, 8, 's');
   rect(5, hy, 10, 1, HC); rect(4, hy + 1, 12, 2, HC);
@@ -495,11 +496,12 @@ function buildEun(o) {
     eye(7); eye(12);
     if (o.blush) { rect(5, hy + 7, 2, 1, 'p'); rect(13, hy + 7, 2, 1, 'p'); }
     // 입: 항상 웃는다
-    set(8, hy + 7, 'k'); set(9, hy + 7, 'R'); set(10, hy + 7, 'R'); set(11, hy + 7, 'k'); set(9, hy + 8, 'k'); set(10, hy + 8, 'k');
+    if (o.mouth === 'flat') { set(9, hy + 8, 'k'); set(10, hy + 8, 'k'); }
+    else { set(8, hy + 7, 'k'); set(9, hy + 7, 'R'); set(10, hy + 7, 'R'); set(11, hy + 7, 'k'); set(9, hy + 8, 'k'); set(10, hy + 8, 'k'); }
   }
   // 바보털 한 가닥
   ({ up: [[10, 3], [10, 2], [10, 1], [11, 0]], droop: [[10, 3], [11, 2], [12, 2], [13, 3]],
-     sA: [[10, 3], [10, 2], [9, 1], [8, 1]], sB: [[10, 3], [10, 2], [11, 1], [12, 1]] }[o.hair]).forEach(([x, y]) => set(x, y, HC));
+     sA: [[10, 3], [10, 2], [9, 1], [8, 1]], sB: [[10, 3], [10, 2], [11, 1], [12, 1]], none: [] }[o.hair] || []).forEach(([x, y]) => set(x, y, HC));
   // 외곽선
   const out = g.map(r => r.slice());
   for (let y = 0; y < H; y++) for (let x = 0; x < W; x++) {
@@ -740,10 +742,11 @@ function startEnding() {
   saveJSON('eunchong-endings', seen);
   try { localStorage.removeItem('eunchong-save'); } catch (e) {}
   const snap = { stats: { ...G.stats }, trust: G.trust, refusals: G.refusals, pink: G.pink };
+  const bank = bankRun(G, end);
   const steps = G.ranAway
     ? [{ fn: () => { E.back = true; }, say: '은총이가 떠났다...', tap: true }]
     : [{ say: '그렇게 30일이 지났다.', bub: null, tap: true }, { say: '그리고 시간이 흘러...', tap: true }];
-  runCut(steps, () => { mode = 'ending'; endView = { end, isNew, snap, t: 0 }; snd('end'); });
+  runCut(steps, () => { mode = 'ending'; endView = { end, isNew, snap, bank, t: 0 }; snd('end'); });
 }
 function petEun() {
   if (cut || ui.overlay || modal) return;
@@ -816,6 +819,8 @@ function update(dt) {
       else if (b === 0) { E.fxT = .5; addP({ type: 'steam', c: '#9aa0ab', x: E.x + rnd(-8, 8), y: top + 2, vy: -16, life: 1.1 }); }
     }
   }
+  if (mode === 'shoprun' && SR && !ui.overlay && !modal) { shopUpdate(dt); if (SR.ended) shopFinish(); }
+  if (BT && BT.mobShake > 0) BT.mobShake -= dt;
   for (const p of parts) { p.t += dt; p.x += p.vx * dt; p.y += p.vy * dt; }
   parts = parts.filter(p => p.t < p.life);
   if (endView) endView.t += dt;
@@ -1050,7 +1055,8 @@ function drawStats() {
   T(`거절당한 횟수  ${G.refusals}`, 26, y, { size: 9 }); T(`몰래 해 준 횟수  ${G.sneaks}`, 130, y, { size: 9 });
   y += 14; T(`청개구리 성공  ${G.reverseWins}`, 26, y, { size: 9 }); T(`딴짓  ${G.distracts}`, 130, y, { size: 9 });
   y += 14; T(`${PHASES[phase(G)]} · ${G.day}일차 / 30일`, 26, y, { size: 9, c: '#8a7f74' });
-  button('st_close', 70, 324, 100, 26, '닫기', () => { modal = null; snd('tap'); }, { key: 'esc' });
+  button('st_town', 22, 324, 94, 26, '동네로', () => { modal = null; save(); snd('tap'); goHub('키우기는 저장해 뒀다. 언제든 이어서 할 수 있다.'); }, { key: 't' });
+  button('st_close', 124, 324, 94, 26, '닫기', () => { modal = null; snd('tap'); }, { key: 'esc' });
   hits.push({ x: 0, y: 0, w: 0, h: 0, fn: () => { modal = null; }, id: 'st_go', key: 'go' });
 }
 const HELP = [
@@ -1091,34 +1097,36 @@ function drawTitle() {
   R(114, 190, 28, 3, 'rgba(0,0,0,.18)');
   const m = drawEun(128, 192 - Math.round(Math.abs(Math.sin(t * 5)) * 4), o);
   drawBubble(TITLE_LINES[Math.floor(t / 2.4) % TITLE_LINES.length], 128, m.top + 4);
-  const hasSave = !!loadJSON('eunchong-save', null);
-  const seen = loadJSON('eunchong-endings', {});
-  let y = 214;
-  button('new', 40, y, 160, 28, '새로 시작', () => { snd('ok'); startNew(); }, { key: hasSave ? 'n' : 'go', on: !hasSave });
+  let y = 220;
+  button('town', 40, y, 160, 30, P.seenIntro ? '동네로 가기' : '시작하기', () => { snd('ok'); goHub(); }, { key: 'go', on: true });
+  y += 36;
+  button('codex', 40, y, 160, 28, '엔딩 도감', () => { snd('tap'); codexFrom = 'title'; mode = 'codex'; }, { key: 'c' });
   y += 34;
-  if (hasSave) { button('cont', 40, y, 160, 28, '이어 하기', () => { snd('ok'); continueGame(); }, { key: 'go', on: true }); y += 34; }
-  button('codex', 40, y, 160, 28, `엔딩 도감 (${Object.keys(seen).length}/${ENDINGS.length})`, () => { snd('tap'); mode = 'codex'; }, { key: 'c' });
-  y += 34;
-  button('thelp', 40, y, 160, 28, '도움말', () => { snd('tap'); modal = 'help'; }, { key: 'h' });
+  button('thelp', 40, y, 160, 28, '키우기 도움말', () => { snd('tap'); modal = 'help'; }, { key: 'h' });
   T('은총이는 언제나 웃고 있다.', 120, 384, { al: 'center', size: 9, c: '#cbb8dd' });
   button('tmute', 212, 4, 24, 15, muted ? '음소' : '소리', () => { muted = !muted; saveJSON('eunchong-muted', muted); }, { size: 9, key: 'm' });
 }
+let codexTab = 0, codexFrom = 'title';
+function codexRow(y, got, bg, ic, name, sub) {
+  panel(8, y, 224, 26, got ? PAPER : '#5a4a66', INK);
+  R(12, y + 4, 18, 18, got ? bg : '#3b2a4a');
+  if (got) drawIcon(ic, 13, y + 5, 2); else T('?', 21, y + 7, { al: 'center', c: '#8a7f99' });
+  T(got ? name : '???', 36, y + 4, { size: 11, c: got ? INK : '#cbb8dd' });
+  T(sub, 36, y + 15, { size: 9, c: got ? '#8a7f74' : '#a898b8' });
+}
 function drawCodex() {
   R(0, 0, LW, LH, BG);
-  const seen = loadJSON('eunchong-endings', {});
-  T('엔딩 도감', 120, 10, { al: 'center', size: 14, c: '#ffd23f', ol: INK });
-  T(`${Object.keys(seen).length} / ${ENDINGS.length}`, 120, 28, { al: 'center', size: 9, c: '#cbb8dd' });
-  ENDINGS.forEach((e, i) => {
-    const y = 42 + i * 29;
-    const got = !!seen[e.id];
-    panel(8, y, 224, 26, got ? PAPER : '#5a4a66', INK);
-    R(12, y + 4, 18, 18, got ? e.bg : '#3b2a4a');
-    if (got) drawIcon(e.icon, 13, y + 5, 2);
-    else T('?', 21, y + 7, { al: 'center', c: '#8a7f99' });
-    T(got ? e.name : '???', 36, y + 4, { size: 11, c: got ? INK : '#cbb8dd' });
-    T(got ? `${seen[e.id]}번 봤다` : e.hint, 36, y + 15, { size: 9, c: got ? '#8a7f74' : '#a898b8' });
-  });
-  button('cx_back', 70, 366, 100, 26, '돌아가기', () => { snd('tap'); mode = 'title'; }, { key: 'esc' });
+  T('도감', 120, 8, { al: 'center', size: 14, c: '#ffd23f', ol: INK });
+  ['키우기', '가게·모험', '칭호'].forEach((n, i) => button('cxt' + i, 6 + i * 77, 28, 74, 18, n, () => { codexTab = i; snd('tap'); }, { size: 9, on: codexTab === i, key: String(i + 1) }));
+  if (codexTab === 0) {
+    const seen = loadJSON('eunchong-endings', {});
+    ENDINGS.forEach((e, i) => codexRow(52 + i * 28, !!seen[e.id], e.bg, e.icon, e.name, seen[e.id] ? `${seen[e.id]}번 봤다 · 칭호 ${PERKS[e.id].t}` : e.hint));
+  } else if (codexTab === 1) {
+    LIFE_ENDINGS.forEach((e, i) => codexRow(52 + i * 28, !!P.endings[e.id], e.bg, e.icon, e.name, P.endings[e.id] ? '달성!' : e.hint));
+  } else {
+    ENDINGS.forEach((e, i) => { const got = !!P.perks[e.id]; codexRow(52 + i * 28, got, e.bg, e.icon, PERKS[e.id].t, got ? PERKS[e.id].d : `키우기 "${loadJSON('eunchong-endings', {})[e.id] ? e.name : '???'}" 엔딩`); });
+  }
+  button('cx_back', 70, 366, 100, 26, '돌아가기', () => { snd('tap'); if (codexFrom === 'hub') goHub(); else mode = 'title'; }, { key: 'esc' });
 }
 function drawEnding() {
   const v = endView, e = v.end;
@@ -1142,12 +1150,791 @@ function drawEnding() {
   const ls = wrap(e.desc, 196, 11);
   ls.forEach((l, i) => T(l, 22, 246 + i * 14));
   const tr = v.snap.trust;
-  const epi = tr >= 70 ? '지금도 매주 전화해서 웃는다.' : tr >= 40 ? '명절마다 웃으며 찾아온다.' : '연락은 뜸하지만, 사진 속에선 웃고 있다.';
+  const epi = v.life ? '동네 생활은 계속된다. 은총이는 오늘도 웃는다.' : tr >= 70 ? '지금도 매주 전화해서 웃는다.' : tr >= 40 ? '명절마다 웃으며 찾아온다.' : '연락은 뜸하지만, 사진 속에선 웃고 있다.';
   T(epi, 22, 250 + ls.length * 14, { size: 9, c: '#8a7f74' });
-  const st = v.snap.stats;
-  T(STAT_KEYS.map(k => `${STATS[k]} ${st[k]}`).join('  '), 120, 338, { al: 'center', size: 9, c: '#8a7f74' });
-  button('end_codex', 22, 362, 94, 26, '엔딩 도감', () => { snd('tap'); mode = 'codex'; endView = null; G = null; }, { key: 'c' });
-  button('end_title', 124, 362, 94, 26, '처음으로', () => { snd('tap'); mode = 'title'; endView = null; G = null; }, { key: 'go', on: true });
+  if (v.bank) {
+    const bk = v.bank;
+    T(`${bk.newPerk ? '새 칭호' : '칭호'}: ${bk.perk.t} — ${bk.perk.d}`, 120, 322, { al: 'center', size: 9, c: '#c23a44' });
+    T('동네 은총이에게 적립: ' + STAT_KEYS.map(k => `${STATS[k]}+${bk.gains[k]}`).join(' '), 120, 336, { al: 'center', size: 9, c: '#8a7f74' });
+  } else if (v.life) {
+    T(`골드 ${P.gold} · 평판 ${P.rep.toFixed(1)} · Lv ${P.lv} · 동네 ${P.day}일차`, 120, 336, { al: 'center', size: 9, c: '#8a7f74' });
+  }
+  button('end_codex', 22, 362, 94, 26, '도감', () => { snd('tap'); codexTab = v.life ? 1 : 0; codexFrom = 'hub'; mode = 'codex'; endView = null; G = null; }, { key: 'c' });
+  button('end_title', 124, 362, 94, 26, '동네로', () => { snd('tap'); endView = null; G = null; goHub(); }, { key: 'go', on: true });
+}
+
+// =====================================================================
+// ===== 공유 프로필 =====  (키우기 · 떡볶이 가게 · 모험이 은총이 한 명을 함께 쓴다)
+// =====================================================================
+Object.assign(ICONS, {
+  coin:       ['..kkkk..', '.kyyyyk.', 'kyyYYyyk', 'kyYyyyyk', 'kyYyyyyk', 'kyyYYyyk', '.kyyyyk.', '..kkkk..'],
+  eomuk:      ['...kk...', '..kook..', '..kowk..', '..kook..', '..kowk..', '..kook..', '...kn...', '...kn...'],
+  twigim:     ['........', '..kkkk..', '.kooook.', 'koYoYook', 'kooYoook', '.kooook.', '..kkkk..', '........'],
+  sundae:     ['........', '.kkkkkk.', 'kvdvdvdk', 'kdvdvdvk', 'kvdvdvdk', '.kkkkkk.', '..kwwk..', '........'],
+  golden:     ['........', '..yYyy..', '.yyYyyY.', 'kkkkkkkk', 'kwwwwwwk', '.kwyywk.', '..kkkk..', '........'],
+  demonm:     ['k......k', '.kRrrRk.', '.rrRrrR.', 'kkkkkkkk', 'kRRRRRRk', '.kRrrRk.', '..kkkk..', '........'],
+  ladle:      ['.....kk.', '....knk.', '...knk..', '..knk...', '.kllk...', 'klllk...', 'klllk...', '.kkk....'],
+  flipper:    ['......kk', '.....knk', '....knk.', '.kkkkk..', 'kllllk..', 'kldldk..', 'kllllk..', '.kkkk...'],
+  chopsticks: ['......ky', '.....kyk', '....kyky', '...kykk.', '..kykk..', '.kykk...', 'kykk....', 'kk......'],
+  apron:      ['.k....k.', '.kk..kk.', '..kwwk..', '.kwwwwk.', '.kwppwk.', '.kwwwwk.', '.kwwwwk.', '..kkkk..'],
+  hoodie:     ['..kkkk..', '.kyyyyk.', 'kyykkyyk', 'kyyyyyyk', 'kykyykyk', 'kyyyyyyk', 'kyykkyyk', 'kk....kk'],
+  armor:      ['..kkkk..', '.kllllk.', 'kllwlllk', 'kdlllldk', 'kllllllk', 'kdlllldk', '.kllllk.', '..kkkk..'],
+  ribbon:     ['........', 'kk....kk', 'kmk..kmk', 'kmmkkmmk', 'kmmkkmmk', 'kmk..kmk', 'kk.kk.kk', '...kk...'],
+  bell:       ['...kk...', '..kyyk..', '.kyyyyk.', '.kywyyk.', 'kyyyyyyk', 'kkkkkkkk', '...kk...', '........'],
+  pepper:     ['....kg..', '...kgk..', '..krrk..', '.krrrk..', '.krwrk..', 'krrrk...', 'krrk....', 'kk......'],
+  skewer:     ['......kn', '.....kn.', '...kkk..', '..krrk..', '.krwrk..', 'krrk....', 'kk......', '........'],
+  // 몬스터 (12x12)
+  m_pigeon:   ['............', '....kkkk....', '...kllllk...', '..kokwllk...', '...klllllk..', '...kvllllk..', '..kllllllkk.', '.kllldllldk.', '.klllllllk..', '..kkkkkkk...', '...k...k....', '..kk..kk....'],
+  m_cat:      ['............', '.kk....kk...', '.kok..kok...', '.kookkook...', 'kooooooook..', 'kowkoowkok..', 'koooppoook..', '.koookook...', '..kooooookk.', '..kooooookok', '..kokkkok.kk', '..kk...kk...'],
+  m_squirrel: ['........kkk.', '.......knnnk', '..kk..knnNnk', '.knnk.knNnnk', 'knwnnkknnnk.', 'knnnnnkNnk..', '.knpnnnnk...', '..knnnnnk...', '..knsnnk....', '..knnnnk....', '...kkkkk....', '............'],
+  m_boar:     ['............', '....kkkkk...', '..kkNNNNNkk.', '.kNNNNNNNNNk', 'kwNkNNNNNNNk', 'kNNNNNNNNNNk', 'kppkNNNNNNNk', 'kpkpkNNNNNk.', '.kkk.kNkkNk.', '.....kNk.kNk', '.....kk...kk', '............'],
+  m_golem:    ['...kkkkkk...', '..klllllllk.', '..klkllkllk.', '..kllllllk..', '.kkkkkkkkkk.', 'kllkwwwwkllk', 'kllkwbbwkllk', 'kllkwwwwkllk', 'kkkkwbbwkkkk', '..kllllllk..', '..klk..klk..', '..kkk..kkk..'],
+  m_slime:    ['............', '.....kk.....', '....kppk....', '...kpwppk...', '..kpppppppk.', '.kppkpppkppk', '.kppppppppk.', 'kppppRRpppk.', 'kpppppppppk.', '.kkkkkkkkkk.', '............', '............'],
+  m_ghost:    ['...kkkkk....', '..kwwwwwk...', '.kwwwwwwwk..', '.kwkwwwkwk..', '.kwwwwwwwk..', '.kwwwRRwwk..', '.kwwwwwwwk..', '.kwwwwwwwk..', '.kwkwwkwwk..', '.kk.kk.kk...', '............', '............'],
+  m_clown:    ['....krk.....', '...krrrk....', '..kkkkkkk...', '.kwwwwwwwk..', '.kwbwwwbwk..', '.kwwwrwwwk..', '.kwrrrrrwk..', '..kkkkkkk...', '.kdydydydk..', 'kdkdddddkdk.', 'kk.kdddk.kk.', '...kk.kk....'],
+  m_knight:   ['..kkkkk.....', '.kdddddk...k', '.kdkdkdk..kl', '.kdddddk.kl.', 'kooooooookk.', 'kowoowoook..', 'koooooooko..', 'kowoowoook..', 'kooooooook..', '.kok..kok...', '.kk...kk....', '............'],
+  m_snake:    ['......kkk...', '.....kvvvk..', '....kvwvkvk.', '....kvvvvvk.', '.....kvvrk..', '..kkk.kvk...', '.kvvvkkvk...', 'kvkkvvvvk...', 'kvk.kvvk....', '.kvvvvk.....', '..kkkk......', '............'],
+  m_demon:    ['k..........k', 'kk.kkkkkk.kk', '.kkrrrrrrkk.', '.krrrrrrrrk.', 'krrwkrrkwrrk', 'krrrrrrrrrrk', 'krkwkwkwkrrk', 'krrkkkkkkrrk', '.krrrrrrrrk.', 'kokrrrrrrkok', 'ko.kRRRRk.ok', 'k...kkkk...k'],
+});
+ICONS.m_catboss = ['.k.k.k......', 'kykykyk.....', 'kyyyyyk.....', ...ICONS.m_cat.slice(1).map(r => r.replace(/o/g, 'n'))];
+
+const PERKS = {
+  sci: { t: '천재 과학자', d: '스킬 위력 +25%' }, athlete: { t: '미소 탱크', d: '최대 HP +25%' },
+  band: { t: '무대 체질', d: '응원 효과 2배' }, painter: { t: '플레이팅 장인', d: '메뉴 가격 +15%' },
+  star: { t: '동네 스타', d: '팁 +50%' }, tteok: { t: '떡볶이 신동', d: '조리 속도 +20%' },
+  happy: { t: '행복한 아이', d: '맞아도 기분이 덜 상함' }, neet: { t: '프로 휴식러', d: '쉬면 기분까지 회복' },
+  free: { t: '자유로운 영혼', d: '말 안 들어도 딴짓은 안 함' }, frog: { t: '청개구리', d: '제멋대로 공격 위력 x1.6' },
+  runaway: { t: '방랑자', d: '도망치기 100% 성공' },
+};
+const GEAR = {
+  ladle:      { slot: 'weapon', name: '국자', icon: 'ladle', atk: 2, price: 0 },
+  flipper:    { slot: 'weapon', name: '뒤집개', icon: 'flipper', atk: 7, price: 220 },
+  chopsticks: { slot: 'weapon', name: '황금 젓가락', icon: 'chopsticks', atk: 16, price: 900 },
+  apron:      { slot: 'outfit', name: '앞치마', icon: 'apron', def: 1, price: 0 },
+  hoodie:     { slot: 'outfit', name: '두꺼운 후드티', icon: 'hoodie', def: 5, hp: 15, price: 260 },
+  potarmor:   { slot: 'outfit', name: '냄비 갑옷', icon: 'armor', def: 11, hp: 30, price: 800 },
+  ribbon:     { slot: 'acc', name: '행운 리본', icon: 'ribbon', obey: 10, price: 200 },
+  bell:       { slot: 'acc', name: '용기의 방울', icon: 'bell', crit: .2, price: 320 },
+  charm:      { slot: 'acc', name: '고추 부적', icon: 'pepper', skill: .3, price: 450 },
+};
+const GEAR_KEYS = Object.keys(GEAR);
+const LIFE_ENDINGS = [
+  { id: 'chairman', name: '떡볶이 프랜차이즈 회장', icon: 'snack', bg: '#e8484f', hint: '가게를 5성으로 키우면...',
+    desc: '은총 떡볶이는 전국 100호점을 돌파했다. 모든 간판 속 은총이가 웃고 있다.' },
+  { id: 'hero', name: '마왕을 물리친 용사', icon: 'chopsticks', bg: '#4a7bd1', hint: '떡볶이 마왕을 쓰러뜨리면...',
+    desc: '은총이는 떡볶이 마왕을 쓰러뜨렸다. 싸우는 내내 웃고 있어서 마왕이 더 무서워했다.' },
+  { id: 'partner', name: '마왕과 동업', icon: 'demonm', bg: '#a32a35', hint: '마왕도 사실은...?',
+    desc: '"같이 떡볶이 먹자." 마왕은 은총 떡볶이의 주방장이 되었다. 마왕 떡볶이는 오늘도 완판이다.' },
+  { id: 'parttime', name: '알바 은총', icon: 'eomuk', bg: '#6b7280', hint: '가게가 망하면...',
+    desc: '가게가 문을 닫을 뻔했다. 은총이는 옆 가게에서 알바를 하며 웃었다. 그리고 다시 시작했다.' },
+  { id: 'legend', name: '전설의 떡볶이 용사 은총', icon: 'star', bg: '#e0a800', hint: '키우고, 벌고, 지키면...',
+    desc: '키우고, 벌고, 지켰다. 동네 사람들은 은총이를 "전설"이라 부른다. 은총이는 그냥 웃는다.' },
+];
+const LIFE_END = Object.fromEntries(LIFE_ENDINGS.map(e => [e.id, e]));
+
+const PROFILE_KEY = 'eunchong-profile';
+function newProfile() {
+  return {
+    v: 1, day: 1, gold: 120, trust: 50, mood: 60, fatigue: 0,
+    base: { int: 0, str: 0, cha: 0, art: 0, life: 0 },
+    lv: 1, exp: 0, hp: 40,
+    gear: { weapon: 'ladle', outfit: 'apron', acc: null }, owned: { ladle: 1, apron: 1 }, items: { skewer: 2 },
+    stock: { tteokbokki: 10, eomuk: 6, twigim: 0, sundae: 0, golden: 0, demon: 0 },
+    price: { tteokbokki: 1, eomuk: 1, twigim: 1, sundae: 1, golden: 1, demon: 1 },
+    unlock: {}, up: { stove: 1, table: 1, sign: 1, fryer: 0, interior: 0 },
+    rep: 2.5, sales: 0, revenue: 0, area: 0, bosses: {}, perks: {}, runs: 0, losses: 0,
+    endings: {}, seenIntro: false,
+  };
+}
+function loadProfile() {
+  const d = newProfile(), s = loadJSON(PROFILE_KEY, null);
+  if (!s || s.v !== 1) return d;
+  for (const k in d) {
+    if (d[k] && typeof d[k] === 'object') s[k] = Object.assign({}, d[k], s[k] || {});
+    else if (!(k in s)) s[k] = d[k];
+  }
+  return s;
+}
+let P = loadProfile();
+const saveP = () => saveJSON(PROFILE_KEY, P);
+const gearSum = k => ['weapon', 'outfit', 'acc'].reduce((a, sl) => a + ((P.gear[sl] && GEAR[P.gear[sl]][k]) || 0), 0);
+const maxHP = () => Math.round((30 + P.lv * 10 + P.base.str * .3 + gearSum('hp')) * (P.perks.athlete ? 1.25 : 1));
+const atkV = () => 6 + P.lv * 2.5 + P.base.str * .08 + gearSum('atk');
+const defV = () => 1 + P.lv * 1.2 + gearSum('def');
+const expNeed = lv => Math.round(16 * Math.pow(lv, 1.7));
+function obeyChance(extra = 0) {
+  return clamp(55 + (P.trust - 50) * .5 + (P.mood - 50) * .3 - P.fatigue * .3 + P.base.cha * .03 + gearSum('obey') + extra, 12, 93);
+}
+function fixP() {
+  P.trust = clamp(Math.round(P.trust), 0, 100); P.mood = clamp(Math.round(P.mood), 0, 100);
+  P.fatigue = clamp(Math.round(P.fatigue), 0, 100); P.rep = clamp(Math.round(P.rep * 1000) / 1000, 0, 5);
+  P.hp = clamp(Math.round(P.hp), 0, maxHP()); P.gold = Math.max(0, Math.round(P.gold));
+}
+function gainExp(n) {
+  P.exp += n; let ups = 0;
+  while (P.exp >= expNeed(P.lv) && P.lv < 20) { P.exp -= expNeed(P.lv); P.lv++; ups++; }
+  if (ups) P.hp = maxHP();
+  return ups;
+}
+// 키우기 한 판이 끝나면 능력치 일부를 동네 은총이에게 적립
+function bankRun(g, end) {
+  const gains = {};
+  for (const k of STAT_KEYS) { const v = Math.min(Math.round(g.stats[k] * .2), Math.max(0, 400 - P.base[k])); P.base[k] += v; gains[k] = v; }
+  P.trust = g.trust; P.runs++;
+  const newPerk = !P.perks[end.id]; P.perks[end.id] = true;
+  fixP(); saveP();
+  return { gains, perk: PERKS[end.id], newPerk };
+}
+function eunOptsP(extra = {}) {
+  const b = moodB(P.mood);
+  return Object.assign({ ph: 2, eyes: b >= 2 ? 'h' : 'f', hair: b >= 4 ? (Math.floor(E.t * 6) % 2 ? 'sA' : 'sB') : b >= 2 ? 'up' : 'droop',
+    blush: b >= 3, back: false, step: 0, arms: E.cheer > 0 ? 'up' : 'down', pink: false }, extra);
+}
+function eunBob() { const b = moodB(P.mood); return b === 4 ? -Math.round(Math.abs(Math.sin(E.t * 7)) * 4) : b === 3 ? -Math.round(Math.abs(Math.sin(E.t * 4)) * 2) : 0; }
+function drawPTop(title) {
+  R(0, 0, LW, 28, BG); R(0, 27, LW, 1, '#21172b');
+  T(title, 5, 3, { c: '#fff' });
+  drawIcon('coin', 118, 5, 1); T(`${P.gold}G`, 129, 3, { c: '#ffd23f' });
+  T(`Lv${P.lv}`, 210, 3, { al: 'right', c: '#fff' });
+  button('pmute', 214, 2, 22, 13, muted ? '음' : '♪', () => { muted = !muted; saveJSON('eunchong-muted', muted); }, { size: 9, key: 'm' });
+  T('HP', 4, 17, { size: 9, c: '#fff' }); bar(18, 19, 40, 6, P.hp / maxHP(), '#5cc469');
+  drawIcon('sweat', 64, 18, 1); bar(72, 19, 34, 6, P.fatigue / 100, P.fatigue > 70 ? '#e8484f' : '#8fe3ff');
+  drawIcon('heart', 112, 18, 1); bar(122, 19, 34, 6, P.trust / 100, '#ff5fa2');
+  drawStars(164, 18, P.rep); T(P.rep.toFixed(1), 236, 17, { al: 'right', size: 9, c: '#cbb8dd' });
+}
+function drawStars(x, y, v) { for (let i = 0; i < 5; i++) { const f = clamp(v - i, 0, 1); R(x + i * 8, y + 1, 7, 6, '#5a4a66'); R(x + i * 8, y + 1, Math.round(7 * f), 6, '#ffd23f'); } }
+function overlayPanel(title, color, lines, h0 = 70) {
+  hits.length = 0;
+  ctx.fillStyle = 'rgba(30,20,40,.6)'; ctx.fillRect(0, 0, LW, LH);
+  const h = h0 + lines.length * 15, y0 = Math.round(190 - h / 2);
+  panel(14, y0, 212, h, PAPER, INK); R(16, y0 + 2, 208, 24, color);
+  T(title, 120, y0 + 7, { al: 'center', size: 14, c: '#fff' });
+  lines.forEach((l, i) => T(l, 120, y0 + 34 + i * 15, { al: 'center', size: 11 }));
+  return y0 + 34 + lines.length * 15 + 6;
+}
+function setMsg(t) { ui.msg = t ? { who: 'sys', text: t } : null; }
+function showLifeEnding(id) {
+  const end = LIFE_END[id], isNew = !P.endings[id];
+  P.endings[id] = (P.endings[id] || 0) + 1;
+  if (id === 'parttime') P.gold += 80;
+  fixP(); saveP();
+  BT = null; SR = null; ui.overlay = null; cut = null;
+  mode = 'ending'; endView = { end, isNew, life: true, snap: { stats: { ...P.base }, trust: P.trust, pink: false }, t: 0 }; snd('end');
+}
+function checkLifeEnding() {
+  if (!P.endings.chairman && P.rep >= 4.8 && P.revenue >= 6000) return 'chairman';
+  if (!P.endings.legend && P.endings.chairman && (P.endings.hero || P.endings.partner) && Object.keys(loadJSON('eunchong-endings', {})).length >= 5) return 'legend';
+  if (!P.endings.parttime && P.gold < 10 && MENU_KEYS.every(k => !P.stock[k])) return 'parttime';
+  return null;
+}
+
+// =====================================================================
+// ===== 떡볶이 가게 (타이쿤) =====
+// =====================================================================
+const MENUS = {
+  tteokbokki: { name: '떡볶이', icon: 'snack', cost: 3, price: [6, 9, 13], cook: 2.4 },
+  eomuk:      { name: '어묵', icon: 'eomuk', cost: 2, price: [4, 6, 9], cook: 1.6 },
+  twigim:     { name: '튀김', icon: 'twigim', cost: 3, price: [7, 10, 14], cook: 2.8, lock: '튀김기가 필요하다' },
+  sundae:     { name: '순대', icon: 'sundae', cost: 4, price: [9, 13, 18], cook: 2.2, lock: '골목대장 냥이 레시피를 갖고 있다' },
+  golden:     { name: '황금 떡볶이', icon: 'golden', cost: 0, price: [20, 28, 38], cook: 3.2, rare: 1, lock: '숙제 골렘이 황금 떡을 지킨다' },
+  demon:      { name: '마왕 떡볶이', icon: 'demonm', cost: 0, price: [32, 45, 60], cook: 3.6, rare: 1, lock: '???' },
+};
+const MENU_KEYS = Object.keys(MENUS);
+const UPGRADES = {
+  stove:    { name: '화구', desc: '조리 속도가 빨라진다', cost: [0, 0, 150, 380] },
+  table:    { name: '테이블', desc: '기다릴 수 있는 손님 +1', cost: [0, 0, 120, 300] },
+  sign:     { name: '간판', desc: '손님이 더 자주 온다', cost: [0, 0, 100, 260] },
+  fryer:    { name: '튀김기', desc: '튀김 메뉴 해금', cost: [0, 180] },
+  interior: { name: '인테리어', desc: '손님이 더 오래 기다려 준다', cost: [0, 220, 500] },
+};
+const PRICE_NAMES = ['싸게', '보통', '비싸게'];
+const CUST_LOOK = [['#4a7bd1', '#2c4f94'], ['#5cc469', '#2f8a45'], ['#ff9a3c', '#c86a1c'], ['#9b6bd6', '#6a45a0'], ['#e8484f', '#a32a35'], ['#8fe3ff', '#4aa9c9']];
+const CUST_HAIR = ['#2b1d14', '#8a5a3a', '#cfd4dc', '#e0a800', '#5e3a1f'];
+const SHOP_X = [28, 74, 120, 166, 212];
+let SR = null;
+const menuOpen = k => k === 'tteokbokki' || k === 'eomuk' || (k === 'twigim' ? P.up.fryer > 0 : !!P.unlock[k]);
+const priceOf = k => Math.round(MENUS[k].price[P.price[k]] * (1 + Math.min(.4, P.base.art * .001)) * (P.perks.painter ? 1.15 : 1));
+function shopStart() {
+  SR = { t: 0, dur: 45, cust: [], queue: [], cook: null, slack: 0, cheerCD: 0, spawnT: 1.2, sold: 0, rev: 0, tips: 0, left: 0, rep0: P.rep, used: 0, ended: false };
+  P.fatigue = Math.min(100, P.fatigue + 5);
+}
+function spawnGap() {
+  const open = MENU_KEYS.filter(menuOpen);
+  const pf = open.reduce((a, k) => a + [.75, 1, 1.35][P.price[k]], 0) / open.length;
+  return 3.4 / (1 + .35 * (P.up.sign - 1)) / (.55 + P.rep * .18) * pf * rnd(.7, 1.3);
+}
+function shopSpawn() {
+  const free = [0, 1, 2, 3, 4].slice(0, 2 + P.up.table).filter(i => !SR.cust.some(c => c.slot === i));
+  if (!free.length) return;
+  const avail = MENU_KEYS.filter(k => menuOpen(k) && P.stock[k] > 0);
+  const w = {}; for (const k of avail) w[k] = MENUS[k].rare ? .7 : 1;
+  const menu = avail.length ? weighted(w) : null;
+  const patMax = (13 + P.base.cha * .03 + P.up.interior * 2.5) * (menu ? [1.15, 1, .85][P.price[menu]] : 1);
+  const look = pick(CUST_LOOK);
+  SR.cust.push({ slot: pick(free), menu, pat: patMax, patMax, state: menu ? 'order' : 'soldout', t: 0, rolled: false, shirt: look[0], shirt2: look[1], hair: pick(CUST_HAIR) });
+  if (!menu) P.rep -= .03;
+}
+function shopTap(c) { if (c.state !== 'order') return; c.state = 'queued'; SR.queue.push(c); snd('tap'); }
+function shopUpdate(dt) {
+  if (!SR || SR.ended) return;
+  SR.t += dt; SR.cheerCD = Math.max(0, SR.cheerCD - dt);
+  P.fatigue = Math.min(100, P.fatigue + dt * .4);
+  if (SR.t < SR.dur) { SR.spawnT -= dt; if (SR.spawnT <= 0) { shopSpawn(); SR.spawnT = spawnGap(); } }
+  for (const c of SR.cust) {
+    c.t += dt;
+    if ((c.state === 'order' || c.state === 'queued') && !(SR.cook && SR.cook.c === c)) {
+      c.pat -= dt;
+      if (c.pat <= 0) { c.state = 'angry'; c.t = 0; SR.left++; P.rep -= .06; SR.queue = SR.queue.filter(q => q !== c); }
+    }
+  }
+  SR.cust = SR.cust.filter(c => !(['angry', 'happy', 'soldout'].includes(c.state) && c.t > 1.2));
+  if (SR.slack > 0) { SR.slack -= dt; if (SR.slack <= 0) E.bubble = null; }
+  else if (SR.cook) {
+    SR.cook.t += dt;
+    if (SR.cook.t >= SR.cook.dur) {
+      const c = SR.cook.c, price = priceOf(c.menu);
+      const tip = c.pat / c.patMax > .5 ? Math.round(price * .25 * (1 + P.base.cha * .003) * (P.perks.star ? 1.5 : 1)) : 0;
+      P.gold += price + tip; SR.rev += price; SR.tips += tip; SR.sold++; P.sales++; P.revenue += price + tip;
+      P.rep += .006 + (tip ? .004 : 0); P.mood = Math.min(100, P.mood + .5);
+      c.state = 'happy'; c.t = 0; SR.cook = null;
+      addP({ type: 'float', s: `+${price + tip}G`, c: '#e0a800', x: SHOP_X[c.slot], y: 160, vy: -12, life: 1.2 });
+      snd('spark');
+    }
+  } else if (SR.queue.length) {
+    const c = SR.queue[0];
+    if (!c.rolled && (c.rolled = true) && Math.random() * 100 > obeyChance(10)) {
+      SR.slack = rnd(1.8, 3.2);
+      E.bubble = tail(pick(['잠깐 쉬고', '배고프다', '이거 하나만 먹어도 돼?', '손님 귀엽다']), moodB(P.mood));
+    } else {
+      SR.queue.shift();
+      if (P.stock[c.menu] > 0) {
+        P.stock[c.menu]--; SR.used++;
+        SR.cook = { c, t: 0, dur: MENUS[c.menu].cook * [1, 1, .75, .55][P.up.stove] * (1 - Math.min(.3, P.base.life * .001)) * (P.perks.tteok ? .8 : 1) };
+      } else { c.state = 'soldout'; c.t = 0; P.rep -= .03; }
+    }
+  }
+  if (SR.t >= SR.dur && !SR.cook && !SR.cust.some(c => c.state === 'queued')) SR.ended = true;
+}
+function shopFinish() {
+  fixP(); saveP(); E.bubble = null;
+  ui.overlay = { type: 'shopres' }; snd('ok');
+}
+function shopPoke() {
+  if (!SR || SR.ended) return;
+  if (SR.slack > 0) { SR.slack = 0; P.mood -= 5; E.shake = .3; sayTemp('알았어 알았어~ㅎ', 1.2); snd('tap'); }
+  else sayTemp(tail(pick(['열심히 하는 중', '지켜봐']), moodB(P.mood)), 1.2);
+}
+function shopCheer() {
+  if (!SR || SR.cheerCD > 0) return;
+  P.mood += P.perks.band ? 14 : 7; SR.cheerCD = 8; snd('ok');
+  sayTemp(tail('힘난다', moodB(P.mood)), 1.2);
+  addP({ type: 'icon', s: 'heart', x: 112, y: 100, vy: -14, life: 1, sc: 1 });
+}
+function buyStock(k) {
+  const c = MENUS[k].cost * 5;
+  if (P.gold < c) { setMsg('골드가 부족하다.'); snd('no'); return; }
+  P.gold -= c; P.stock[k] += 5; snd('tap'); saveP();
+}
+function buyUp(k) {
+  const lv = P.up[k], c = UPGRADES[k].cost[lv + 1];
+  if (c === undefined) return;
+  if (P.gold < c) { setMsg('골드가 부족하다.'); snd('no'); return; }
+  P.gold -= c; P.up[k]++; snd('ok'); setMsg(`${UPGRADES[k].name} 업그레이드!`); saveP();
+}
+function shopGo() {
+  if (P.fatigue >= 85) { setMsg('은총이가 너무 피곤하다. 집에서 쉬게 하자.'); snd('no'); return; }
+  if (!MENU_KEYS.some(k => menuOpen(k) && P.stock[k] > 0)) { setMsg('팔 재료가 없다! 재료를 사자.'); snd('no'); return; }
+  shopStart(); mode = 'shoprun'; parts = [];
+  setMsg('손님을 눌러서 주문을 받자! 은총이가 딴짓하면 은총이를 눌러 재촉.');
+  E.bubble = null; E.bub2 = null;
+}
+
+// =====================================================================
+// ===== 모험 (RPG) =====
+// =====================================================================
+const MOBS = {
+  pigeon:   { name: '비둘기', map: 'm_pigeon', move: '쪼기', hp: 20, atk: 6, def: 0, exp: 6, gold: 6 },
+  cat:      { name: '길고양이', map: 'm_cat', move: '할퀴기', hp: 30, atk: 8, def: 2, exp: 9, gold: 9 },
+  catboss:  { name: '골목대장 냥', map: 'm_catboss', move: '냥냥 펀치', hp: 90, atk: 11, def: 3, exp: 40, gold: 50, boss: 1, drop: { unlock: 'sundae', stock: { sundae: 10 }, gear: 'flipper' } },
+  squirrel: { name: '도토리 다람쥐', map: 'm_squirrel', move: '도토리 투척', hp: 45, atk: 13, def: 4, exp: 15, gold: 13 },
+  boar:     { name: '멧돼지', map: 'm_boar', move: '돌진', hp: 65, atk: 16, def: 6, exp: 20, gold: 17 },
+  golem:    { name: '숙제 골렘', map: 'm_golem', move: '숙제 폭탄', hp: 170, atk: 19, def: 9, exp: 80, gold: 100, boss: 1, drop: { unlock: 'golden', stock: { golden: 10 }, gear: 'hoodie' } },
+  slime:    { name: '솜사탕 슬라임', map: 'm_slime', move: '끈적 몸통박치기', hp: 85, atk: 21, def: 8, exp: 26, gold: 22 },
+  ghost:    { name: '회전목마 유령', map: 'm_ghost', move: '빙글빙글', hp: 75, atk: 25, def: 6, exp: 28, gold: 24 },
+  clown:    { name: '광대 로봇', map: 'm_clown', move: '풍선 미사일', hp: 260, atk: 24, def: 12, exp: 140, gold: 180, boss: 1, drop: { stock: { golden: 10 }, gear: 'bell' } },
+  knight:   { name: '어묵 기사', map: 'm_knight', move: '꼬치 찌르기', hp: 140, atk: 31, def: 15, exp: 45, gold: 38 },
+  snake:    { name: '순대 뱀', map: 'm_snake', move: '휘감기', hp: 125, atk: 35, def: 11, exp: 48, gold: 40 },
+  demon:    { name: '떡볶이 마왕', map: 'm_demon', move: '고추장 폭풍', hp: 520, atk: 38, def: 18, exp: 0, gold: 400, boss: 1, drop: { unlock: 'demon', stock: { demon: 12 } } },
+};
+const AREAS = [
+  { name: '골목길', mobs: ['pigeon', 'cat'], boss: 'catboss', rec: 1, color: '#9fb7c9' },
+  { name: '학교 뒷산', mobs: ['squirrel', 'boar'], boss: 'golem', rec: 4, color: '#8fd08f' },
+  { name: '폐놀이공원', mobs: ['slime', 'ghost'], boss: 'clown', rec: 7, color: '#6a4a8a' },
+  { name: '마왕성', mobs: ['knight', 'snake'], boss: 'demon', rec: 10, color: '#6a2030' },
+];
+const SKILLS = {
+  throw:  { name: '떡 던지기', lv: 3, cd: 1, mult: 1.5, int: .12 },
+  bomb:   { name: '웃음 폭탄', lv: 6, cd: 2, mult: 1.0, int: .08, confuse: 2 },
+  breath: { name: '고추장 브레스', lv: 9, cd: 3, mult: 2.3, int: .2 },
+};
+let BT = null;
+const makeMob = id => Object.assign({ id }, MOBS[id], { max: MOBS[id].hp });
+function advStart(a) {
+  const ar = AREAS[a];
+  const seq = [pick(ar.mobs), pick(ar.mobs), pick(ar.mobs)];
+  if (!P.bosses[a]) seq.push(ar.boss);
+  BT = { a, seq, i: 0, mob: makeMob(seq[0]), turn: 0, cd: { throw: 0, bomb: 0, breath: 0 }, confuse: 0, defend: false, over: null, mobShake: 0 };
+  P.fatigue = Math.min(100, P.fatigue + 15);
+}
+const dmgCalc = (atk, def) => Math.max(1, Math.round(atk * rnd(.85, 1.15) - def * .6));
+const bObey = () => obeyChance(-(1 - P.hp / maxHP()) * 20);
+const canPeace = () => BT && BT.mob.id === 'demon' && BT.mob.hp > 0 && BT.mob.hp < BT.mob.max * .5 && P.trust >= 75;
+function bPlayer(cmd) {
+  const m = BT.mob, r = { msg: '', bub: null, mobD: 0, heal: 0, fled: false, obey: true };
+  for (const k in BT.cd) BT.cd[k] = Math.max(0, BT.cd[k] - 1);
+  if (cmd === 'cheer') {
+    P.mood += P.perks.band ? 16 : 9; P.trust += 1;
+    r.msg = '"은총아 힘내!" 은총이 기분이 좋아졌다.'; r.bub = tail('힘낸다', moodB(P.mood)); return r;
+  }
+  if (cmd === 'item') {
+    P.items.skewer--; const h = Math.round(maxHP() * .45); P.hp = Math.min(maxHP(), P.hp + h); r.heal = h;
+    r.msg = `떡꼬치를 먹였다! HP +${h}`; r.bub = tail('냠냠', moodB(P.mood)); return r;
+  }
+  if (Math.random() * 100 >= bObey()) {
+    r.obey = false;
+    const k = weighted({ idle: P.perks.free ? 0 : 40, wild: 30, taunt: 15, mega: 15 }), fm = P.perks.frog ? 1.6 : 1;
+    r.bub = tail(pick(['싫은데?', '내 맘대로 할래', '이게 더 좋아']), moodB(P.mood));
+    if (k === 'idle') r.msg = `은총이가 웃으며 딴짓을 한다... (${pick(['나비 구경', '하품', '떡 냄새 맡기'])})`;
+    else if (k === 'wild') { r.mobD = dmgCalc(atkV() * 1.3 * fm, m.def); r.msg = `시킨 건 안 하고 제멋대로 공격! ${r.mobD}`; }
+    else if (k === 'taunt') { BT.confuse = Math.max(BT.confuse, 1); r.msg = '웃으며 도발했다! 적이 헷갈려한다.'; }
+    else { r.mobD = dmgCalc(atkV() * 2.2 * fm, m.def); r.msg = `제멋대로 필살 웃음! ${r.mobD}`; }
+  } else if (cmd === 'attack') {
+    const crit = Math.random() < .05 + gearSum('crit');
+    r.mobD = dmgCalc(atkV() * (crit ? 1.7 : 1), m.def);
+    r.msg = `${GEAR[P.gear.weapon].name} 공격! ${crit ? '치명타! ' : ''}${r.mobD}`;
+  } else if (SKILLS[cmd]) {
+    const s = SKILLS[cmd]; BT.cd[cmd] = s.cd;
+    r.mobD = dmgCalc((atkV() * s.mult + P.base.int * s.int) * (1 + gearSum('skill')) * (P.perks.sci ? 1.25 : 1), m.def * .5);
+    if (s.confuse) BT.confuse = s.confuse;
+    r.msg = `${s.name}! ${r.mobD}${s.confuse ? ' · 적이 웃음을 못 참는다' : ''}`;
+  } else if (cmd === 'defend') { BT.defend = true; r.msg = '은총이가 웃으며 방어 자세를 잡았다.'; }
+  else if (cmd === 'flee') {
+    if (m.boss) r.msg = '보스한테서는 도망칠 수 없다!';
+    else if (P.perks.runaway || Math.random() < .7) { r.fled = true; r.msg = '무사히 도망쳤다!'; }
+    else r.msg = '도망치지 못했다!';
+  }
+  m.hp = Math.max(0, m.hp - r.mobD);
+  return r;
+}
+function bEnemy() {
+  const m = BT.mob, r = { msg: '', eunD: 0 };
+  BT.turn++;
+  if (BT.confuse > 0) {
+    BT.confuse--;
+    if (Math.random() < .55) { r.msg = `${m.name}: 웃음을 참느라 허둥댄다!`; BT.defend = false; return r; }
+  }
+  const charge = m.boss && BT.turn % 3 === 0;
+  let d = dmgCalc(m.atk * (charge ? 1.6 : 1), defV());
+  if (BT.defend) d = Math.max(1, Math.round(d * .4));
+  P.hp = Math.max(0, P.hp - d); r.eunD = d;
+  P.mood -= d / maxHP() * 25 * (P.perks.happy ? .5 : 1);
+  r.msg = `${m.name}의 ${charge ? '강한 ' + m.move : m.move}! ${d}${BT.defend ? ' (방어)' : ''}`;
+  BT.defend = false;
+  return r;
+}
+function bWin() {
+  const m = BT.mob, a = BT.a;
+  const gold = Math.round(m.gold * rnd(.9, 1.2)), exp = m.exp, drops = [];
+  P.gold += gold;
+  const ups = gainExp(exp);
+  if (Math.random() < .15) { P.items.skewer = (P.items.skewer || 0) + 1; drops.push('떡꼬치'); }
+  if (a >= 2 && !m.boss && P.unlock.golden && Math.random() < .25) { P.stock.golden += 2; drops.push('황금 떡 2인분'); }
+  if (m.boss) {
+    P.bosses[a] = true; P.area = Math.max(P.area, Math.min(3, a + 1));
+    const d = m.drop || {};
+    if (d.unlock) { P.unlock[d.unlock] = 1; drops.push(`새 메뉴: ${MENUS[d.unlock].name}`); }
+    if (d.stock) for (const k in d.stock) { P.stock[k] += d.stock[k]; drops.push(`${MENUS[k].name} 재료 ${d.stock[k]}인분`); }
+    if (d.gear && !P.owned[d.gear]) { P.owned[d.gear] = 1; drops.push(`장비: ${GEAR[d.gear].name}`); }
+  }
+  P.trust += 1;
+  return { gold, exp, ups, drops };
+}
+function bLose() {
+  const lost = Math.round(P.gold * .15);
+  P.gold -= lost; P.hp = Math.max(1, Math.round(maxHP() * .25)); P.mood -= 20; P.losses++;
+  return lost;
+}
+function advGo(a) {
+  if (P.hp < maxHP() * .25) { setMsg('은총이 HP가 부족하다. 쉬거나 떡꼬치를 먹이자.'); snd('no'); return; }
+  if (P.fatigue >= 85) { setMsg('은총이가 너무 피곤하다. 집에서 쉬게 하자.'); snd('no'); return; }
+  advStart(a); mode = 'battle'; parts = [];
+  ui = { sel: null, msg: { who: 'sys', text: `${AREAS[a].name}. ${josa(BT.mob.name, '이', '가')} 나타났다!` }, overlay: null };
+  E.bubble = null; E.bub2 = null; E.shake = 0; snd('event');
+}
+function battleCmd(cmd) {
+  if (cut || !BT || BT.over || ui.overlay) return;
+  if (cmd === 'item' && !(P.items.skewer > 0)) { setMsg('떡꼬치가 없다!'); snd('no'); return; }
+  if (SKILLS[cmd] && (P.lv < SKILLS[cmd].lv || BT.cd[cmd] > 0)) return;
+  E.bub2 = null;
+  const st1 = { wait: .9 }, st2 = { wait: .9 };
+  st1.fn = () => {
+    const r = bPlayer(cmd); setMsg(r.msg);
+    if (r.bub) sayTemp(r.bub, 1.4);
+    if (!r.obey) E.shake = .5;
+    if (r.mobD) { BT.mobShake = .4; addP({ type: 'float', s: String(r.mobD), c: '#e8484f', x: 172, y: 110, vy: -16, life: 1 }); snd('spark'); }
+    if (r.heal) addP({ type: 'float', s: `+${r.heal}`, c: '#2f8a45', x: 62, y: 110, vy: -16, life: 1 });
+    if (cmd === 'cheer') E.cheer = .8;
+    if (r.fled) BT.over = 'fled';
+    if (BT.mob.hp <= 0 || r.fled) st2.skip = true;
+  };
+  st2.fn = () => {
+    if (st2.skip) { st2.wait = 0; return; }
+    const r = bEnemy(); setMsg(r.msg);
+    if (r.eunD) { E.shake = .4; addP({ type: 'float', s: String(r.eunD), c: '#e8484f', x: 62, y: 110, vy: -16, life: 1 }); snd('hm'); }
+  };
+  runCut([st1, st2, { fn: () => { fixP(); battleAfter(); } }]);
+}
+function battleAfter() {
+  if (BT.over === 'fled') return endAdventure('도망쳐서 집으로 돌아왔다.');
+  if (BT.mob.hp <= 0) {
+    const w = bWin(); snd('ok'); fixP(); saveP();
+    const lines = [`${BT.mob.name} 격파!`, `EXP +${w.exp}   골드 +${w.gold}`];
+    if (w.ups) lines.push(`레벨 업! Lv ${P.lv}`);
+    lines.push(...w.drops);
+    BT.i++;
+    if (BT.mob.id === 'demon') { BT.over = 'won'; ui.overlay = { type: 'bwin', lines, ending: 'hero' }; return; }
+    ui.overlay = { type: 'bwin', lines, last: BT.i >= BT.seq.length };
+    return;
+  }
+  if (P.hp <= 0) {
+    const lost = bLose(); fixP(); saveP(); BT.over = 'lost'; snd('night');
+    ui.overlay = { type: 'blose', lines: ['은총이가 쓰러졌다...', `골드 ${lost}G를 잃었다.`, '그래도 웃으면서 집에 왔다.'] };
+  }
+}
+function nextBattle() {
+  BT.mob = makeMob(BT.seq[BT.i]); BT.confuse = 0; BT.turn = 0; BT.defend = false;
+  P.fatigue = Math.min(100, P.fatigue + 5);
+  ui.overlay = null;
+  setMsg(BT.mob.boss ? `보스 등장! ${BT.mob.name}!` : `${josa(BT.mob.name, '이', '가')} 나타났다!`);
+  snd(BT.mob.boss ? 'event' : 'tap');
+}
+function endAdventure(msg) { BT = null; fixP(); saveP(); goHub(msg); }
+function battlePeace() {
+  if (cut || !canPeace()) return;
+  runCut([
+    { say: '"마왕아... 우리 같이 떡볶이 먹을래?"', who: 'me', tap: true },
+    { bub: '같이 먹자~!ㅎ', say: '은총이가 웃으며 국자를 내밀었다.', tap: true },
+    { bub: null, say: '마왕이 멈칫했다. "...그 집 떡볶이, 맛있다던데."', tap: true },
+  ], () => {
+    P.bosses[3] = true; P.unlock.demon = 1; P.stock.demon += 12; P.trust += 5;
+    fixP(); saveP(); showLifeEnding('partner');
+  });
+}
+
+// =====================================================================
+// ===== 동네 허브 =====
+// =====================================================================
+function goHub(msg) {
+  mode = 'hub'; modal = null; cut = null; BT = null; SR = null; parts = [];
+  ui = { sel: null, msg: msg ? { who: 'sys', text: msg } : null, overlay: null };
+  Object.assign(E, { bubble: null, bub2: null, shake: 0, back: false, pose: null, hidden: false });
+  fixP(); saveP();
+  const e = checkLifeEnding();
+  if (e) return showLifeEnding(e);
+  if (!P.seenIntro) {
+    runCut([
+      { say: '여기는 은총이의 동네.', bub: '어서 와~!ㅎ', fn: () => { E.cheer = 1.2; }, tap: true },
+      { say: '키우기로 은총이를 키우면, 그 능력치가 동네 은총이에게 쌓인다.', bub: null, tap: true },
+      { say: '떡볶이 가게로 돈을 벌고, 그 돈으로 장비를 사서 모험을 떠나자.', tap: true },
+      { say: '모험에서 얻은 재료로 가게에 새 메뉴가 생긴다. 물론 은총이는... 여전히 말을 잘 안 듣는다.', bub: '싫은데?ㅎㅎ', tap: true },
+    ], () => { P.seenIntro = true; saveP(); E.bubble = null; setMsg(null); });
+  }
+}
+function restHome() {
+  if (cut) return;
+  P.day++; P.fatigue = 0; P.hp = maxHP();
+  P.mood += (65 - P.mood) * .5; if (P.perks.neet) P.mood = Math.max(P.mood, 75);
+  fixP(); saveP(); snd('night');
+  setMsg(`푹 잤다. 동네 ${P.day}일차 아침. HP와 피로가 회복됐다.`);
+  sayTemp(tail('잘 잤다', moodB(P.mood)), 1.6);
+}
+function hubLine() {
+  if (P.fatigue > 70) return tail('피곤해', moodB(P.mood));
+  if (P.hp < maxHP() * .4) return tail('아야야', moodB(P.mood));
+  return tail(pick(['떡볶이 팔러 가자', '모험 갈래?', '오늘도 웃자', '배고프다']), moodB(P.mood));
+}
+function drawStreet() {
+  R(0, 28, 240, 142, '#bfe6ff');
+  R(20, 40, 24, 6, '#fff'); R(26, 36, 12, 4, '#fff'); R(170, 46, 28, 6, '#fff'); R(178, 42, 14, 4, '#fff');
+  // 집
+  R(6, 96, 66, 74, '#f3d3b0'); for (let i = 0; i < 6; i++) R(2 + i * 3, 90 - i * 6, 74 - i * 6, 6, '#e8484f');
+  R(16, 130, 18, 40, '#8a5a3a'); R(30, 150, 2, 3, '#ffd23f'); R(44, 112, 20, 16, '#8fd0ff'); R(53, 112, 2, 16, '#fff');
+  R(14, 100, 50, 10, PAPER); T('은총이네', 39, 100, { al: 'center', size: 9 });
+  // 가게
+  R(80, 84, 98, 86, '#fff8ee'); R(80, 66, 98, 20, '#e8484f'); T('은총 떡볶이', 129, 70, { al: 'center', size: 11, c: '#fff' });
+  for (let i = 0; i < 7; i++) R(80 + i * 14, 86, 14, 10, i % 2 ? '#fff' : '#e8484f');
+  R(88, 104, 46, 34, '#8fd0ff'); R(96, 120, 22, 12, '#3a4656'); R(98, 120, 18, 3, '#e8484f');
+  R(144, 104, 26, 66, '#8a5a3a'); R(164, 136, 2, 3, '#ffd23f');
+  drawStars(92, 144, P.rep);
+  // 길 / 나무 / 표지판
+  R(194, 92, 30, 40, '#3f9a55'); R(198, 86, 22, 8, '#5cc469'); R(206, 132, 6, 38, '#8a5a3a');
+  R(182, 140, 4, 30, '#6b4228'); R(178, 140, 30, 12, PAPER); T('모험→', 193, 141, { al: 'center', size: 9, c: '#e8484f' });
+  R(0, 170, 240, 30, '#c9b89a'); for (let x = 0; x < 240; x += 24) R(x, 170, 22, 1, '#b3a184');
+  R(0, 184, 240, 16, '#8a8a8a'); for (let x = 6; x < 240; x += 30) R(x, 191, 14, 2, '#fff');
+}
+function drawHub() {
+  drawStreet();
+  const m = drawEun(120 + (E.shake > 0 ? Math.round(Math.sin(E.t * 40)) * 2 : 0), 180 + eunBob(), eunOptsP());
+  const bub = E.bub2 || E.bubble;
+  if (bub) drawBubble(bub, 120, m.top + 4);
+  if (!cut) hit(m.left, m.top, m.w, m.h, () => { sayTemp(hubLine(), 2); snd('tap'); }, 'heun');
+  drawPTop(`동네 ${P.day}일차`);
+  if (cut) { drawMsgBox(); hits.length = 0; hit(0, 0, LW, LH, tapCut, 'cut', 'go'); return; }
+  panel(3, 202, 234, 50, PAPER, INK);
+  const titles = Object.keys(P.perks).map(k => PERKS[k].t);
+  T('칭호', 10, 207, { size: 9, c: '#8a7f74' });
+  T(titles.length ? titles.slice(-2).join(' · ') + (titles.length > 2 ? ` 외 ${titles.length - 2}` : '') : '없음 (키우기를 끝내면 생긴다)', 36, 207, { size: 9 });
+  T('능력', 10, 221, { size: 9, c: '#8a7f74' });
+  T(STAT_KEYS.map(k => `${STATS[k]} ${P.base[k]}`).join('  '), 36, 221, { size: 9 });
+  T('전투', 10, 235, { size: 9, c: '#8a7f74' });
+  T(`HP ${P.hp}/${maxHP()}  공격 ${Math.round(atkV())}  방어 ${Math.round(defV())}  EXP ${P.exp}/${expNeed(P.lv)}`, 36, 235, { size: 9 });
+  const hasSave = !!loadJSON('eunchong-save', null);
+  const B = [
+    ['h_raise', hasSave ? '키우기 이어 하기' : '키우기 (30일)', () => { snd('ok'); hasSave ? continueGame() : startNew(); }, '1'],
+    ['h_shop', '떡볶이 가게', () => { snd('tap'); mode = 'shopprep'; setMsg(null); }, '2'],
+    ['h_adv', '모험', () => { snd('tap'); mode = 'advsel'; setMsg(null); }, '3'],
+    ['h_store', '가방 · 상점', () => { snd('tap'); mode = 'store'; setMsg(null); }, '4'],
+    ['h_rest', '집에서 쉬기', restHome, '5'],
+    ['h_codex', '도감', () => { snd('tap'); codexFrom = 'hub'; mode = 'codex'; }, '6'],
+  ];
+  B.forEach(([id, label, fn, key], i) => button(id, 4 + (i % 2) * 118, 258 + Math.floor(i / 2) * 34, 114, 30, label, fn, { key, on: i === 0 && hasSave }));
+  button('h_title', 84, 362, 72, 18, '처음 화면', () => { snd('tap'); mode = 'title'; }, { size: 9, key: 'esc' });
+  if (ui.msg) wrap(ui.msg.text, 230, 9).slice(0, 1).forEach(l => T(l, 120, 386, { al: 'center', size: 9, c: '#cbb8dd' }));
+}
+
+// ---------- 가게 화면 ----------
+let shopTab = 0, storeTab = 0;
+function drawShopPrep() {
+  R(0, 0, LW, LH, BG); drawPTop('은총 떡볶이 · 준비');
+  button('sp_t0', 4, 31, 114, 20, '메뉴 · 재료', () => { shopTab = 0; snd('tap'); }, { size: 9, on: shopTab === 0, key: 'q' });
+  button('sp_t1', 122, 31, 114, 20, '업그레이드', () => { shopTab = 1; snd('tap'); }, { size: 9, on: shopTab === 1, key: 'w' });
+  if (shopTab === 0) {
+    MENU_KEYS.forEach((k, i) => {
+      const y = 56 + i * 46, M = MENUS[k], open = menuOpen(k);
+      panel(4, y, 232, 42, open ? PAPER : '#5a4a66', INK);
+      if (!open) { T('???', 12, y + 6, { c: '#cbb8dd' }); T(M.lock, 12, y + 22, { size: 9, c: '#a898b8' }); return; }
+      drawIcon(M.icon, 9, y + 6);
+      T(M.name, 30, y + 5, { size: M.name.length > 4 ? 9 : 11 }); T(`재고 ${P.stock[k]}`, 30, y + 22, { size: 9, c: P.stock[k] ? '#8a7f74' : '#e8484f' });
+      for (let j = 0; j < 3; j++) {
+        button(`pr_${k}${j}`, 86 + j * 37, y + 5, 35, 17, `${M.price[j]}G`, () => { P.price[k] = j; snd('tap'); saveP(); }, { size: 9, on: P.price[k] === j });
+        T(PRICE_NAMES[j], 103 + j * 37, y + 27, { al: 'center', size: 9, c: '#8a7f74' });
+      }
+      if (M.rare) T('전리품', 216, y + 16, { al: 'center', size: 9, c: '#9b6bd6' });
+      else { button(`buy_${k}`, 200, y + 5, 32, 17, '+5', () => buyStock(k), { size: 9, dis: P.gold < M.cost * 5 }); T(`${M.cost * 5}G`, 216, y + 27, { al: 'center', size: 9, c: '#8a7f74' }); }
+    });
+  } else {
+    Object.keys(UPGRADES).forEach((k, i) => {
+      const y = 56 + i * 52, U = UPGRADES[k], lv = P.up[k], max = U.cost.length - 1;
+      panel(4, y, 232, 46, PAPER, INK);
+      T(`${U.name}  Lv ${lv}/${max}`, 12, y + 7);
+      T(U.desc, 12, y + 25, { size: 9, c: '#8a7f74' });
+      if (lv < max) button(`up_${k}`, 162, y + 12, 68, 22, `${U.cost[lv + 1]}G`, () => buyUp(k), { size: 11, dis: P.gold < U.cost[lv + 1] });
+      else T('MAX', 196, y + 16, { al: 'center', c: '#2f8a45' });
+    });
+  }
+  button('sp_go', 4, 336, 140, 30, '영업 시작!', shopGo, { on: true, key: 'go' });
+  button('sp_back', 150, 336, 86, 30, '돌아가기', () => { snd('tap'); goHub(); }, { key: 'esc' });
+  T(ui.msg ? ui.msg.text : '싸면 손님이 많고, 비싸면 적지만 많이 번다.', 120, 376, { al: 'center', size: 9, c: '#cbb8dd' });
+}
+function drawShopInside() {
+  R(0, 28, 240, 212, '#f6e2c0');
+  for (let x = 0; x < 240; x += 20) R(x, 28, 1, 96, '#ecd2a8');
+  R(56, 34, 128, 40, '#5e3a1f'); R(58, 36, 124, 36, '#2f5a45');
+  const open = MENU_KEYS.filter(menuOpen);
+  open.forEach((k, i) => T(`${MENUS[k].name} ${priceOf(k)}`, 64 + (i % 2) * 60, 40 + Math.floor(i / 2) * 11, { size: 9, c: '#fff' }));
+  R(8, 40, 36, 30, '#8fd0ff'); R(8, 54, 36, 2, '#fff'); R(196, 40, 36, 30, '#8fd0ff'); R(196, 54, 36, 2, '#fff');
+  R(0, 152, 240, 88, '#d9c2a0'); for (let y = 152; y < 240; y += 16) for (let x = (y / 16 % 2) * 16; x < 240; x += 32) R(x, y, 16, 16, '#ccb38f');
+}
+function drawCounter() {
+  R(0, 120, 240, 6, '#8a5a3a'); R(0, 126, 240, 26, '#b07848'); R(0, 150, 240, 2, '#6b4228');
+  R(40, 106, 30, 14, '#3a4656'); R(42, 106, 26, 3, '#e8484f'); R(38, 104, 34, 2, INK);
+  if (P.up.fryer) { R(176, 108, 26, 12, '#cfd4dc'); R(178, 108, 22, 3, '#ffd23f'); }
+}
+function drawShopRun() {
+  drawShopInside();
+  const o = eunOptsP({ arms: SR.cook ? 'hold' : 'down' });
+  const ex = 120 + (E.shake > 0 ? Math.round(Math.sin(E.t * 40)) * 2 : 0);
+  const m = drawEun(ex, 150 - (SR.cook ? Math.round(Math.abs(Math.sin(E.t * 10)) * 2) : 0), o);
+  if (SR.cook) drawIcon(MENUS[SR.cook.c.menu].icon, ex - 8, m.handY - 10);
+  drawCounter();
+  if (SR.cook) { bar(100, m.top - 8, 40, 5, SR.cook.t / SR.cook.dur, '#ffd23f'); if (Math.random() < .2) addP({ type: 'steam', c: '#e0e0e0', x: 55 + rnd(-6, 6), y: 100, vy: -14, life: .8 }); }
+  if (SR.slack > 0) T('딴짓 중!', ex, m.top - 10, { al: 'center', size: 9, c: '#e8484f', ol: '#fff' });
+  if (!ui.overlay) hit(m.left, m.top, m.w, 150 - m.top, shopPoke, 'sr_eun', 'w');
+  for (const c of SR.cust) {
+    const x = SHOP_X[c.slot];
+    const gone = ['angry', 'happy', 'soldout'].includes(c.state);
+    ctx.globalAlpha = gone ? clamp(1 - c.t / 1.2, 0, 1) : 1;
+    const cm = drawEun(x, 236 - (c.state === 'happy' ? Math.round(Math.abs(Math.sin(c.t * 10)) * 3) : 0), {
+      ph: 1, eyes: c.state === 'angry' ? 'f' : 'h', hair: 'none', blush: c.state === 'happy', back: false, step: 0,
+      arms: c.state === 'happy' ? 'up' : 'down', pink: false, shirt: c.shirt, shirt2: c.shirt2, hairC: c.hair, mouth: c.state === 'happy' ? undefined : 'flat',
+    });
+    ctx.globalAlpha = 1;
+    if (c.state === 'order' || c.state === 'queued') {
+      const f = c.pat / c.patMax;
+      panel(x - 12, cm.top - 26, 24, 22, c.state === 'queued' ? '#fff3b0' : '#ffffff', INK);
+      drawIcon(MENUS[c.menu].icon, x - 8, cm.top - 23);
+      bar(x - 12, cm.top - 3, 24, 4, f, f > .5 ? '#5cc469' : f > .25 ? '#ffd23f' : '#e8484f');
+      if (c.state === 'order') { if (Math.floor(now / 400) % 2) T('!', x + 14, cm.top - 26, { al: 'center', size: 11, c: '#e8484f', ol: '#fff' }); if (!ui.overlay) hit(x - 22, cm.top - 28, 44, 236 - cm.top + 28, () => shopTap(c), 'cust' + c.slot, String(c.slot + 1)); }
+    } else if (c.state === 'angry') T('흥!', x, cm.top - 14, { al: 'center', c: '#e8484f', ol: '#fff' });
+    else if (c.state === 'soldout') T('다 팔렸네', x, cm.top - 14, { al: 'center', size: 9, c: '#6b7280', ol: '#fff' });
+    else if (c.state === 'happy') T('맛있다!', x, cm.top - 14, { al: 'center', size: 9, c: '#2f8a45', ol: '#fff' });
+  }
+  drawParts();
+  const bub = E.bub2 || E.bubble;
+  if (bub) drawBubble(bub, 120, m.top + 4);
+  R(0, 0, LW, 28, BG); R(0, 27, LW, 1, '#21172b');
+  T('영업 중', 5, 3, { c: '#fff' }); bar(60, 6, 96, 8, 1 - SR.t / SR.dur, '#ffd23f');
+  T(`+${SR.rev + SR.tips}G`, 236, 3, { al: 'right', c: '#ffd23f' });
+  T(`대기 ${SR.queue.length}  판매 ${SR.sold}`, 5, 16, { size: 9, c: '#cbb8dd' }); drawStars(164, 17, P.rep);
+  if (ui.msg) wrap(ui.msg.text, 228, 9).slice(0, 2).forEach((l, i) => T(l, 120, 330 + i * 13, { al: 'center', size: 9, c: '#fff' }));
+  button('sr_cheer', 4, 260, 114, 30, SR.cheerCD > 0 ? `응원 (${Math.ceil(SR.cheerCD)})` : '응원하기', shopCheer, { dis: SR.cheerCD > 0 || !!ui.overlay, key: 'q' });
+  button('sr_poke', 122, 260, 114, 30, '재촉하기', shopPoke, { dis: !(SR.slack > 0) || !!ui.overlay, key: 'w' });
+  T('손님 → 주문 받기 · 재촉은 기분↓ · 응원은 기분↑', 120, 300, { al: 'center', size: 9, c: '#cbb8dd' });
+  T('바보털과 말끝을 보면 딴짓할지 알 수 있다', 120, 314, { al: 'center', size: 9, c: '#cbb8dd' });
+  if (ui.overlay && ui.overlay.type === 'shopres') {
+    const d = P.rep - SR.rep0;
+    const y = overlayPanel('오늘 영업 끝!', '#e8484f', [
+      `판매 ${SR.sold}그릇 · 재료 ${SR.used}인분 사용`, `매출 ${SR.rev}G + 팁 ${SR.tips}G`,
+      `화나서 간 손님 ${SR.left}명`, `평판 ${SR.rep0.toFixed(2)} → ${P.rep.toFixed(2)} (${d >= 0 ? '+' : ''}${d.toFixed(2)})`, `은총이 피로 ${P.fatigue}`,
+    ], 74);
+    button('sr_ok', 70, y, 100, 26, '확인', () => { snd('tap'); goHub(`가게 문을 닫았다. +${SR.rev + SR.tips}G`); }, { key: 'go', on: true });
+  }
+}
+
+// ---------- 상점 ----------
+function gearDesc(g) {
+  const a = [];
+  if (g.atk) a.push(`공격+${g.atk}`); if (g.def) a.push(`방어+${g.def}`); if (g.hp) a.push(`HP+${g.hp}`);
+  if (g.obey) a.push(`말 잘 들음+${g.obey}`); if (g.crit) a.push(`치명타+${g.crit * 100}%`); if (g.skill) a.push(`스킬+${g.skill * 100}%`);
+  return a.join(' ');
+}
+function drawStore() {
+  R(0, 0, LW, LH, BG); drawPTop('가방 · 상점');
+  T(`HP ${P.hp}/${maxHP()}  공격 ${Math.round(atkV())}  방어 ${Math.round(defV())}  말 들을 확률 ${Math.round(obeyChance())}%`, 120, 32, { al: 'center', size: 9, c: '#fff' });
+  button('st_t0', 4, 46, 114, 18, '장비', () => { storeTab = 0; snd('tap'); }, { size: 9, on: storeTab === 0, key: 'q' });
+  button('st_t1', 122, 46, 114, 18, '아이템', () => { storeTab = 1; snd('tap'); }, { size: 9, on: storeTab === 1, key: 'w' });
+  if (storeTab === 0) {
+    GEAR_KEYS.forEach((k, i) => {
+      const y = 68 + i * 30, g = GEAR[k], own = !!P.owned[k], on = P.gear[g.slot] === k;
+      panel(4, y, 232, 28, own ? PAPER : '#e8ded2', INK);
+      drawIcon(g.icon, 9, y + 6);
+      T(g.name, 30, y + 4, { size: 9 }); T(gearDesc(g), 30, y + 15, { size: 9, c: '#8a7f74' });
+      if (on) T('장착 중', 228, y + 8, { al: 'right', size: 9, c: '#2f8a45' });
+      else if (own) button(`eq_${k}`, 186, y + 4, 46, 19, '장착', () => { P.gear[g.slot] = k; P.hp = Math.min(P.hp, maxHP()); snd('tap'); saveP(); }, { size: 9 });
+      else button(`bg_${k}`, 176, y + 4, 56, 19, `${g.price}G`, () => {
+        if (P.gold < g.price) { setMsg('골드가 부족하다.'); snd('no'); return; }
+        P.gold -= g.price; P.owned[k] = 1; P.gear[g.slot] = k; snd('ok'); setMsg(`${g.name}을(를) 샀다!`); saveP();
+      }, { size: 9, dis: P.gold < g.price });
+    });
+  } else {
+    panel(4, 68, 232, 44, PAPER, INK);
+    drawIcon('skewer', 9, 74); T('떡꼬치', 30, 72); T(`HP 45% 회복 · 보유 ${P.items.skewer || 0}개`, 30, 88, { size: 9, c: '#8a7f74' });
+    button('it_buy', 140, 76, 44, 22, '25G', () => {
+      if (P.gold < 25) { setMsg('골드가 부족하다.'); snd('no'); return; }
+      P.gold -= 25; P.items.skewer = (P.items.skewer || 0) + 1; snd('tap'); saveP();
+    }, { size: 9, dis: P.gold < 25 });
+    button('it_use', 188, 76, 44, 22, '먹이기', () => {
+      P.items.skewer--; P.hp = Math.min(maxHP(), P.hp + Math.round(maxHP() * .45)); P.mood += 3; fixP(); snd('ok'); saveP(); setMsg('냠냠. HP가 회복됐다.');
+    }, { size: 9, dis: !(P.items.skewer > 0) || P.hp >= maxHP() });
+    T('모험 중에도 떡꼬치를 먹일 수 있다.', 120, 120, { al: 'center', size: 9, c: '#cbb8dd' });
+  }
+  button('st_back', 70, 344, 100, 28, '돌아가기', () => { snd('tap'); goHub(); }, { key: 'esc' });
+  if (ui.msg) T(ui.msg.text, 120, 380, { al: 'center', size: 9, c: '#cbb8dd' });
+}
+
+// ---------- 모험 화면 ----------
+function drawAdvSel() {
+  R(0, 0, LW, LH, BG); drawPTop('모험');
+  T(`HP ${P.hp}/${maxHP()} · 떡꼬치 ${P.items.skewer || 0}개 · 피로 ${P.fatigue}`, 120, 33, { al: 'center', size: 9, c: '#cbb8dd' });
+  AREAS.forEach((a, i) => {
+    const y = 48 + i * 68, open = i <= P.area;
+    panel(4, y, 232, 62, open ? PAPER : '#5a4a66', INK);
+    R(10, y + 7, 48, 48, open ? a.color : '#3b2a4a');
+    if (open) drawIcon(MOBS[a.boss].map, 16, y + 13, 3); else T('?', 34, y + 22, { al: 'center', size: 14, c: '#8a7f99' });
+    T(open ? a.name : '???', 66, y + 6, { c: open ? INK : '#cbb8dd' });
+    T(open ? `권장 Lv ${a.rec} · 보스 ${MOBS[a.boss].name}` : '앞 지역 보스를 물리치면 열린다', 66, y + 22, { size: 9, c: open ? '#8a7f74' : '#a898b8' });
+    if (open && P.bosses[i]) T('보스 격파 ✓', 66, y + 40, { size: 9, c: '#2f8a45' });
+    if (open) button(`adv${i}`, 170, y + 34, 60, 22, '출발', () => advGo(i), { size: 9, key: String(i + 1) });
+  });
+  button('as_back', 70, 330, 100, 28, '돌아가기', () => { snd('tap'); goHub(); }, { key: 'esc' });
+  T(ui.msg ? ui.msg.text : '모험하면 피곤해진다. 피곤하면 말을 더 안 듣는다.', 120, 370, { al: 'center', size: 9, c: '#cbb8dd' });
+}
+function drawBattleBg(a) {
+  R(0, 28, 240, 172, ['#9fb7c9', '#bfe6ff', '#3a2a5a', '#2a1020'][a]);
+  if (a === 0) {
+    for (let i = 0; i < 5; i++) { R(i * 52, 70 + (i % 2) * 16, 46, 100, '#7d8a96'); for (let y = 80 + (i % 2) * 16; y < 168; y += 14) R(i * 52 + 6, y, 10, 8, '#ffe58a'); }
+    R(0, 168, 240, 32, '#6b7280'); for (let x = 0; x < 240; x += 30) R(x, 182, 16, 2, '#fff');
+  } else if (a === 1) {
+    R(0, 120, 240, 50, '#8fd08f'); R(30, 100, 80, 30, '#7cc07c'); R(140, 108, 100, 30, '#7cc07c');
+    for (const x of [16, 70, 200]) { R(x, 110, 8, 40, '#8a5a3a'); R(x - 12, 88, 32, 28, '#2f8a45'); }
+    R(0, 168, 240, 32, '#5cc469');
+  } else if (a === 2) {
+    for (let i = 0; i < 20; i++) R(4 + (i * 37) % 236, 34 + (i * 23) % 60, 2, 2, '#fff');
+    const cx = 60, cy = 100;
+    for (let k = 0; k < 48; k++) { const an = k / 48 * Math.PI * 2; R(Math.round(cx + Math.cos(an) * 34), Math.round(cy + Math.sin(an) * 34), 2, 2, '#ff9fb8'); }
+    for (let k = 0; k < 8; k++) { const an = k / 8 * Math.PI * 2 + now / 3000; R(Math.round(cx + Math.cos(an) * 34) - 3, Math.round(cy + Math.sin(an) * 34) - 3, 6, 6, '#ffd23f'); }
+    R(cx - 1, cy, 2, 68, '#9b6bd6');
+    R(150, 120, 70, 48, '#e8484f'); for (let i = 0; i < 5; i++) R(150 + i * 14, 120, 7, 48, '#fff'); R(146, 112, 78, 10, '#9b6bd6');
+    R(0, 168, 240, 32, '#4a3a5a');
+  } else {
+    for (let y = 40; y < 168; y += 10) for (let x = (y / 10 % 2) * 10; x < 240; x += 20) R(x, y, 18, 8, '#4a1824');
+    for (const x of [40, 200]) { R(x, 90, 4, 20, '#5e3a1f'); R(x - 2, 82 + (Math.floor(now / 150) % 2), 8, 8, '#ff9a3c'); }
+    R(0, 168, 240, 32, '#1d0a10');
+  }
+}
+function drawBattle() {
+  drawBattleBg(BT.a);
+  const m = BT.mob, sc = m.boss ? 6 : 4, ic = icon(m.map), mw = ic.width * sc, mh = ic.height * sc;
+  const mx = Math.round(172 - mw / 2 + (BT.mobShake > 0 ? Math.sin(E.t * 50) * 3 : 0)), my = Math.round(186 - mh + Math.sin(E.t * 3) * 2);
+  if (m.hp > 0) { R(172 - mw / 2 + 4, 184, mw - 8, 4, 'rgba(0,0,0,.25)'); ctx.drawImage(ic, mx, my, mw, mh); }
+  if (BT.confuse > 0 && m.hp > 0) T('?!', 172, my - 14, { al: 'center', c: '#ffd23f', ol: INK });
+  const ex = 62 + (E.shake > 0 ? Math.round(Math.sin(E.t * 40)) * 2 : 0);
+  R(48, 184, 28, 3, 'rgba(0,0,0,.2)');
+  const em = drawEun(ex, 186, eunOptsP({ arms: E.cheer > 0 ? 'up' : 'hold' }));
+  drawIcon(GEAR[P.gear.weapon].icon, ex - 8, em.handY - 10);
+  drawParts();
+  if (E.bub2 || E.bubble) drawBubble(E.bub2 || E.bubble, 62, em.top + 4);
+  panel(4, 32, 110, 26, PAPER, INK); T(`은총 Lv${P.lv}`, 10, 35, { size: 9 }); T(`${P.hp}/${maxHP()}`, 108, 35, { al: 'right', size: 9 }); bar(10, 47, 98, 6, P.hp / maxHP(), '#5cc469');
+  panel(126, 32, 110, 26, PAPER, INK); T(m.name, 132, 35, { size: 9 }); bar(132, 47, 98, 6, m.hp / m.max, '#e8484f');
+  T(`전투 ${Math.min(BT.i + 1, BT.seq.length)}/${BT.seq.length}${m.boss ? ' · 보스!' : ''}`, 120, 62, { al: 'center', size: 9, c: '#fff', ol: INK });
+  drawPTop(`모험 · ${AREAS[BT.a].name}`);
+  drawMsgBox();
+  const dis = !!cut || !!ui.overlay || !!BT.over;
+  button('b_atk', 4, 258, 74, 28, '공격', () => battleCmd('attack'), { dis, key: '1' });
+  button('b_def', 83, 258, 74, 28, '방어', () => battleCmd('defend'), { dis, key: '2' });
+  button('b_flee', 162, 258, 74, 28, '도망', () => battleCmd('flee'), { dis: dis || m.boss, key: '3' });
+  Object.keys(SKILLS).forEach((k, i) => {
+    const s = SKILLS[k], lock = P.lv < s.lv, cd = BT.cd[k];
+    button('b_' + k, 4 + i * 79, 290, 74, 28, lock ? `Lv${s.lv} 해금` : cd > 0 ? `${s.name.split(' ')[0]} (${cd})` : s.name, () => battleCmd(k), { dis: dis || lock || cd > 0, size: 9, key: 'qwe'[i] });
+  });
+  button('b_cheer', 4, 322, 74, 28, '응원', () => battleCmd('cheer'), { dis, key: 'a' });
+  button('b_item', 83, 322, 74, 28, `떡꼬치 ${P.items.skewer || 0}`, () => battleCmd('item'), { dis: dis || !(P.items.skewer > 0), size: 9, key: 's' });
+  if (canPeace()) button('b_peace', 162, 322, 74, 28, '같이 먹자', battlePeace, { dis, size: 9, key: 'd', on: true });
+  else { const ob = bObey(); T('말 들을 확률', 199, 326, { al: 'center', size: 9, c: '#cbb8dd' }); T(ob >= 70 ? '높음' : ob >= 45 ? '보통' : '낮음', 199, 338, { al: 'center', size: 9, c: ob >= 70 ? '#5cc469' : ob >= 45 ? '#ffd23f' : '#e8484f' }); }
+  T('공격·스킬·방어·도망은 은총이가 거부할 수 있다.', 120, 358, { al: 'center', size: 9, c: '#a898b8' });
+  T('응원·떡꼬치는 항상 통한다.', 120, 371, { al: 'center', size: 9, c: '#a898b8' });
+  if (cut) { hits.length = 0; hit(0, 0, LW, LH, tapCut, 'cut', 'go'); }
+  const o = ui.overlay;
+  if (o) {
+    const y = overlayPanel(o.type === 'bwin' ? '승리!' : '패배...', o.type === 'bwin' ? '#2f8a45' : '#6b7280', o.lines);
+    if (o.type === 'blose') button('bo_home', 70, y, 100, 26, '집으로', () => endAdventure('은총이를 데리고 집에 왔다. 푹 쉬게 하자.'), { key: 'go', on: true });
+    else if (o.ending) button('bo_end', 60, y, 120, 26, '엔딩 보기', () => showLifeEnding('hero'), { key: 'go', on: true });
+    else if (o.last) button('bo_home', 70, y, 100, 26, '집으로', () => endAdventure('모험을 마치고 돌아왔다.'), { key: 'go', on: true });
+    else {
+      button('bo_next', 24, y, 94, 26, BT.mob && MOBS[BT.seq[BT.i]].boss ? '보스에게!' : '다음 전투', nextBattle, { key: 'go', on: true });
+      button('bo_home', 122, y, 94, 26, '집으로', () => endAdventure('모험을 마치고 돌아왔다.'), { key: 'esc' });
+    }
+  }
 }
 
 // ---------- main loop ----------
@@ -1160,6 +1947,12 @@ function draw() {
   else if (mode === 'codex') drawCodex();
   else if (mode === 'play') drawPlay();
   else if (mode === 'ending') drawEnding();
+  else if (mode === 'hub') drawHub();
+  else if (mode === 'shopprep') drawShopPrep();
+  else if (mode === 'shoprun') drawShopRun();
+  else if (mode === 'store') drawStore();
+  else if (mode === 'advsel') drawAdvSel();
+  else if (mode === 'battle') drawBattle();
   if (modal === 'stats' && G) drawStats();
   if (modal === 'help') drawHelp();
 }
@@ -1207,8 +2000,67 @@ if (DEBUG) {
     for (const k in sum) sum[k] = Math.round(sum[k] / n);
     return { tally, avg: sum };
   };
+  // 동네(가게+모험) 자동 플레이: base = 키우기로 쌓인 기본 능력치, days = 동네 일수
+  const simLifeOnce = (base, days, verbose) => {
+    const keep = P, keepSnd = muted; muted = true;
+    P = newProfile(); P.seenIntro = true;
+    for (const k of STAT_KEYS) P.base[k] = base;
+    const log = [], r0 = { demonDay: null, chairDay: null };
+    const runShop = () => {
+      for (const k of MENU_KEYS) if (menuOpen(k) && !MENUS[k].rare) while (P.stock[k] < 15 && P.gold >= MENUS[k].cost * 5 + 30) buyStock(k);
+      for (const k of Object.keys(UPGRADES)) { const c = UPGRADES[k].cost[P.up[k] + 1]; if (c !== undefined && P.gold > c + 250) buyUp(k); }
+      shopStart();
+      for (let tt = 0; !SR.ended && tt < 200; tt += .1) {
+        shopUpdate(.1);
+        for (const c of SR.cust) if (c.state === 'order' && Math.random() < .2) shopTap(c);
+        if (SR.slack > 1 && Math.random() < .05) { SR.slack = 0; P.mood -= 5; }
+        if (SR.cheerCD <= 0 && P.mood < 60) { P.mood += P.perks.band ? 14 : 7; SR.cheerCD = 8; }
+        fixP();
+      }
+      const g = SR.rev + SR.tips; SR = null; return g;
+    };
+    const runAdv = a => {
+      advStart(a); let res = 'clear';
+      while (true) {
+        while (BT.mob.hp > 0 && P.hp > 0) {
+          let cmd = 'attack';
+          if (P.hp < maxHP() * .35 && P.items.skewer > 0) cmd = 'item';
+          else for (const k of ['breath', 'throw', 'bomb']) if (P.lv >= SKILLS[k].lv && BT.cd[k] === 0) { cmd = k; break; }
+          if (cmd === 'attack' && P.mood < 35) cmd = 'cheer';
+          bPlayer(cmd); if (BT.mob.hp > 0) bEnemy(); fixP();
+        }
+        if (P.hp <= 0) { bLose(); res = 'lost@' + BT.mob.id; break; }
+        bWin(); BT.i++;
+        if (BT.i >= BT.seq.length) break;
+        if (P.hp < maxHP() * .4 && !(P.items.skewer > 0)) { res = 'retreat'; break; }
+        BT.mob = makeMob(BT.seq[BT.i]); BT.confuse = 0; BT.turn = 0; P.fatigue += 5;
+      }
+      fixP(); BT = null; return res;
+    };
+    for (let d = 1; d <= days; d++) {
+      const g = runShop();
+      for (const k of GEAR_KEYS) { const gg = GEAR[k]; if (!P.owned[k] && P.gold > gg.price + 60 && (GEAR[P.gear[gg.slot]] ? GEAR[P.gear[gg.slot]].price : 0) < gg.price) { P.gold -= gg.price; P.owned[k] = 1; P.gear[gg.slot] = k; } }
+      while ((P.items.skewer || 0) < 3 && P.gold > 80) { P.gold -= 25; P.items.skewer = (P.items.skewer || 0) + 1; }
+      let a = P.area; if (a > 0 && P.lv < AREAS[a].rec - 1) a--;
+      let r = '-';
+      if (P.hp >= maxHP() * .25 && P.fatigue < 85) r = runAdv(a);
+      if (P.bosses[3] && r0.demonDay === null) r0.demonDay = d;
+      if (P.rep >= 4.8 && P.revenue >= 6000 && r0.chairDay === null) r0.chairDay = d;
+      if (verbose) log.push(`d${d} +${g}G gold${P.gold} rep${P.rep.toFixed(2)} lv${P.lv} a${a} ${r}`);
+      P.day++; P.fatigue = 0; P.hp = maxHP(); P.mood += (65 - P.mood) * .5; fixP();
+    }
+    const out = Object.assign(r0, { lv: P.lv, gold: P.gold, rep: +P.rep.toFixed(2), losses: P.losses, rev: P.revenue }, verbose ? { log } : {});
+    P = keep; muted = keepSnd; saveP(); return out;
+  };
+  window.SIM_LIFE = (n = 20, base = 0, days = 50, verbose = false) => {
+    if (verbose) return simLifeOnce(base, days, true);
+    const rs = Array.from({ length: n }, () => simLifeOnce(base, days));
+    const avg = k => { const v = rs.map(r => r[k]).filter(x => x !== null); return v.length ? Math.round(v.reduce((a, b) => a + b, 0) / v.length * 10) / 10 : null; };
+    return { demonDay: avg('demonDay'), demonRate: rs.filter(r => r.demonDay !== null).length / n, chairDay: avg('chairDay'), chairRate: rs.filter(r => r.chairDay !== null).length / n, losses: avg('losses'), lv: avg('lv'), gold: avg('gold') };
+  };
   window.DBG = {
-    get G() { return G; }, E,
+    get G() { return G; }, get P() { return P; }, E,
+    setP(o) { Object.assign(P, o); fixP(); saveP(); },
     jump(d) { G.day = d; G.slot = 0; startTurn(); },
     set(k, v) { if (k in G.stats) G.stats[k] = v; else G[k] = v; },
     end() { G.day = 30; G.slot = 2; afterTurn(); },
