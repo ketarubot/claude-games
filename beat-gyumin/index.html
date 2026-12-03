@@ -867,6 +867,12 @@ Object.assign(ENEMIES, {
                beamColor: 'paper', beamDmg: 0.8, bodyW: 10, hit: ['광고 문의는 메일로!', '일정에 없던 일인데!', '크윽'], taunt: ['스케줄이 꽉 찼어요', '사인은 줄 서서'], ko: '...휴가 쓸게요...' },
   gyuminStream: { skill: 0.72, name: '스트리머 이규민', short: '이규민', hp: 120, speed: 54, aggr: 1.15, block: 0.45, dmg: 1.05, special: 'beam', specialName: '안경빔',
                beamDmg: 1.05, boss: true, bodyW: 9, hit: ['방송 사고야!', '채팅창 진정해!', '아야!'], taunt: ['구독 좋아요~', '확성기 등장~'], ko: '...방송 종료합니다...' },
+  // ---- 대전 모드 캐릭터 선택용: 주인공들의 AI 버전 ----
+  me:        { skill: 0.55, name: HERO, short: HERO, hp: 100, speed: 58, aggr: 1.05, block: 0.35, dmg: 1.0, special: 'special', specialName: '뿅망치', bodyW: 9,
+               hit: ['아야!', '반칙이야!', '내 뿅망치!'], taunt: ['덤벼!', '그게 다야?', '아직 멀었어!'], ko: '...다음엔 안 져...' },
+  sori:      { skill: 0.55, name: '임소리', short: '임소리', hp: 85, speed: 72, aggr: 1.15, block: 0.3, dmg: 0.85, special: 'shout', specialName: '고음 샤우팅', bodyW: 8,
+               jumpy: true, dashy: true, scale: 0.85, height: 38, jumpV: 235, dashV: 195, atkRate: 1.25,
+               hit: ['아야!', '안경 조심해!', '이게 진짜!'], taunt: ['느려~', '키 작다고 무시하지 마!', '10년을 기다렸어!'], ko: '...이번엔 봐준다...' },
 });
 // ---- 적 필살기 배정: 캐릭터마다 다른 기술 (1편 규민·대전 규민은 원조 안경빔 유지) ----
 const SET_SPECIAL = {
@@ -896,6 +902,8 @@ const SPECIALS = {
   grab:       { p: 0.60, ai: (g, p, d) => d < 24 && (p.state === 'block' || Math.random() < 0.5), sfx: 'swing' },
   counter:    { p: 0.35, ai: (g, p, d) => d < 34, sfx: 'glint' },
   donation:   { p: 0.35, ai: () => true, sfx: 'select' },
+  special:    { p: 0.50, ai: (g, p, d) => d < 32 },   // 양정우 뿅망치
+  shout:      { p: 0.40, ai: (g, p, d) => d > 30 },   // 임소리 고음 샤우팅
 };
 const DIFF = [
   // skill: AI 실력(0~1). 반응 속도, 방어, 반격, 대공, 콤보 확률이 여기서 정해져요.
@@ -1187,6 +1195,7 @@ const G = {
   round: 1, roundsToWin: 2, pW: 0, gW: 0, timer: 60, slowT: 0,
   rec: loadJSON('gyumin-fight', { w: 0, l: 0 }), prog: CHAPTERS.map(c => loadJSON(c.saveKey, { cleared: 0 })),
   vsBest: loadJSON('gyumin-vs-best', {}), easy: loadJSON('gyumin-easy', false),
+  vsHero: 'me', vsFoe: 'gyumin',
   combo: 0, comboShow: 0, stats: { hits: 0, dmg: 0, maxCombo: 0, time: 0 }, roundWinner: null, koText: '',
   menu: null, menuReadyAt: 0, dlg: null, result: null,
   team: null, teamMode: 'solo', scenePartner: null, midDone: false, autoTagT: 0,
@@ -1215,12 +1224,15 @@ function newFighter(id, x, face, gauge = 0, side = id === 'me' ? 'me' : 'cpu') {
   return { id, side, cfg, x, y: 0, vx: 0, vy: 0, face, hp, maxHp: hp, dispHp: hp, state: 'idle', t: 0, onGround: true,
     atk: null, gauge, flash: 0, invuln: 0, blockstun: 0, stun: 0, bubble: null, justAtk: null, justJump: false,
     raged: false, speed: st ? st.speed : cfg.speed,
-    scale: st ? st.scale : 1, height: st ? st.height : 44, atkRate: st ? st.atkRate : 1, dmgMul: st ? st.dmg : 1,
-    jumpV: st ? st.jump : JUMP, dashV: st ? st.dash : 170,
+    scale: st ? st.scale : cfg.scale || 1, height: st ? st.height : cfg.height || 44, atkRate: st ? st.atkRate : cfg.atkRate || 1, dmgMul: st ? st.dmg : 1,
+    jumpV: st ? st.jump : cfg.jumpV || JUMP, dashV: st ? st.dash : cfg.dashV || 170,
     dash: null, dashCd: 0, dashCarry: 0, ghosts: [], ghostT: 0, blockStartT: -9, airDashed: false };
 }
 const newAlly = (x, face, id = 'gyumin') => newFighter(id, clamp(x, 12, W - 12), face, 0, 'me');
-const heroId = () => (G.game === 'story' && CH().hero) || 'me'; // 챕터마다 주인공이 달라요(외전: 임소리)
+const heroId = () => G.game === 'vs' ? G.vsHero : (G.game === 'story' && CH().hero) || 'me';
+// 대전 모드 조합: [내 캐릭터, 상대]. 첫 번째가 원조 대전이고 온라인 랭킹은 원조 대전만 기록해요.
+const VS_MATCHES = [['me', 'gyumin'], ['me', 'sori'], ['gyumin', 'me'], ['gyumin', 'sori'], ['sori', 'me'], ['sori', 'gyumin']];
+const vsClassic = () => G.vsHero === 'me' && G.vsFoe === 'gyumin'; // 챕터마다 주인공이 달라요(외전: 임소리)
 me = newFighter('me', 56, 1); foe = newFighter('gyumin', 200, -1);
 const TITLE_ME = newFighter('me', 56, 1), TITLE_GYU = newFighter('gyumin', 200, -1);
 
@@ -1233,7 +1245,7 @@ function setMenu(items, sel = 0, back = null, delay = 0) {
 }
 function goTitle() {
   setMode('title'); G.bgKind = 'roof'; G.team = null; G.scenePartner = null;
-  setMenu([{ label: '스토리 모드', act: goChapterSelect }, { label: '대전 모드', act: goDifficulty }, { label: '랭킹', act: () => goRanking() }],
+  setMenu([{ label: '스토리 모드', act: goChapterSelect }, { label: '대전 모드', act: goVsSelect }, { label: '랭킹', act: () => goRanking() }],
     G.game === 'vs' ? 1 : 0);
 }
 const ch2Open = () => G.prog[0].cleared >= CHAPTERS[0].stages.length;
@@ -1261,11 +1273,21 @@ function goStageSelect() {
   items.push({ label: '뒤로', act: goChapterSelect });
   setMenu(items, Math.min(cl, c.stages.length - 1), goChapterSelect);
 }
+const charName = id => HERO_STYLE[id].name;
+function goVsSelect() {
+  setMode('vsSelect');
+  const items = VS_MATCHES.map(([h, f], i) => ({ label: `${charName(h)} vs ${charName(f)}`, sub: i === 0 ? '랭킹' : '연습',
+    match: [h, f], act: () => { [G.vsHero, G.vsFoe] = [h, f]; goDifficulty(); } }));
+  items.push({ label: '뒤로', act: goTitle });
+  const cur = VS_MATCHES.findIndex(([h, f]) => h === G.vsHero && f === G.vsFoe);
+  setMenu(items, Math.max(0, cur), goTitle);
+}
 function goDifficulty() {
   setMode('difficulty');
-  const items = DIFF.map((d, i) => ({ label: `${i + 1}단계 · ${d.name}`, sub: G.vsBest[i + 1] ? `최고 ${G.vsBest[i + 1]}` : '', act: () => startVs(i + 1) }));
-  items.push({ label: '뒤로', act: goTitle });
-  setMenu(items, G.diff - 1, goTitle);
+  const best = i => vsClassic() && G.vsBest[i + 1] ? `최고 ${G.vsBest[i + 1]}` : '';
+  const items = DIFF.map((d, i) => ({ label: `${i + 1}단계 · ${d.name}`, sub: best(i), act: () => startVs(i + 1) }));
+  items.push({ label: '뒤로', act: goVsSelect });
+  setMenu(items, G.diff - 1, goVsSelect);
 }
 function startStory(i) {
   const s = CH().stages[i];
@@ -1275,7 +1297,7 @@ function startStory(i) {
   playDialog(i === 0 ? [...CH().prologue, ...s.pre] : s.pre, startFight);
 }
 function startVs(d) {
-  G.game = 'vs'; G.diff = d; G.foeId = 'gyumin'; G.bgKind = 'roof'; G.scenePartner = null;
+  G.game = 'vs'; G.diff = d; G.foeId = G.vsFoe; G.bgKind = 'roof'; G.scenePartner = null;
   startFight();
 }
 function startFight() {
@@ -1291,7 +1313,7 @@ function resetRound(fresh) {
   const mg = fresh ? 0 : me.gauge, fg = fresh ? 0 : foe.gauge;
   me = newFighter(heroId(), 80, 1, mg, 'me');
   G.team = G.teamMode === 'tag' ? { members: [me, newAlly(80, 1)], idx: 0, cd: 0 } : null;
-  foe = newFighter(G.foeId, 176, -1, fg);
+  foe = newFighter(G.foeId, 176, -1, fg, 'cpu');
   projs = []; hazards = []; fx.parts.length = 0; fx.pops.length = 0;
   for (const k in buf) buf[k] = -9;
   Object.assign(G, { timer: 60, combo: 0, comboShow: 0, slowT: 0, roundWinner: null, koText: '', autoTagT: 0 });
@@ -1313,12 +1335,14 @@ function onMatchEnd(won) {
     const rec = { v: 1, mode: 'vs', difficulty: G.diff, won, rounds: [G.pW, G.gW], hits: G.stats.hits, damage: G.stats.dmg,
       maxCombo: G.stats.maxCombo, timeSec: Math.round(G.stats.time), hpLeft: Math.max(0, Math.round(me.hp)), at: new Date().toISOString() };
     rec.score = computeVsScore(rec);
-    const res = submitResult(rec);
-    G.result = { ...rec, ...res, line: pick(won ? ['안경 물어내!', '다음엔 안 져..', '항복! 항복!!'] : ['메롱~ 또 와!', '안경빔 맛 어때?', 'ㅋㅋ 내가 이김']) };
+    const classic = vsClassic();
+    const res = classic ? submitResult(rec) : { practice: true };
+    G.result = { ...rec, ...res, line: classic ? pick(won ? ['안경 물어내!', '다음엔 안 져..', '항복! 항복!!'] : ['메롱~ 또 와!', '안경빔 맛 어때?', 'ㅋㅋ 내가 이김'])
+      : won ? foe.cfg.ko : pick(foe.cfg.taunt) };
     won ? SFX.win() : SFX.lose();
     setMode('result');
     setMenu([{ label: '다시 하기', act: () => startVs(G.diff) }, { label: '랭킹', act: () => goRanking(G.diff) }, { label: '타이틀', act: goTitle }], 0, goTitle, 1.0);
-    syncResult();
+    if (classic) syncResult();
     return;
   }
   const c = CH(), s = c.stages[G.stage];
@@ -1596,7 +1620,7 @@ function takeAttack() {
   for (const k of ['punch', 'kick', 'special']) if (T - buf[k] < 0.15 && buf[k] > bt) { best = k; bt = buf[k]; }
   return best;
 }
-const MENU_MODES = new Set(['title', 'chapterSelect', 'stageSelect', 'difficulty', 'result', 'lose', 'pause']);
+const MENU_MODES = new Set(['title', 'chapterSelect', 'stageSelect', 'vsSelect', 'difficulty', 'result', 'lose', 'pause']);
 const FIGHT_MODES = ['intro', 'fight', 'ko', 'roundEnd'];
 const PAUSE_BTN = { x: W / 2 + 12, y: 19, w: 14, h: 14 }; // 타이머 아래, 소리 버튼 오른쪽
 
@@ -2352,7 +2376,7 @@ function update(rawDt) {
     if (G.mode === 'fight' && G.game === 'story' && foe.cfg.boss && !foe.raged && foe.hp > 0 && foe.hp < foe.maxHp / 2) rage(foe);
     if (foe.raged && Math.random() < rawDt * 8) fx.parts.push({ x: foe.x + rand(-8, 8), y: GROUND + foe.y - rand(4, 44), vx: 0, vy: -20, g: 0, life: 0.4, max: 0.4, color: P.cyan, size: 1, kind: 'px' });
     if (G.mode === 'fight' && G.timer <= 0) { G.timer = 0; timeOver(); }
-  } else if (!['title', 'chapterSelect', 'stageSelect', 'difficulty', 'theEnd', 'ranking'].includes(G.mode)) {
+  } else if (!['title', 'chapterSelect', 'stageSelect', 'vsSelect', 'difficulty', 'theEnd', 'ranking'].includes(G.mode)) {
     stepFighter(me, foe, NO_INPUT, dt);
     stepFighter(foe, me, NO_INPUT, dt);
     if (G.scenePartner) stepFighter(G.scenePartner, foe, NO_INPUT, dt);
@@ -2721,8 +2745,21 @@ function drawChapterSelect() {
 }
 function drawDifficulty() {
   ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 0, W, H);
-  text('대전 모드 · 규민이와 3판 2선승', W / 2, 13, 12, P.yellow);
+  text(`${charName(G.vsHero)} vs ${charName(G.vsFoe)} · 3판 2선승`, W / 2, 13, 12, P.yellow);
+  if (!vsClassic()) text('연습 대전이라 랭킹에는 올라가지 않아요', W / 2, 136, 8, P.lgray);
   drawMenu(W / 2, 26, 176, 15, 3);
+}
+
+function drawVsSelect() {
+  ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 0, W, H);
+  text('대전 모드 · 캐릭터 선택', W / 2, 13, 12, P.yellow);
+  drawMenu(W / 2, 24, 150, 13, 2);
+  const m = G.menu.items[G.menu.sel].match;
+  if (m) { // 고른 조합의 얼굴: 왼쪽이 나, 오른쪽이 상대
+    ctx.drawImage(headOf(m[0], 'normal'), 18, 56);
+    ctx.save(); ctx.translate(W - 18, 0); ctx.scale(-1, 1); ctx.drawImage(headOf(m[1], 'normal'), 0, 56); ctx.restore();
+    text('나', 28, 84, 8, P.cyan); text('상대', W - 28, 84, 8, P.pink);
+  }
 }
 
 function drawDialog() {
@@ -2760,7 +2797,8 @@ function drawVsResult() {
   text(r.won ? '승리!' : '패배..', W / 2, 20, 20, r.won ? P.yellow : P.lgray);
   text(`${r.rounds[0]} : ${r.rounds[1]}  ·  난이도 ${r.difficulty} (${DIFF[r.difficulty - 1].name})`, W / 2, 36, 8, P.gray, 'center', null);
   text(`${r.score}점`, W / 2, 51, 16, P.red, 'center', P.ink);
-  if (r.isBest && (T * 3 | 0) % 2 === 0) text('NEW BEST!', W / 2, 65, 8, P.orange, 'center', null);
+  if (r.practice) text(`${charName(G.vsHero)} vs ${charName(G.vsFoe)} · 연습 대전`, W / 2, 65, 8, P.gray, 'center', null);
+  else if (r.isBest && (T * 3 | 0) % 2 === 0) text('NEW BEST!', W / 2, 65, 8, P.orange, 'center', null);
   else if (!r.isBest) text(`최고 점수 ${r.best}`, W / 2, 65, 8, P.gray, 'center', null);
   const rows = [['때린 횟수', `${r.hits}번`], ['준 데미지', `${r.damage}`], ['최대 콤보', `${r.maxCombo}`], ['걸린 시간', `${r.timeSec}초`]];
   rows.forEach(([k, v], i) => {
@@ -2769,7 +2807,7 @@ function drawVsResult() {
     text(v, x + 84, y, 8, P.ink, 'right', null);
   });
   const n = r.net;
-  const netText = n === 'sending' ? '온라인 랭킹에 등록 중...'
+  const netText = r.practice ? '연습 대전은 랭킹에 올라가지 않아요' : n === 'sending' ? '온라인 랭킹에 등록 중...'
     : n === 'needNick' ? '닉네임을 정하면 랭킹에 올라가요'
     : n === 'later' ? '나중에 랭킹 화면에서 닉네임을 정하면 등록돼요'
     : n === 'offline' ? '오프라인이에요. 다음에 접속하면 등록해요'
@@ -2882,7 +2920,7 @@ function draw() {
   ctx.save();
   if (fx.shakeT > 0) ctx.translate(Math.round(rand(-1, 1) * fx.shakeM), Math.round(rand(-1, 1) * fx.shakeM));
   ctx.drawImage(bgOf(G.bgKind), 0, 0);
-  const menuBg = ['title', 'chapterSelect', 'stageSelect', 'difficulty', 'ranking'].includes(G.mode);
+  const menuBg = ['title', 'chapterSelect', 'stageSelect', 'vsSelect', 'difficulty', 'ranking'].includes(G.mode);
   if (menuBg) {
     drawTitle(G.mode === 'title');
   } else {
@@ -2919,6 +2957,7 @@ function draw() {
   if (G.mode === 'chapterSelect') drawChapterSelect();
   if (G.mode === 'stageSelect') drawStageSelect();
   if (G.mode === 'difficulty') drawDifficulty();
+  if (G.mode === 'vsSelect') drawVsSelect();
   if (G.mode === 'ranking') drawRanking();
   if (G.mode === 'story') drawDialog();
   if (G.mode === 'result') drawVsResult();
