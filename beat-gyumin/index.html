@@ -799,22 +799,23 @@ const ATK = {
   punch:   { start: .06, active: .08, rec: .14, dmg: 5,  range: 20, h: [-34, -20], kb: 45,  stun: .34, lag: .06, cancel: true, sfx: 'punch' },
   kick:    { start: .12, active: .10, rec: .24, dmg: 9,  range: 24, h: [-26, -10], kb: 80,  stun: .48, lag: .08, cancel: true, sfx: 'kick' },
   airkick: { start: .05, active: .30, rec: .05, dmg: 7,  range: 20, h: [-22, -2],  kb: 60,  stun: .45, lag: .08, air: true, sfx: 'kick' },
-  special: { start: .38, active: .12, rec: .40, dmg: 24, range: 34, h: [-56, 0],   kb: 170, stun: .82, lag: .14, chip: .35, cost: 100, sfx: 'smash' },
-  beam:    { start: .42, active: .05, rec: .35, dmg: 9,  proj: true,               kb: 70,  stun: .45, lag: .07, chip: .15, cost: 50 },
-  shout:   { start: .30, active: .05, rec: .35, dmg: 20, proj: true,               kb: 120, stun: .60, lag: .10, chip: .3, cost: 100, sfx: 'kick' },
+  // debuff: [종류, 초] 막지 못하고 맞으면 걸려요. dizzy 좌우 반대 / sticky 점프·대시 불가 / silence 필살 봉인 / noguard 막기 불가
+  special: { start: .38, active: .12, rec: .40, dmg: 20, range: 34, h: [-56, 0],   kb: 170, stun: 1.5, lag: .14, chip: .35, cost: 100, sfx: 'smash', stars: true },
+  beam:    { start: .42, active: .05, rec: .35, dmg: 6,  proj: true,               kb: 70,  stun: .45, lag: .07, chip: .15, cost: 50, debuff: ['dizzy', 2.5] },
+  shout:   { start: .30, active: .05, rec: .35, dmg: 14, proj: true,               kb: 120, stun: .60, lag: .10, chip: .3, cost: 100, sfx: 'kick', debuff: ['noguard', 2.5] },
   // ---- 적 필살기 (fire: 발동 순간 SPECIAL_FIRE 호출) ----
   sunspot:    { start: .35, active: .05, rec: .35, dmg: 14, fire: true, kb: 60,  stun: .50, lag: .08, cost: 50, unblockable: true, sfx: 'kick' },
   staple:     { start: .18, active: .45, rec: .30, dmg: 4,  range: 22, h: [-34, -14], kb: 20, stun: .30, lag: .04, cost: 50, multi: 3, multiGap: .14, lastKb: 150, chip: .3, sfx: 'punch' },
   paintbomb:  { start: .30, active: .05, rec: .35, dmg: 8,  fire: true, kb: 40,  stun: .35, lag: .06, cost: 50, sfx: 'punch' },
-  pudding:    { start: .30, active: .05, rec: .40, dmg: 7,  fire: true, kb: 50,  stun: .35, lag: .06, cost: 50, sfx: 'punch' },
+  pudding:    { start: .30, active: .05, rec: .40, dmg: 5,  fire: true, kb: 50,  stun: .35, lag: .06, cost: 50, sfx: 'punch', debuff: ['sticky', 3] },
   ruler:      { start: .22, active: .12, rec: .32, dmg: 11, range: 48, h: [-32, -22], kb: 90, stun: .45, lag: .08, cost: 50, sfx: 'kick' },
-  eraserdrop: { start: .30, active: .05, rec: .40, dmg: 10, fire: true, kb: 50,  stun: .40, lag: .07, cost: 50, sfx: 'kick' },
-  sweep:      { start: .40, active: .05, rec: .40, dmg: 12, fire: true, kb: 80,  stun: .50, lag: .08, cost: 50, unblockable: true, sfx: 'kick' },
+  eraserdrop: { start: .30, active: .05, rec: .40, dmg: 8,  fire: true, kb: 50,  stun: .40, lag: .07, cost: 50, sfx: 'kick', debuff: ['silence', 4] },
+  sweep:      { start: .40, active: .05, rec: .40, dmg: 16, fire: true, kb: 80,  stun: 1.0, lag: .08, cost: 50, unblockable: true, sfx: 'kick', gaugeWipe: true },
   jumpcut:    { start: .25, active: .14, rec: .30, dmg: 9,  range: 22, h: [-26, -10], kb: 90, stun: .45, lag: .08, cost: 50, sfx: 'kick' },
   grab:       { start: .28, active: .08, rec: .45, dmg: 12, range: 18, h: [-40, -4],  kb: 150, stun: .60, lag: .12, cost: 50, unblockable: true, groundOnly: true, sfx: 'smash' },
   counter:    { start: .05, active: .80, rec: .20, dmg: 0,  range: 0,  h: [0, 0],    kb: 0,   stun: 0,   cost: 50 },
-  counterhit: { dmg: 14, kb: 140, stun: .60, lag: .12, unblockable: true, sfx: 'smash' },
-  donation:   { start: .30, active: .05, rec: .30, dmg: 6,  fire: true, kb: 40,  stun: .30, lag: .05, cost: 50, sfx: 'punch' },
+  counterhit: { dmg: 14, kb: 140, stun: .60, lag: .12, unblockable: true, sfx: 'smash', heal: true },
+  donation:   { start: .30, active: .05, rec: .30, dmg: 4,  fire: true, kb: 40,  stun: .30, lag: .05, cost: 50, sfx: 'punch', gaugeSteal: 15 },
   rush:    { start: .32, active: .32, rec: .35, dmg: 12, range: 14, h: [-40, -2],  kb: 130, stun: .77, lag: .09, chip: .25, cost: 50, sfx: 'kick' },
 };
 
@@ -1226,7 +1227,7 @@ function newFighter(id, x, face, gauge = 0, side = id === 'me' ? 'me' : 'cpu') {
     raged: false, speed: st ? st.speed : cfg.speed,
     scale: st ? st.scale : cfg.scale || 1, height: st ? st.height : cfg.height || 44, atkRate: st ? st.atkRate : cfg.atkRate || 1, dmgMul: st ? st.dmg : 1,
     jumpV: st ? st.jump : cfg.jumpV || JUMP, dashV: st ? st.dash : cfg.dashV || 170,
-    dash: null, dashCd: 0, dashCarry: 0, ghosts: [], ghostT: 0, blockStartT: -9, airDashed: false };
+    dash: null, dashCd: 0, dashCarry: 0, ghosts: [], ghostT: 0, blockStartT: -9, airDashed: false, debuffs: {}, starsT: 0 };
 }
 const newAlly = (x, face, id = 'gyumin') => newFighter(id, clamp(x, 12, W - 12), face, 0, 'me');
 const heroId = () => G.game === 'vs' ? G.vsHero : (G.game === 'story' && CH().hero) || 'me';
@@ -1658,7 +1659,7 @@ const GUIDE_TIPS = [
   '바닥에 그림자·빛 원이 보이면 피하기!',
   '3번 연속 막으면 상대를 튕겨내요 (콤보 기회!)',
   '맞기 직전 막기 = 퍼펙트 가드 (피해 0, 게이지 +20)',
-  '대시는 점프 중에도 한 번! 백스텝은 잠깐 무적',
+  '보스·주인공 필살기는 디버프! 머리 위 아이콘 확인',
   '게이지가 차면 필살기 (규민이는 절반만 차도 안경빔)',
 ];
 const isMenu = () => MENU_MODES.has(G.mode) && G.menu;
@@ -1951,7 +1952,13 @@ function startAttack(f, name) {
 function stepFighter(f, opp, it, dt) {
   f.t += f.state === 'attack' ? dt * (f.atkRate || 1) : dt; f.flash -= dt; f.invuln -= dt; // 공격 속도 배율
   if (f.bubble) f.bubble.t -= dt;
-  f.dashCd -= dt; f.slowT = (f.slowT || 0) - dt;
+  f.dashCd -= dt; f.slowT = (f.slowT || 0) - dt; f.starsT -= dt;
+  for (const k in f.debuffs) if ((f.debuffs[k] -= dt) <= 0) delete f.debuffs[k];
+  if (it && f.hp > 0) { // 디버프가 입력을 바꿔요 (플레이어·AI 공통)
+    if (hasDebuff(f, 'dizzy')) { it.move = -it.move; if (it.dash) it.dash = it.dash === 'fwd' ? 'back' : 'fwd'; }
+    if (hasDebuff(f, 'sticky')) { it.jump = false; it.dash = null; }
+    if (hasDebuff(f, 'noguard')) it.block = false;
+  }
   if (f.ghosts.length) f.ghosts = f.ghosts.filter(g => (g.t -= dt) > 0);
   if (!f.onGround && f.state !== 'airdash') f.vy += GRAV * dt; // 공중 대시 중에는 높이 유지
   f.x += f.vx * dt; f.y += f.vy * dt;
@@ -2017,8 +2024,12 @@ function stepFighter(f, opp, it, dt) {
     if (!f.onGround) name = name === 'kick' || name === 'punch' ? 'airkick' : null;
     if (name) {
       const cost = ATK[name].cost || 0;
-      if (f.gauge >= cost) { startAttack(f, name); return; }
-      if (f.side === 'me') { popup('게이지 부족!', f.x, GROUND - 56, P.lgray, 10, 0.6); SFX.nope(); f.justAtk = name; }
+      if (cost && hasDebuff(f, 'silence')) {
+        if (f.side === 'me') { popup('봉인!', f.x, GROUND - 56, P.red, 10, 0.6); SFX.nope(); }
+        f.justAtk = name; name = null;
+      }
+      else if (f.gauge >= cost) { startAttack(f, name); return; }
+      if (f.side === 'me' && name) { popup('게이지 부족!', f.x, GROUND - 56, P.lgray, 10, 0.6); SFX.nope(); f.justAtk = name; }
     }
   }
   if (!f.onGround) {
@@ -2029,7 +2040,7 @@ function stepFighter(f, opp, it, dt) {
   if (it.dash && f.dashCd <= 0) { startDash(f, it.dash); return; }
   if (it.jump) { f.vy = -(f.jumpV || JUMP); f.onGround = false; f.state = 'jump'; f.vx = it.move * f.speed * 1.1 * (f.slowT > 0 ? 0.5 : 1); f.justJump = true; SFX.jump(); return; }
   if (it.block) { if (f.state !== 'block') f.blockStartT = T; f.state = 'block'; f.vx = 0; return; }
-  f.vx = it.move * f.speed * (it.move === -f.face ? 0.8 : 1) * (f.slowT > 0 ? 0.5 : 1); // 물감 웅덩이: 절반 속도
+  f.vx = it.move * f.speed * (it.move === -f.face ? 0.8 : 1) * (f.slowT > 0 ? 0.5 : 1) * (hasDebuff(f, 'sticky') ? 0.7 : 1); // 물감 웅덩이: 절반, 끈적: 70%
   f.state = it.move ? 'walk' : 'idle';
 }
 
@@ -2078,7 +2089,8 @@ function applyHit(att, def, d, px, py, name) {
   }
   let mult = att.side === 'cpu' ? att.cfg.dmg : (att.dmgMul || 1);
   if (name === 'beam' && att.cfg) mult *= att.cfg.beamDmg || 1;
-  const blocked = !d.unblockable && def.state === 'block' && def.onGround && def.face === -att.face;
+  const A = att.real || att; // 바닥 위험물은 대리 공격자라서 체력·게이지는 진짜 주인에게
+  const blocked = !d.unblockable && def.state === 'block' && def.onGround && def.face === -att.face && !hasDebuff(def, 'noguard');
   if (d.unblockable && def.state === 'block' && name !== 'counterhit') popup('막기 불가!', def.x, GROUND - 64, P.red, 10, 0.7);
   if (name === 'grab') popup('사인 완료!', def.x, GROUND - 56, P.white, 12, 0.8);
   if (blocked && def.side === 'me' && T - def.blockStartT <= 0.15) { // 퍼펙트 가드
@@ -2092,7 +2104,7 @@ function applyHit(att, def, d, px, py, name) {
   } else if (blocked) {
     const dmg = Math.max(1, Math.round(d.dmg * (d.chip || 0.2) * mult));
     def.hp -= dmg; def.blockstun = 0.16; def.vx = att.face * d.kb * 0.5;
-    att.gauge = Math.min(100, att.gauge + dmg); def.gauge = Math.min(100, def.gauge + dmg * 2);
+    gainGauge(A, dmg); gainGauge(def, dmg * 2);
     burst(px, py, 6, [P.cyan, P.white], 50);
     popup('막음!', def.x, GROUND - 52, P.cyan, 10, 0.5);
     SFX.block(); fx.hitStop = 0.03;
@@ -2108,7 +2120,8 @@ function applyHit(att, def, d, px, py, name) {
     def.hp -= dmg; def.state = 'hit'; def.t = 0; def.stun = d.stun * Math.max(0.45, 1 - 0.13 * (def.chain - 1)); def.vx = att.face * d.kb; def.flash = 0.06;
     def.atk = null;
     if (!def.onGround) def.vy = Math.min(def.vy, -80);
-    att.gauge = Math.min(100, att.gauge + dmg * 1.6); def.gauge = Math.min(100, def.gauge + dmg);
+    gainGauge(A, dmg * 1.6); gainGauge(def, dmg);
+    specialEffects(A, def, d, dmg);
     const big = name === 'special';
     burst(px, py, big ? 22 : 8, [P.yellow, P.white, P.orange], big ? 110 : 70, 'star');
     shake(big ? 4 : (name === 'kick' || name === 'beam' || name === 'rush') ? 2.2 : 1.5, big ? 0.3 : 0.12);
@@ -2132,6 +2145,34 @@ function applyHit(att, def, d, px, py, name) {
     }
   }
   if (def.hp <= 0) { def.hp = 0; knockOut(def, att); }
+}
+
+// ---- 필살기 디버프·특수 효과 ----
+const DEBUFF = {
+  dizzy:   { name: '어질어질', color: P.yellow },
+  sticky:  { name: '끈적끈적', color: P.orange },
+  silence: { name: '필살 봉인', color: P.red },
+  noguard: { name: '귀 멍', color: P.pink },
+};
+const hasDebuff = (f, k) => !!(f.debuffs && f.debuffs[k] > 0);
+function gainGauge(f, n) { if (!hasDebuff(f, 'silence')) f.gauge = Math.min(100, f.gauge + n); }
+function applyDebuff(f, kind, dur) {
+  if (f.hp <= 0) return;
+  f.debuffs[kind] = Math.max(f.debuffs[kind] || 0, dur); // 다시 맞으면 시간만 새로 채움
+  popup(DEBUFF[kind].name + '!', f.x, GROUND - (f.height || 44) - 22, DEBUFF[kind].color, 10, 0.9);
+}
+function specialEffects(att, def, d, dmg) {
+  if (d.debuff) applyDebuff(def, d.debuff[0], d.debuff[1]);
+  if (d.stars) { def.starsT = def.stun; popup('기절!', def.x, GROUND - (def.height || 44) - 22, P.yellow, 10, 0.9); }
+  if (d.heal && att.hp > 0) {
+    const n = Math.min(dmg, att.maxHp - att.hp); att.hp += n;
+    popup(`+${dmg} 구독!`, att.x, GROUND - (att.height || 44) - 22, P.lgreen, 10, 0.9);
+  }
+  if (d.gaugeSteal) {
+    const n = Math.min(def.gauge, d.gaugeSteal); def.gauge -= n; att.gauge = Math.min(100, att.gauge + n);
+    if (n > 0) popup('게이지 강탈!', def.x, GROUND - (def.height || 44) - 22, P.yellow, 10, 0.7);
+  }
+  if (d.gaugeWipe && def.gauge > 0) { def.gauge = 0; popup('게이지 삭제!', def.x, GROUND - (def.height || 44) - 22, P.pink, 10, 0.9); }
 }
 
 const GUARD_REPEL_N = 3;
@@ -2228,7 +2269,7 @@ const SPECIAL_FIRE = {
 };
 const canBeHit = t => t.state !== 'ko' && t.invuln <= 0;
 function hazardHit(h, tgt, x, y) { // 위험물이 때릴 때는 위험물 쪽에서 날아온 것으로 처리
-  const src = Object.assign(Object.create(h.owner), { face: tgt.x >= x ? 1 : -1 });
+  const src = Object.assign(Object.create(h.owner), { face: tgt.x >= x ? 1 : -1, real: h.owner });
   applyHit(src, tgt, h.d, x, y, h.name);
 }
 function updateHazards(dt) {
@@ -2554,7 +2595,31 @@ function drawFighterOverlay(f) {
   const lying = f.state === 'ko' && f.onGround;
   if (lying) for (let i = 0; i < 3; i++) { const a = T * 7 + i * 2.094; star(Math.round(bx - f.face * 22 + Math.cos(a) * 8), Math.round(by - 8 + Math.sin(a) * 3), P.yellow); }
   if (f.state === 'attack' && f.atk.name === 'beam' && f.t < f.atk.d.start && (T * 20 | 0) % 2) star(bx + f.face * 4, by - 40, P.white);
+  if (!lying && f.hp > 0) drawDebuffIcons(f, bx, by - Math.round((f.height || 44) * (f.scale || 1)) - 6);
   if (f.bubble && f.bubble.t > 0) drawBubble(f.bubble.text, bx, (lying ? by - 16 : by - (f.height || 44) - 6) - 2);
+}
+// 머리 위 디버프 아이콘
+function drawDebuffIcons(f, cx, top) {
+  if (f.starsT > 0 && f.state === 'hit') // 기절: 별 3개가 머리 주위를 돌아요
+    for (let i = 0; i < 3; i++) { const a = T * 8 + i * 2.094; star(Math.round(cx + Math.cos(a) * 9), Math.round(top + 2 + Math.sin(a) * 3), P.yellow); }
+  const ks = Object.keys(f.debuffs);
+  ks.forEach((k, i) => {
+    const x = Math.round(cx - (ks.length - 1) * 5 + i * 10), y = top - 4 + ((T * 4 + i) | 0) % 2;
+    if (k === 'dizzy') { const a = T * 9; ctx.fillStyle = P.yellow; for (let j = 0; j < 4; j++) ctx.fillRect(x + Math.round(Math.cos(a + j * 1.57) * 3), y + Math.round(Math.sin(a + j * 1.57) * 2), 1, 1); ctx.fillRect(x, y, 1, 1); }
+    else if (k === 'sticky') { ctx.fillStyle = P.ink; ctx.fillRect(x - 2, y - 2, 5, 5); ctx.fillStyle = '#b07a3a'; ctx.fillRect(x - 1, y - 1, 3, 3); ctx.fillRect(x, y + 2 + ((T * 3 | 0) % 2), 1, 2); }
+    else if (k === 'silence') { ctx.fillStyle = P.red; for (let j = -2; j <= 2; j++) { ctx.fillRect(x + j, y + j, 1, 1); ctx.fillRect(x + j, y - j, 1, 1); } }
+    else if (k === 'noguard') { ctx.fillStyle = P.pink; ctx.fillRect(x, y - 3, 1, 5); ctx.fillRect(x - 2, y + 1, 2, 2); ctx.fillRect(x + 1, y - 3, 2, 1); }
+  });
+}
+// HUD: 게이지 위에 걸린 디버프 이름과 남은 시간
+function drawDebuffHud(f, right) {
+  let x = right ? W - 6 : 6;
+  for (const k in f.debuffs) {
+    const lab = `${DEBUFF[k].name} ${f.debuffs[k].toFixed(1)}`, w = Math.ceil(textW(lab, 8));
+    ctx.fillStyle = 'rgba(26,28,44,0.75)'; ctx.fillRect(right ? x - w - 2 : x - 2, 123, w + 4, 10);
+    text(lab, x, 128, 8, DEBUFF[k].color, right ? 'right' : 'left');
+    x += (right ? -1 : 1) * (w + 6);
+  }
 }
 
 function drawBubble(str, cx, bottom) {
@@ -2693,6 +2758,7 @@ function drawHUD() {
     const room = W - 2 * 72 - textW(myLabel, 8) - 8; // 가운데에서 두 라벨이 겹치지 않게
     gaugeBar(W - 66, 136, 60, foe.gauge, true, textW(foe.cfg.specialName, 8) <= room ? foe.cfg.specialName : '필살');
   }
+  drawDebuffHud(me, false); drawDebuffHud(foe, true);
   if (G.comboShow > 0 && G.combo >= 2) text(`${G.combo} 콤보!`, 8, G.team ? 40 : 32, 12 + (G.comboShow > 1.1 ? 2 : 0), P.yellow, 'left');
 }
 
