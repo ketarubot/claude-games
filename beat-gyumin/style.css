@@ -1,0 +1,50 @@
+html, body { margin: 0; height: 100%; background: #1a1c2c; overflow: hidden; touch-action: none;
+  user-select: none; -webkit-user-select: none; -webkit-tap-highlight-color: transparent;
+  font-family: 'Galmuri11', 'Apple SD Gothic Neo', monospace; }
+body { display: flex; flex-direction: column; }
+#wrap { flex: 1; min-height: 0; display: flex; align-items: center; justify-content: center; position: relative; }
+canvas { display: block; image-rendering: pixelated; image-rendering: crisp-edges; }
+
+#pad { display: none; justify-content: space-between; align-items: center; gap: 12px;
+  padding: 10px 16px calc(14px + env(safe-area-inset-bottom)); }
+body.touch #pad { display: flex; }
+.grp { display: grid; gap: 8px; }
+.grp.move { grid-template-columns: repeat(3, 58px); grid-template-rows: 58px; }
+.grp.act { grid-template-columns: repeat(2, 64px); grid-template-rows: repeat(2, 52px); }
+#pad button { font: inherit; font-size: 15px; color: #f4f4f4; border: 3px solid #f4f4f4; border-radius: 6px;
+  background: #333c57; box-shadow: 0 4px 0 #0d0e17; padding: 0; touch-action: none; }
+#pad button.on { transform: translateY(3px); box-shadow: 0 1px 0 #0d0e17; background: #566c86; }
+#pad button[data-k="punch"] { background: #b13e53; }
+#pad button[data-k="kick"] { background: #ef7d57; }
+#pad button[data-k="block"] { background: #3b5dc9; }
+#pad button[data-k="special"] { background: #a07a00; }
+#pad button[data-k="special"].ready { background: #ffcd75; color: #1a1c2c; animation: glow .5s steps(2) infinite; }
+@keyframes glow { 50% { border-color: #ef7d57; } }
+[hidden] { display: none !important; }
+#nickBox { position: fixed; inset: 0; z-index: 20; display: flex; align-items: center; justify-content: center;
+  background: rgba(26, 28, 44, .7); padding: 16px; }
+#nickBox form { background: #f4f4f4; color: #1a1c2c; border: 4px solid #1a1c2c; box-shadow: 0 6px 0 #0d0e17;
+  padding: 16px; width: min(320px, 100%); display: grid; gap: 10px; text-align: center; }
+#nickBox p { margin: 0; font-size: 16px; }
+#nickBox input { font: inherit; font-size: 18px; padding: 8px; border: 3px solid #1a1c2c; text-align: center; min-width: 0; }
+#nickBox small { color: #566c86; font-size: 12px; }
+#nickBox #nickErr { color: #b13e53; min-height: 1em; }
+#nickBox .row { display: flex; gap: 8px; justify-content: center; }
+#nickBox button { font: inherit; font-size: 15px; padding: 8px 14px; border: 3px solid #1a1c2c; background: #ffcd75; cursor: pointer; }
+#nickBox button[type=button] { background: #94b0c2; }
+#pad button[data-k="tag"] { display: none; background: #38b764; grid-column: 3; grid-row: 1 / span 2; }
+body.tagmode #pad { padding-left: 10px; padding-right: 10px; gap: 8px; }
+body.tagmode .grp { gap: 6px; }
+body.tagmode .grp.move { grid-template-columns: repeat(3, 50px); grid-template-rows: 54px; }
+body.tagmode .grp.act { grid-template-columns: repeat(2, 56px) 48px; }
+body.tagmode #pad button[data-k="tag"] { display: block; }
+
+/* phone in landscape: float the pad over the canvas */
+@media (orientation: landscape) {
+  body.touch #pad { position: fixed; left: 0; right: 0; bottom: 0; pointer-events: none; padding-bottom: 10px; }
+  body.touch #pad .grp { pointer-events: auto; }
+  body.touch #pad button { opacity: .72; }
+  .grp.move { grid-template-columns: repeat(3, 52px); grid-template-rows: 52px; }
+  .grp.act { grid-template-columns: repeat(2, 58px); grid-template-rows: repeat(2, 46px); }
+  body.tagmode .grp.act { grid-template-columns: repeat(2, 58px) 48px; }
+}
