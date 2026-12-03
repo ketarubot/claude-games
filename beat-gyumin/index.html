@@ -282,6 +282,22 @@ HEAD_DEFS.sori = {
     angry:  [...ROUND_GLASSES, ...EYES, ['k',4,7],['k',5,7],['k',12,7],['k',13,7], ...O_MOUTH, ...HAIRPIN],
   },
 };
+// 외전2: 윤미수(긴 흑갈색 머리, 안경 없음)와 동생 윤형노
+const MISU_ROWS = rowsWith({ 6: 'khhhhhhhhhhhhhhhhhhk', 7: 'khhhhshhhhhhhshhhhhk' }).map((r, y) => LONG_ROWS[y] !== HEAD_ROWS[y] && y > 7 ? LONG_ROWS[y] : r);
+const GLARE = [['k',4,9],['k',5,9],['k',6,9],['k',7,10],['k',15,9],['k',14,9],['k',13,9],['k',12,10]]; // 째려보는 눈썹
+HEAD_DEFS.misu = {
+  rows: MISU_ROWS, pal: { h: '#241c30', H: '#4a3d5c' },
+  faces: {
+    normal: [...EYES, ...GLARE, ...FLAT],
+    hit:    [...X_EYES, ...O_MOUTH],
+    win:    [['e',5,11],['e',6,11],['e',13,11],['e',14,11],['k',4,10],['k',5,10],['k',6,10],['k',13,10],['k',14,10],['k',15,10], ...SMIRK],
+    angry:  [...EYES, ['k',4,8],['k',5,8],['k',6,9],['k',7,9],['k',15,8],['k',14,8],['k',13,9],['k',12,9], ...O_MOUTH],
+  },
+};
+HEAD_DEFS.hyungno = {
+  rows: rowsWith({ 4: '.khhhhhhhhhhhhhhhhk.', 6: 'khhshhhhhhhhhhhshhhk' }), pal: { h: '#241c30', H: '#4a3d5c' },
+  faces: { normal: [...EYES, ...CHEEKS, ...GRIN], win: [...EYES, ...CHEEKS, ...GRIN], hit: [...X_EYES, ...O_MOUTH] },
+};
 HEAD_DEFS.minji = {
   rows: rowsWith({ 4: '.kbbbbbbbbbbbbbbbbk.' }), pal: { h: '#2b2238', H: '#4a3d5c', b: P.pink },
   faces: { normal: [...EYES, ...CHEEKS, ...GRIN], taunt: [...WINK_R, ...CHEEKS, ...TONGUE], hit: [...X_EYES, ...O_MOUTH] },
@@ -605,6 +621,64 @@ const BG_MAKERS = {
     g.fillStyle = P.white; g.fillRect(0, 130, W, 1); g.fillRect(W / 2, 116, 1, 28);
     return c;
   },
+  // ---- 외전2: 고등학교 ----
+  classroom() {
+    const [c, g] = bgCanvas(); const rnd = seeded(101);
+    g.fillStyle = '#e8dcc0'; g.fillRect(0, 0, W, 116);
+    g.fillStyle = '#d4c49e'; g.fillRect(0, 88, W, 28);
+    g.fillStyle = '#6b4226'; g.fillRect(0, 86, W, 2);
+    g.fillStyle = '#5d3a26'; g.fillRect(58, 14, 140, 56);            // 칠판 틀
+    g.fillStyle = '#2f5a46'; g.fillRect(61, 17, 134, 50);
+    g.fillStyle = '#e8eef5';
+    for (const [x, y, w] of [[70, 26, 30], [70, 34, 46], [70, 42, 22], [130, 28, 40], [140, 46, 24]]) g.fillRect(x, y, w, 1);
+    g.fillStyle = P.white; g.fillRect(166, 52, 20, 8); g.fillStyle = '#2f5a46'; g.fillRect(168, 54, 16, 4); // 지우개
+    g.fillStyle = '#5d3a26'; g.fillRect(58, 70, 140, 3);
+    g.fillStyle = P.white; for (let k = 0; k < 4; k++) g.fillRect(64 + k * 7, 68, 4, 2);    // 분필
+    for (const x of [8, 214]) { g.fillStyle = P.ink; g.fillRect(x, 16, 34, 40); g.fillStyle = '#9fd7f7'; g.fillRect(x + 2, 18, 30, 36); g.fillStyle = P.white; g.fillRect(x + 16, 18, 2, 36); g.fillRect(x + 2, 34, 30, 2); }
+    for (let x = 4; x < W; x += 52) { // 책상
+      g.fillStyle = '#8a5a3c'; g.fillRect(x, 98, 34, 5); g.fillStyle = '#a87048'; g.fillRect(x, 98, 34, 2);
+      g.fillStyle = P.gray; g.fillRect(x + 3, 103, 2, 13); g.fillRect(x + 29, 103, 2, 13);
+    }
+    floor(g, '#a87048', '#c98e5a', '#8a5a3c', rnd);
+    return c;
+  },
+  canteen() {
+    const [c, g] = bgCanvas(); const rnd = seeded(111);
+    g.fillStyle = '#f2e6d0'; g.fillRect(0, 0, W, 116);
+    g.fillStyle = P.red; g.fillRect(0, 6, W, 14);                       // 매점 간판
+    g.fillStyle = P.white; for (let x = 0; x < W; x += 16) g.fillRect(x, 20, 8, 4);
+    g.fillStyle = P.red; for (let x = 8; x < W; x += 16) g.fillRect(x, 20, 8, 4);
+    g.fillStyle = P.white; g.fillRect(100, 9, 56, 8); g.fillStyle = P.red; g.fillRect(102, 11, 52, 4);
+    for (const y of [36, 58]) { // 진열대 선반과 빵·우유
+      g.fillStyle = '#8a5a3c'; g.fillRect(20, y + 14, 216, 3);
+      for (let x = 24; x < 232; x += 14) {
+        const k = rnd() * 3 | 0;
+        g.fillStyle = P.ink; g.fillRect(x, y + 2, 11, 12);
+        g.fillStyle = k === 0 ? '#e0a860' : k === 1 ? P.white : P.pink; g.fillRect(x + 1, y + 3, 9, 10);
+        if (k === 1) { g.fillStyle = P.blue; g.fillRect(x + 1, y + 6, 9, 3); }
+      }
+    }
+    g.fillStyle = '#6b4226'; g.fillRect(0, 84, W, 32); g.fillStyle = '#8a5a3c'; g.fillRect(0, 84, W, 4); // 계산대
+    g.fillStyle = P.yellow; for (const x of [40, 120, 200]) { g.fillRect(x, 90, 18, 10); g.fillStyle = P.ink; g.fillRect(x + 3, 93, 12, 1); g.fillRect(x + 3, 96, 8, 1); g.fillStyle = P.yellow; }
+    floor(g, '#b8c2cc', '#d0d8e0', '#9aa4ae', rnd);
+    return c;
+  },
+  musicroom() {
+    const [c, g] = bgCanvas(); const rnd = seeded(121);
+    g.fillStyle = '#3b2a5a'; g.fillRect(0, 0, W, 116);
+    g.fillStyle = '#4a3a6a'; for (let x = 0; x < W; x += 8) for (let y = (x / 8) % 2 * 4; y < 116; y += 8) g.fillRect(x, y, 2, 2); // 흡음판
+    g.fillStyle = P.ink; g.fillRect(20, 52, 74, 46); g.fillStyle = '#1a1c2c'; g.fillRect(22, 54, 70, 30);  // 피아노
+    g.fillStyle = P.white; g.fillRect(22, 84, 70, 8);
+    g.fillStyle = P.ink; for (let x = 26; x < 90; x += 6) g.fillRect(x, 84, 3, 5);
+    g.fillStyle = P.ink; g.fillRect(26, 92, 3, 24); g.fillRect(86, 92, 3, 24);
+    g.fillStyle = P.gray; g.fillRect(150, 50, 2, 66); g.fillRect(140, 112, 22, 2);                  // 악보대
+    g.fillStyle = P.ink; g.fillRect(136, 40, 30, 20); g.fillStyle = P.white; g.fillRect(137, 41, 28, 18);
+    g.fillStyle = P.ink; for (const y of [44, 48, 52, 56]) g.fillRect(139, y, 24, 1);
+    g.fillStyle = P.ink; g.fillRect(186, 14, 56, 40); g.fillStyle = P.yellow; g.fillRect(188, 16, 52, 36); // 음표 포스터
+    g.fillStyle = P.ink; g.fillRect(204, 24, 2, 18); g.fillRect(200, 40, 6, 4); g.fillRect(220, 22, 2, 18); g.fillRect(216, 38, 6, 4); g.fillRect(204, 24, 18, 2);
+    floor(g, '#6b4226', '#8a5a3c', '#4a2e1c', rnd);
+    return c;
+  },
   factory() {
     const [c, g] = bgCanvas(); const rnd = seeded(61);
     g.fillStyle = P.dgray; g.fillRect(0, 0, W, 116);
@@ -789,6 +863,8 @@ const LOOK = {
   // ---- 외전 ----
   sori:      { shirt: '#7b5cc4', shirtB: '#4f3a8a', pants: P.navy, pantsB: '#1f2a57', shoe: P.white, deco: 'hood' },
   minji:     { shirt: P.pink, shirtB: '#d46a82', pants: P.blue, pantsB: P.navy, shoe: P.white, deco: 'stripe' },
+  misu:      { shirt: '#2c3a6b', shirtB: '#1f2a57', pants: '#4a3d5c', pantsB: '#2b2238', shoe: P.ink, deco: 'tie' },
+  hyungno:   { shirt: P.green, shirtB: P.teal, pants: P.navy, pantsB: '#1f2a57', shoe: P.white, deco: 'stripe' },
   jaehyun:   { shirt: P.gray, shirtB: P.dgray, pants: P.ink, pantsB: '#0f1019', shoe: P.orange, deco: 'hood' },
   hangyeol:  { shirt: '#2b2238', shirtB: '#16121f', pants: '#2b2238', pantsB: '#16121f', shoe: P.ink, deco: 'tie' },
   gyuminStream: { shirt: '#262d42', shirtB: '#14182a', pants: P.dgray, pantsB: '#262d42', shoe: P.white, deco: 'hood' },
@@ -816,6 +892,8 @@ const ATK = {
   counter:    { start: .05, active: .80, rec: .20, dmg: 0,  range: 0,  h: [0, 0],    kb: 0,   stun: 0,   cost: 50 },
   counterhit: { dmg: 14, kb: 140, stun: .60, lag: .12, unblockable: true, sfx: 'smash', heal: true },
   donation:   { start: .30, active: .05, rec: .30, dmg: 4,  fire: true, kb: 40,  stun: .30, lag: .05, cost: 50, sfx: 'punch', gaugeSteal: 15 },
+  // 윤미수: 동생 윤형노를 불러 몸통박치기. 맞으면 날아가 벽에 튕겨요
+  hyungno: { start: .30, active: .05, rec: .45, dmg: 22, fire: true, kb: 220, stun: 1.0, lag: .14, chip: .4, cost: 100, sfx: 'smash', wallBounce: true },
   rush:    { start: .32, active: .32, rec: .35, dmg: 12, range: 14, h: [-40, -2],  kb: 130, stun: .77, lag: .09, chip: .25, cost: 50, sfx: 'kick' },
 };
 
@@ -825,6 +903,8 @@ const HERO_STYLE = {
   me:     { name: HERO,     hp: 100, speed: 62, atkRate: 1,    dmg: 1,   jump: 215, dash: 170, scale: 1,    height: 44, special: 'special', cost: 100, label: '필살' },
   gyumin: { name: '이규민', hp: 90,  speed: 60, atkRate: 1,    dmg: 1,   jump: 215, dash: 170, scale: 1,    height: 44, special: 'beam',    cost: 50,  label: '안경빔' },
   sori:   { name: '임소리', hp: 85,  speed: 76, atkRate: 1.25, dmg: 0.8, jump: 235, dash: 195, scale: 0.85, height: 38, special: 'shout',   cost: 100, label: '샤우팅' },
+  misu:   { name: '윤미수', hp: 95,  speed: 60, atkRate: 1,    dmg: 1,   jump: 215, dash: 170, scale: 1,    height: 44, special: 'hyungno', cost: 100, label: '형노 소환' },
+  hyungno:{ name: '윤형노', hp: 60,  speed: 60, atkRate: 1,    dmg: 1,   jump: 215, dash: 170, scale: 0.74, height: 33, special: 'special', cost: 100, label: '필살' }, // 형노 135cm < 소리 156cm(0.85)
 };
 const heroStyle = f => (f && f.side === 'me' && HERO_STYLE[f.id]) || HERO_STYLE.me;
 
@@ -868,6 +948,8 @@ Object.assign(ENEMIES, {
                beamColor: 'paper', beamDmg: 0.8, bodyW: 10, hit: ['광고 문의는 메일로!', '일정에 없던 일인데!', '크윽'], taunt: ['스케줄이 꽉 찼어요', '사인은 줄 서서'], ko: '...휴가 쓸게요...' },
   gyuminStream: { skill: 0.72, name: '스트리머 이규민', short: '이규민', hp: 120, speed: 54, aggr: 1.15, block: 0.45, dmg: 1.05, special: 'beam', specialName: '안경빔',
                beamDmg: 1.05, boss: true, bodyW: 9, hit: ['방송 사고야!', '채팅창 진정해!', '아야!'], taunt: ['구독 좋아요~', '확성기 등장~'], ko: '...방송 종료합니다...' },
+  hyungno:   { skill: 0.3, name: '윤형노', short: '윤형노', hp: 60, speed: 60, aggr: 1, block: 0.2, dmg: 0.6, special: 'none', bodyW: 8, scale: 0.74, height: 33,
+               hit: ['아야!'], taunt: ['누나!'], ko: '누나...' },
   // ---- 대전 모드 캐릭터 선택용: 주인공들의 AI 버전 ----
   me:        { skill: 0.55, name: HERO, short: HERO, hp: 100, speed: 58, aggr: 1.05, block: 0.35, dmg: 1.0, special: 'special', specialName: '뿅망치', bodyW: 9,
                hit: ['아야!', '반칙이야!', '내 뿅망치!'], taunt: ['덤벼!', '그게 다야?', '아직 멀었어!'], ko: '...다음엔 안 져...' },
@@ -905,6 +987,7 @@ const SPECIALS = {
   donation:   { p: 0.35, ai: () => true, sfx: 'select' },
   special:    { p: 0.50, ai: (g, p, d) => d < 32 },   // 양정우 뿅망치
   shout:      { p: 0.40, ai: (g, p, d) => d > 30 },   // 임소리 고음 샤우팅
+  hyungno:    { p: 0.40, ai: (g, p, d) => d > 30 },   // 윤미수 형노 소환
 };
 const DIFF = [
   // skill: AI 실력(0~1). 반응 속도, 방어, 반격, 대공, 콤보 확률이 여기서 정해져요.
@@ -1180,11 +1263,92 @@ const STAGES3 = [
       { who: 'nar', text: '임소리의 다음 노래는, 50만 명이 들었다.' },
     ] },
 ];
+/* ---------------- 외전2: 미수의 분노 ---------------- */
+// 고등학교 시절. 윤미수·이규민·양정우·임소리·김지운은 같은 학교라 서로 알아요. 미수는 원래 규민을 싫어해요.
+const MISU_HINT = () => touchUI()
+  ? '(팁) 게이지가 차면 필살 버튼으로 동생 윤형노 소환! 형노가 달려가 몸통박치기로 상대를 벽까지 날려요.'
+  : '(팁) 게이지가 차면 I 키로 동생 윤형노 소환! 형노가 달려가 몸통박치기로 상대를 벽까지 날려요.';
+const PROLOGUE4 = [
+  { who: 'nar', text: '고등학교 2학년, 점심시간.' },
+  { who: 'gyumin', face: 'taunt', text: '미수야~ 형노 요즘 잘 지내? 형노 키 많이 컸더라~' },
+  { who: 'misu', face: 'normal', text: '...' },
+  { who: 'gyumin', face: 'taunt', text: '형노는 너랑 하나도 안 닮아서 다행이야~ 형노한테 안부 전해줘~' },
+  { who: 'nar', text: '이번 주에만 벌써 열일곱 번째 형노 얘기다.' },
+  { who: 'misu', face: 'angry', text: '이규민. 한 번만 더 형노 얘기하면, 진짜 가만 안 둔다.' },
+  { who: 'gyumin', face: 'taunt', text: '형노! 형노! 형노~! 메롱~' },
+  { who: 'nar', text: '이규민은 교실 밖으로 도망쳤다.' },
+  { who: 'misu', face: 'angry', text: '...오늘이 네 제삿날이다.' },
+];
+const STAGES4 = [
+  { place: '2학년 교실', enemy: 'jiwoon', bg: 'classroom', team: 'solo', rounds: 1, foeMod: { hp: 0.65, dmg: 0.7, skill: -0.25, noRage: true },
+    pre: [
+      { who: 'jiwoon', face: 'normal', text: '어, 윤미수. 아까 빌린 지우개 말인데...' },
+      { who: 'misu', face: 'angry', text: '지우개 필요 없어. 이규민 어디 갔어?' },
+      { who: 'jiwoon', face: 'taunt', text: '이 지우개, 이제 내 거야. 지우개는 원래 빌리면 안 돌려주는 거거든.' },
+      { who: 'misu', face: 'angry', text: '...그것도 지금 받아 갈게.' },
+      { who: 'nar', text: CTRL_HINT },
+      { who: 'nar', text: MISU_HINT },
+    ],
+    post: [
+      { who: 'jiwoon', face: 'hit', text: '내 지우개 컬렉션이... 규민이는 매점 쪽으로 뛰어가던데...' },
+    ] },
+  { place: '매점', enemy: 'me', bg: 'canteen', team: 'solo', rounds: 1, foeMod: { hp: 0.85, skill: -0.15 },
+    pre: [
+      { who: 'me', face: 'normal', text: '윤미수? 너도 이규민 찾냐?' },
+      { who: 'misu', face: 'normal', text: '비켜, 양정우. 급해.' },
+      { who: 'me', face: 'angry', text: '이규민은 내 평생 원수야. 푸딩의 원한이 먼저라고. 줄 서, 윤미수.' },
+      { who: 'misu', face: 'angry', text: '줄은 너 이기고 설게.' },
+    ],
+    post: [
+      { who: 'me', face: 'hit', text: '크윽... 알았어, 먼저 가. 대신 푸딩 하나만 뺏어 와 줘.' },
+      { who: 'me', face: 'normal', text: '이규민은 음악실 쪽으로 갔어. 임소리 노래 연습하는 데.' },
+    ] },
+  { place: '음악실', enemy: 'sori', bg: 'musicroom', team: 'solo', rounds: 1, foeMod: { skill: -0.1 },
+    pre: [
+      { who: 'sori', face: 'win', text: '라라라~ 라~...' },
+      { who: 'nar', text: '쾅! 음악실 문이 열렸다.' },
+      { who: 'sori', face: 'angry', text: '꺄악! 노크 좀 해! 너도 나 놀리러 왔지?!' },
+      { who: 'misu', face: 'normal', text: '아니. 이규민 찾으러 왔어.' },
+      { who: 'sori', face: 'angry', text: '거짓말! 방금 이규민도 "확성기~" 하고 도망갔단 말이야! 한패지?!' },
+      { who: 'misu', face: 'angry', text: '...말이 안 통하네.' },
+    ],
+    post: [
+      { who: 'sori', face: 'hit', text: '아야... 진짜 한패가 아니었구나.' },
+      { who: 'misu', face: 'normal', text: '이규민이 내 동생 얘기를 자꾸 해.' },
+      { who: 'sori', face: 'angry', text: '나한테는 확성기래. 나도 볼일 있어. 같이 가!' },
+      { who: 'misu', face: 'normal', text: '...방해만 하지 마.' },
+      { who: 'nar', partner: 'sori', text: '임소리가 따라왔다. 이규민은 옥상으로 도망쳤다.' },
+    ] },
+  { place: '학교 옥상', enemy: 'gyumin', bg: 'roof', team: 'solo', rounds: 2, ally: 'sori', scenePartner: 'sori', foeMod: { hp: 2.2 },
+    pre: [
+      { who: 'gyumin', face: 'taunt', text: '어? 미수랑 확성기가 같이 오네? 조합 웃기다~' },
+      { who: 'sori', face: 'angry', text: '그 별명 부르지 마!!' },
+      { who: 'gyumin', face: 'normal', text: '미수야, 그래서 형노는 잘 지내?' },
+      { who: 'misu', face: 'angry', text: '......방금 그게 마지막이었어.' },
+      { who: 'nar', text: '(이번 싸움은 임소리가 옆에서 같이 싸워요. 2:1!)' },
+    ],
+    post: [
+      { who: 'gyumin', face: 'hit', text: '크윽... 2:1은 반칙이잖아...' },
+      { who: 'misu', face: 'normal', text: '앞으로 형노 얘기 꺼내지 마.' },
+      { who: 'gyumin', face: 'hit', text: '...알았어, 알았어.' },
+      { who: 'gyumin', face: 'taunt', text: '...근데 형노는 잘 지내지? 확성기도 잘 가~' },
+      { who: 'sori', face: 'angry', text: '야!!!' },
+      { who: 'nar', scene: 'classroom', foe: 'gyumin', partner: 'hyungno', text: '다음 날, 2학년 교실.' },
+      { who: 'hyungno', face: 'win', text: '누나! 어제 규민이 형이 나 매점 빵 사줬어!' },
+      { who: 'hyungno', face: 'win', text: '규민이 형 완전 좋은 사람이더라! 나 규민이 형 같은 사람 될래!' },
+      { who: 'misu', face: 'hit', text: '......뭐?' },
+      { who: 'gyumin', face: 'taunt', text: '형노야~ 내일도 사줄게~ 누나한테 안부 전하고~' },
+      { who: 'misu', face: 'angry', text: '......이규민. 졸업할 때까지 각오해.' },
+      { who: 'nar', text: '그날 이후, 이규민의 형노 얘기는 두 배로 늘었다.' },
+    ] },
+];
 const CHAPTERS = [
   { title: '1편 · 안경파 소탕 작전', prologue: PROLOGUE, stages: STAGES, names: {}, saveKey: 'gyumin-story' },
   { title: '2편 · 지우개 원정대', prologue: PROLOGUE2, stages: STAGES2, names: { gyumin: '이규민', gyuminEvil: '이규민', jiwoon: '김지운' }, saveKey: 'gyumin-story2' },
   { title: '외전 · 소리의 복수', short: '외전', hero: 'sori', alwaysOpen: true, prologue: PROLOGUE3, stages: STAGES3,
     names: { gyumin: '고딩 이규민', gyuminStream: '이규민' }, saveKey: 'gyumin-story3' },
+  { title: '외전 · 미수의 분노', short: '외전2', hero: 'misu', alwaysOpen: true, prologue: PROLOGUE4, stages: STAGES4, nameFoes: true,
+    names: { gyumin: '고딩 이규민', jiwoon: '고딩 김지운' }, saveKey: 'gyumin-story4' },
 ];
 const CH = () => CHAPTERS[G.ch];
 const speakerName = ln => ln.name || CH().names[ln.who] || (HERO_STYLE[ln.who] && !ENEMIES[ln.who] ? HERO_STYLE[ln.who].name : ln.who === 'me' ? HERO : ENEMIES[ln.who].name);
@@ -1211,9 +1375,13 @@ function enemyCfg(id) {
   const b = ENEMIES[id], vs = G.game === 'vs';
   const m = vs ? DIFF[G.diff - 1] : G.easy ? EASY : { aggr: 1, block: 1, dmg: 1, speed: 1, hp: 1 };
   const ramp = 1 + ((vs || b.boss) ? 0.08 : 0) * (G.round - 1);
+  // 스테이지별 보정(외전2): 체력·데미지·실력, 진심 모드 끄기, 이름표
+  const sm = (!vs && G.game === 'story' && CH().stages[G.stage] && CH().stages[G.stage].enemy === id && CH().stages[G.stage].foeMod) || {};
+  const nm = !vs && G.game === 'story' && CH().nameFoes && CH().names[id];
   return { ...b, aggr: b.aggr * m.aggr * ramp, block: Math.min(0.85, b.block * m.block * ramp),
-    dmg: b.dmg * m.dmg * ramp, speed: b.speed * m.speed, hp: b.hp * m.hp,
-    skill: vs ? m.skill : Math.max(0.05, (b.skill ?? 0.5) - (m.skillDown || 0)) };
+    dmg: b.dmg * m.dmg * ramp * (sm.dmg || 1), speed: b.speed * m.speed, hp: b.hp * m.hp * (sm.hp || 1),
+    skill: vs ? m.skill : clamp((b.skill ?? 0.5) - (m.skillDown || 0) + (sm.skill || 0), 0.05, 1),
+    noRage: !!sm.noRage, ...(nm ? { name: nm, short: nm.replace('고딩 ', '') } : {}) };
 }
 // 스토리 쉬움: 적이 느리고 덜 아프고 덜 막고, 반응도 느려요
 const EASY = { aggr: 0.7, block: 0.55, dmg: 0.6, speed: 0.9, hp: 0.75, skillDown: 0.25 };
@@ -1292,9 +1460,10 @@ function goDifficulty() {
 }
 function startStory(i) {
   const s = CH().stages[i];
-  G.game = 'story'; G.stage = i; G.foeId = s.enemy; G.bgKind = s.bg; G.round = 1; G.team = null;
-  me = newFighter(heroId(), 80, 1, 0, 'me'); foe = newFighter(s.sceneFoe || G.foeId, 176, -1);
-  G.scenePartner = s.team === 'tag' || s.scenePartner ? newAlly(54, 1) : null;
+  G.game = 'story'; G.stage = i; G.foeId = s.enemy; G.bgKind = s.bg; G.round = 1; G.team = null; G.ally = null;
+  me = newFighter(heroId(), 80, 1, 0, 'me'); foe = newFighter(s.sceneFoe || G.foeId, 176, -1, 0, 'cpu');
+  const pid = typeof s.scenePartner === 'string' ? s.scenePartner : 'gyumin';
+  G.scenePartner = s.team === 'tag' || s.scenePartner ? newAlly(54, 1, pid) : null;
   playDialog(i === 0 ? [...CH().prologue, ...s.pre] : s.pre, startFight);
 }
 function startVs(d) {
@@ -1314,7 +1483,10 @@ function resetRound(fresh) {
   const mg = fresh ? 0 : me.gauge, fg = fresh ? 0 : foe.gauge;
   me = newFighter(heroId(), 80, 1, mg, 'me');
   G.team = G.teamMode === 'tag' ? { members: [me, newAlly(80, 1)], idx: 0, cd: 0 } : null;
-  foe = newFighter(G.foeId, 176, -1, fg, 'cpu');
+  foe = newFighter(G.foeId, 176, -1, fg, 'cpu'); foe.target = me;
+  const st = G.game === 'story' ? CH().stages[G.stage] : null;
+  G.ally = st && st.ally ? newFighter(st.ally, 56, 1, 0, 'me') : null;
+  if (G.ally) { G.ally.dmgMul *= ALLY_DMG; G.ally.isAlly = true; G.allyTargetT = 2; }
   projs = []; hazards = []; fx.parts.length = 0; fx.pops.length = 0;
   for (const k in buf) buf[k] = -9;
   Object.assign(G, { timer: 60, combo: 0, comboShow: 0, slowT: 0, roundWinner: null, koText: '', autoTagT: 0 });
@@ -1351,13 +1523,17 @@ function onMatchEnd(won) {
     const pr = G.prog[G.ch];
     pr.cleared = Math.max(pr.cleared, G.stage + 1); saveJSON(c.saveKey, pr);
     teamToScene();
+    if (G.ally) { // 최종전 동료는 대화 장면에서 미수 뒤에 서요
+      const a = G.ally; Object.assign(a, { y: 0, vy: 0, vx: 0, onGround: true, atk: null, state: 'idle', bubble: null, hp: Math.max(a.hp, 1), invuln: 0 });
+      a.x = clamp(me.x - 26 * me.face, 12, W - 12); a.face = me.face; G.scenePartner = a; G.ally = null;
+    }
     SFX.win();
     const last = G.stage === c.stages.length - 1;
     playDialog(s.post, () => (last ? (setMode('theEnd'), SFX.win()) : startStory(G.stage + 1)));
   } else {
     SFX.lose();
     setMode('lose');
-    G.loseLine = pick(foe.cfg.taunt);
+    G.loseLine = pick(foe.cfg.taunt); G.ally = null;
     setMenu([{ label: '다시 도전', act: startFight }, { label: '타이틀로', act: goTitle }], 0, goTitle, 0.8);
   }
 }
@@ -1554,10 +1730,10 @@ function playDialog(lines, done) {
 function applyLine(ln) {
   if (ln.scene) {
     G.bgKind = ln.scene;
-    me = newFighter(heroId(), 80, 1, 0, 'me'); foe = newFighter(ln.foe || G.foeId, 176, -1);
+    me = newFighter(heroId(), 80, 1, 0, 'me'); foe = newFighter(ln.foe || G.foeId, 176, -1, 0, 'cpu');
     G.scenePartner = ln.partner ? newAlly(54, 1, ln.partner === true ? 'gyumin' : ln.partner) : null;
   } else {
-    if (ln.foe && foe.id !== ln.foe) { foe = newFighter(ln.foe, foe.x, foe.face); poof(foe.x); }
+    if (ln.foe && foe.id !== ln.foe) { foe = newFighter(ln.foe, foe.x, foe.face, 0, 'cpu'); poof(foe.x); }
     if (ln.partner !== undefined && !!G.scenePartner !== !!ln.partner) {
       if (ln.partner) { G.scenePartner = newAlly(me.x - 26 * me.face, me.face, ln.partner === true ? 'gyumin' : ln.partner); poof(G.scenePartner.x); }
       else { poof(G.scenePartner.x); G.scenePartner = null; }
@@ -1800,11 +1976,12 @@ function aiSkill(R) {
   };
 }
 // 매 프레임 플레이어 모습을 기록해 둬요(최근 0.8초).
-function aiRecord() {
+function aiRecord(p = me) { // p: 적이 지금 노리는 대상(보통 플레이어, 최종전 2:1에서는 동료일 수도)
+  if (AI.watch !== p) { AI.watch = p; AI.hist.length = 0; }
   const prev = AI.hist[AI.hist.length - 1];
-  if (prev && prev.onGround && !me.onGround) AI.jumpId++;
-  AI.hist.push({ t: T, x: me.x, y: me.y, vy: me.vy, onGround: me.onGround, state: me.state,
-    atk: me.atk, atkT: me.atk ? me.t : 0, hasHit: !!(me.atk && me.atk.hasHit), jumpId: AI.jumpId });
+  if (prev && prev.onGround && !p.onGround) AI.jumpId++;
+  AI.hist.push({ t: T, x: p.x, y: p.y, vy: p.vy, onGround: p.onGround, state: p.state,
+    atk: p.atk, atkT: p.atk ? p.t : 0, hasHit: !!(p.atk && p.atk.hasHit), jumpId: AI.jumpId });
   while (AI.hist.length > 2 && AI.hist[1].t < T - 0.8) AI.hist.shift();
 }
 function aiSee(delay) {
@@ -1938,6 +2115,7 @@ function startAttack(f, name) {
   if (name === 'special') SFX.charge();
   else if (name === 'beam') { SFX.glint(); f.bubble = { text: (f.cfg || ENEMIES[f.id]).specialName + '!', t: 0.8 }; }
   else if (name === 'shout') { SFX.shout(); f.bubble = { text: '아아아아아~!!', t: 0.9 }; }
+  else if (name === 'hyungno') { SFX.charge(); f.bubble = { text: '윤형노!!', t: 0.4 }; }
   else if (name === 'rush') { SFX.rush(); f.bubble = { text: (f.cfg || ENEMIES[f.id]).specialName + '!', t: 0.8 }; }
   else if (SPECIALS[name] && f.cfg) {
     const second = name === f.cfg.special2;
@@ -1954,7 +2132,7 @@ function stepFighter(f, opp, it, dt) {
   if (f.bubble) f.bubble.t -= dt;
   f.dashCd -= dt; f.slowT = (f.slowT || 0) - dt; f.starsT -= dt;
   for (const k in f.debuffs) if ((f.debuffs[k] -= dt) <= 0) delete f.debuffs[k];
-  if (it && f.hp > 0) { // 디버프가 입력을 바꿔요 (플레이어·AI 공통)
+  if (it && it !== NO_INPUT && f.hp > 0) { // 디버프가 입력을 바꿔요 (플레이어·AI 공통)
     if (hasDebuff(f, 'dizzy')) { it.move = -it.move; if (it.dash) it.dash = it.dash === 'fwd' ? 'back' : 'fwd'; }
     if (hasDebuff(f, 'sticky')) { it.jump = false; it.dash = null; }
     if (hasDebuff(f, 'noguard')) it.block = false;
@@ -1971,6 +2149,11 @@ function stepFighter(f, opp, it, dt) {
       if (f.state === 'attack' && f.atk.d.air) { f.state = 'idle'; f.atk = null; }
     }
     f.y = 0; f.vy = 0;
+  }
+  if (f.wallBounce && f.state !== 'hit') f.wallBounce = false;
+  if (f.wallBounce && (f.x < 10 || f.x > W - 10)) { // 벽 쿵!
+    f.wallBounce = false; f.vx = -f.vx * 0.35; f.vy = Math.min(f.vy, -90); f.onGround = false;
+    shake(3, 0.2); SFX.kick(); dust(clamp(f.x, 10, W - 10)); popup('벽 쿵!', clamp(f.x, 24, W - 24), GROUND - 50, P.orange, 10, 0.6);
   }
   f.x = clamp(f.x, 10, W - 10);
   if (f.onGround && f.state !== 'walk' && f.state !== 'idle') f.vx = approach(f.vx, 0, 420 * dt);
@@ -2172,6 +2355,7 @@ function specialEffects(att, def, d, dmg) {
     const n = Math.min(def.gauge, d.gaugeSteal); def.gauge -= n; att.gauge = Math.min(100, att.gauge + n);
     if (n > 0) popup('게이지 강탈!', def.x, GROUND - (def.height || 44) - 22, P.yellow, 10, 0.7);
   }
+  if (d.wallBounce) { def.wallBounce = true; def.vy = -130; def.onGround = false; } // 날아가서 벽에 튕김
   if (d.gaugeWipe && def.gauge > 0) { def.gauge = 0; popup('게이지 삭제!', def.x, GROUND - (def.height || 44) - 22, P.pink, 10, 0.9); }
 }
 
@@ -2188,6 +2372,11 @@ function repel(def, att) {
 
 function knockOut(def, att) {
   def.state = 'ko'; def.t = 0; def.vy = -150; def.onGround = false; def.vx = att.face * 90; def.invuln = 99;
+  if (def === G.ally) { // 동료가 쓰러져도 라운드는 계속
+    def.bubble = { text: `${allyName(me)}, 나머진 부탁해!`, t: 1.6 }; G.slowT = 0.4;
+    SFX.ko(); shake(3, 0.3);
+    return;
+  }
   if (def.side === 'me' && G.team && partnerOf().hp > 0) { // 동료가 남아 있으면 라운드 계속
     G.autoTagT = 1.1; G.slowT = 0.5;
     def.bubble = { text: def.id === 'me' ? '규민아, 부탁해!' : '정우야, 뒤를 부탁해!', t: 1.4 };
@@ -2202,7 +2391,7 @@ function knockOut(def, att) {
 
 function timeOver() {
   setMode('ko'); G.koText = '타임 오버!';
-  const mine = G.team ? G.team.members : [me];
+  const mine = G.team ? G.team.members : G.ally ? [me, G.ally] : [me];
   const ratio = mine.reduce((a, f) => a + Math.max(0, f.hp), 0) / mine.reduce((a, f) => a + f.maxHp, 0);
   G.roundWinner = ratio >= foe.hp / foe.maxHp ? 'me' : 'cpu';
   SFX.bell();
@@ -2263,6 +2452,11 @@ const SPECIAL_FIRE = {
   pudding(att, tgt) { [-22, 0, 22].forEach((o, i) => lob(att, tgt.x + o, { sprite: 'pudding', delay: i * 0.12 })); },
   eraserdrop(att) { [0, 0.35, 0.7].forEach(dl => drop(att, { track: true, delay: dl, sprite: 'eraser' })); },
   sweep(att) { hazards.push({ kind: 'sweep', x: att.x, vx: att.face * 130, t: 0, owner: att, d: ATK.sweep, name: 'sweep' }); },
+  hyungno(att) {
+    const x = clamp(att.x - att.face * 14, 10, W - 10), fig = newFighter('hyungno', x, att.face, 0, 'me');
+    poof(x);
+    hazards.push({ kind: 'summon', x, face: att.face, t: 0, owner: att, d: ATK.hyungno, name: 'hyungno', fig });
+  },
   donation(att) {
     for (let i = 0; i < 6; i++) drop(att, { x: i === 0 ? undefined : 16 + Math.random() * (W - 32), track: i === 0, delay: i * 0.15, tele: 0.5, sprite: 'coin' });
   },
@@ -2276,7 +2470,19 @@ function updateHazards(dt) {
   for (const h of hazards) {
     h.t += dt;
     if (h.t < 0) continue;
-    const tgt = h.owner.side === 'me' ? foe : me;
+    const tgt = h.owner.side === 'me' ? foe : (h.owner.target || me);
+    if (h.kind === 'summon') { // 윤형노: 잠깐 나타났다가 달려가 몸통박치기
+      const f = h.fig; f.bubble && (f.bubble.t -= dt);
+      if (h.t >= 0.28) {
+        if (!h.ran) { h.ran = true; SFX.rush(); f.bubble = { text: '누나 불렀어?!', t: 0.9 }; f.state = 'attack'; f.atk = { name: 'rush', d: ATK.rush, hasHit: false }; }
+        f.t = ATK.rush.start + 0.05; h.x += h.face * 230 * dt; f.x = h.x;
+        if (Math.random() < 0.5) dust(h.x - h.face * 6);
+        if (canBeHit(tgt) && Math.abs(tgt.x - h.x) < 14 && tgt.y > -16) { hazardHit(h, tgt, h.x, GROUND - 24); h.dead = true; }
+        if (h.x < -16 || h.x > W + 16) h.dead = true;
+        if (h.dead) poof(clamp(h.x, 8, W - 8));
+      }
+      continue;
+    }
     if (h.kind === 'spot') {
       if (!h.done && h.t >= h.tele) {
         h.done = true; shake(2, 0.15); burst(h.x, GROUND - 6, 14, [P.yellow, P.white, P.orange], 80, 'star'); SFX.kick();
@@ -2314,6 +2520,11 @@ function drawHazards() {
   for (const h of hazards) {
     if (h.t < 0) continue;
     const x = Math.round(h.x);
+    if (h.kind === 'summon') {
+      drawShadow(h.fig, x); drawFighter(h.fig, x, GROUND);
+      if (h.fig.bubble && h.fig.bubble.t > 0) drawBubble(h.fig.bubble.text, x, GROUND - 46);
+      continue;
+    }
     if (h.kind === 'spot') {
       const k = Math.min(1, h.t / h.tele), r = Math.round(4 + 10 * k);
       if (h.t < h.tele) {
@@ -2350,14 +2561,15 @@ function drawHazards() {
 function spawnProj(att) {
   const sh = att.atk && att.atk.name === 'shout'; // 임소리 고음 샤우팅: 빠르고 위아래로 넓은 음파
   projs.push({ x: att.x + att.face * 12, y: att.y - (sh ? 24 : 27), vx: att.face * (sh ? 190 : 130), owner: att, life: 2.5,
-    col: sh ? 'wave' : (att.cfg && att.cfg.beamColor) || 'cyan', h: sh ? 16 : 0, def: sh ? ATK.shout : ATK.beam, name: sh ? 'shout' : 'beam' });
+    col: sh ? 'wave' : (att.cfg && att.cfg.beamColor) || 'cyan', h: sh ? 16 : 0, def: sh ? ATK.shout : ATK.beam, name: sh ? 'shout' : 'beam',
+    target: att.side === 'cpu' ? att.target : null });
   if (!sh) SFX.beam();
 }
 function updateProjs(dt) {
   for (const p of projs) {
     p.x += p.vx * dt; p.life -= dt;
     if (Math.random() < 0.6) fx.parts.push({ x: p.x - Math.sign(p.vx) * 4, y: GROUND + p.y + rand(-2, 2), vx: -p.vx * 0.1, vy: 0, g: 0, life: 0.2, max: 0.2, color: beamCols(p.col)[1], size: 1, kind: 'px' });
-    const def = p.owner.side === 'me' ? foe : me;
+    const def = p.owner.side === 'me' ? foe : (p.target || me);
     if (def.state !== 'ko' && def.invuln <= 0 && Math.abs(p.x - def.x) < 9 + (p.h ? 3 : 0)
         && p.y + (p.h || 0) >= def.y - (def.height || 44) && p.y - (p.h || 0) <= def.y) {
       applyHit(p.owner, def, p.def || ATK.beam, p.x, GROUND + p.y, p.name || 'beam');
@@ -2368,7 +2580,34 @@ function updateProjs(dt) {
   projs = projs.filter(p => p.life > 0);
 }
 
-function separate() {
+// ---- 최종전 동료 AI (단순): 다가가서 때리고, 적의 공격은 확률적으로 막고, 게이지가 차면 필살기 ----
+const ALLY_DMG = 0.7; // 2:1이라 동료 데미지는 줄이고
+function allyIntent(a, f, dt) {
+  const it = { move: 0, jump: false, block: false, attack: null, dash: null };
+  if (f.hp <= 0 || f.state === 'ko' || a.state === 'hit') return it;
+  const dx = f.x - a.x, d = Math.abs(dx);
+  a.aiT = (a.aiT || 0) - dt;
+  if (f.atk !== a.seenAtk) { a.seenAtk = f.atk; a.guardRoll = Math.random(); }
+  if (f.state === 'attack' && f.atk && d < 46 && f.target === a && a.guardRoll < 0.45) { it.block = true; return it; }
+  if (a.gauge >= heroStyle(a).cost && d > 30 && d < 150 && Math.random() < dt * 1.5) { it.attack = 'special'; return it; }
+  if (d > 22) { it.move = Math.sign(dx); if (Math.random() < dt * 0.3) it.jump = true; }
+  else if (a.aiT <= 0) { it.attack = Math.random() < 0.6 ? 'punch' : 'kick'; a.aiT = 0.35 + Math.random() * 0.45; }
+  else if (d < 12) it.move = -Math.sign(dx);
+  return it;
+}
+// 적은 2~4초마다(또는 맞았을 때) 노릴 대상을 다시 골라요
+function pickFoeTarget(dt) {
+  G.allyTargetT -= dt;
+  const alive = [me, G.ally].filter(f => f.hp > 0 && f.state !== 'ko');
+  if (!alive.length) return;
+  if (!alive.includes(foe.target) || G.allyTargetT <= 0 || (foe.state === 'hit' && foe.t < dt * 1.5)) {
+    // 주로 미수를 노리고(65%), 가끔 동료를 노려요
+    foe.target = alive.length === 1 ? alive[0] : Math.random() < 0.65 ? me : G.ally;
+    G.allyTargetT = 2 + Math.random() * 2;
+  }
+}
+function separate(me_ = me, foe_ = foe) {
+  const me = me_, foe = foe_;
   if (me.state === 'ko' || foe.state === 'ko') return;
   if (Math.abs(me.y - foe.y) > 30) return;
   const min = 14 + ((foe.cfg.bodyW || 9) - 9);
@@ -2405,22 +2644,30 @@ function update(rawDt) {
     G.timer -= dt; G.stats.time += dt;
     me.justAtk = null; me.justJump = false; me.justDash = false;
     stepFighter(me, foe, playerIntent(), dt);
-    if (me.justAtk) buf[me.justAtk === 'airkick' ? (T - buf.kick < 0.15 ? 'kick' : 'punch') : (me.justAtk === 'beam' || me.justAtk === 'shout') ? 'special' : me.justAtk] = -9;
+    if (me.justAtk) buf[me.justAtk === 'airkick' ? (T - buf.kick < 0.15 ? 'kick' : 'punch') : (me.justAtk === 'beam' || me.justAtk === 'shout' || me.justAtk === 'hyungno') ? 'special' : me.justAtk] = -9;
     if (me.justJump) buf.up = -9;
     if (me.justDash) buf.dash = -9;
-    aiRecord();
-    stepFighter(foe, me, aiIntent(foe, me, dt), dt);
+    if (G.ally) { // 최종전 동료(교대 아님): 같은 화면에서 함께 싸워요
+      G.ally.justAtk = null;
+      stepFighter(G.ally, foe, G.ally.hp > 0 ? allyIntent(G.ally, foe, dt) : NO_INPUT, dt);
+      pickFoeTarget(dt);
+    } else foe.target = me;
+    const tgt = foe.target;
+    aiRecord(tgt);
+    stepFighter(foe, tgt, aiIntent(foe, tgt, dt), dt);
     separate();
+    if (G.ally && G.ally.hp > 0) separate(G.ally, foe);
     if (G.team) updateTeam(dt);
     const st = G.game === 'story' ? CH().stages[G.stage] : null;
     if (st && st.midEvent && !G.midDone && G.round === 1 && foe.hp > 0 && me.hp > 0 && foe.hp < foe.maxHp / 2) startMidEvent(st.midEvent);
-    if (G.mode === 'fight' && G.game === 'story' && foe.cfg.boss && !foe.raged && foe.hp > 0 && foe.hp < foe.maxHp / 2) rage(foe);
+    if (G.mode === 'fight' && G.game === 'story' && foe.cfg.boss && !foe.cfg.noRage && !foe.raged && foe.hp > 0 && foe.hp < foe.maxHp / 2) rage(foe);
     if (foe.raged && Math.random() < rawDt * 8) fx.parts.push({ x: foe.x + rand(-8, 8), y: GROUND + foe.y - rand(4, 44), vx: 0, vy: -20, g: 0, life: 0.4, max: 0.4, color: P.cyan, size: 1, kind: 'px' });
     if (G.mode === 'fight' && G.timer <= 0) { G.timer = 0; timeOver(); }
   } else if (!['title', 'chapterSelect', 'stageSelect', 'vsSelect', 'difficulty', 'theEnd', 'ranking'].includes(G.mode)) {
     stepFighter(me, foe, NO_INPUT, dt);
     stepFighter(foe, me, NO_INPUT, dt);
     if (G.scenePartner) stepFighter(G.scenePartner, foe, NO_INPUT, dt);
+    if (G.ally) stepFighter(G.ally, foe, NO_INPUT, dt);
     if (G.mode === 'intro' && G.modeT >= 1.7) { setMode('fight'); SFX.go(); }
     if (G.mode === 'ko') {
       const w = G.roundWinner === 'me' ? me : foe;
@@ -2444,7 +2691,7 @@ function update(rawDt) {
   }
   updateProjs(dt);
   updateHazards(dt);
-  for (const f of [me, foe]) f.dispHp = approach(f.dispHp, f.hp, 30 * rawDt);
+  for (const f of G.ally ? [me, foe, G.ally] : [me, foe]) f.dispHp = approach(f.dispHp, f.hp, 30 * rawDt);
   if (specialBtn) specialBtn.classList.toggle('ready', G.mode === 'fight' && me.gauge >= heroStyle(me).cost);
   document.body.classList.toggle('tagmode', !!G.team && ['intro', 'fight', 'ko', 'roundEnd'].includes(G.mode));
 }
@@ -2502,7 +2749,7 @@ function drawShadow(f, bx) {
 }
 
 // 적 필살기가 빌려 쓰는 자세
-const SP_POSE = { sunspot: 'beam', eraserdrop: 'beam', staple: 'punch', ruler: 'punch', grab: 'punch', jumpcut: 'kick',
+const SP_POSE = { hyungno: 'beam', sunspot: 'beam', eraserdrop: 'beam', staple: 'punch', ruler: 'punch', grab: 'punch', jumpcut: 'kick',
   paintbomb: 'throw', pudding: 'throw', sweep: 'throw', donation: 'win', counter: 'win' };
 POSES.throwW = { hip: [0, -17], neck: [-2, -31], eF: [-3, -35], hF: [-7, -40], eB: [4, -25], hB: [8, -27], kF: [6, -9], fF: [9, 0], kB: [-4, -9], fB: [-8, 0] };
 POSES.throw = { hip: [1, -17], neck: [4, -31], eF: [10, -33], hF: [16, -36], eB: [-4, -25], hB: [-8, -22], kF: [6, -9], fF: [10, 0], kB: [-5, -9], fB: [-9, 0] };
@@ -2759,7 +3006,14 @@ function drawHUD() {
     gaugeBar(W - 66, 136, 60, foe.gauge, true, textW(foe.cfg.specialName, 8) <= room ? foe.cfg.specialName : '필살');
   }
   drawDebuffHud(me, false); drawDebuffHud(foe, true);
-  if (G.comboShow > 0 && G.combo >= 2) text(`${G.combo} 콤보!`, 8, G.team ? 40 : 32, 12 + (G.comboShow > 1.1 ? 2 : 0), P.yellow, 'left');
+  if (G.ally) { // 함께 싸우는 동료 체력
+    const a = G.ally, nm = allyName(a), bx = 7 + Math.ceil(textW(nm, 8)) + 4;
+    text(nm, 7, 28, 8, P.lgray, 'left');
+    ctx.fillStyle = P.ink; ctx.fillRect(bx, 26, 40, 4);
+    ctx.fillStyle = a.hp > 0 ? P.lgreen : P.red; ctx.fillRect(bx + 1, 27, Math.round(38 * Math.max(0, a.hp) / a.maxHp), 2);
+    if (a.hp <= 0) text('쓰러짐', bx + 44, 28, 8, P.red, 'left');
+  }
+  if (G.comboShow > 0 && G.combo >= 2) text(`${G.combo} 콤보!`, 8, G.team || G.ally ? 40 : 32, 12 + (G.comboShow > 1.1 ? 2 : 0), P.yellow, 'left');
 }
 
 function drawMenu(cx, y0, w, h, gap, opts = {}) {
@@ -2806,7 +3060,7 @@ function drawStageSelect() {
 function drawChapterSelect() {
   ctx.fillStyle = 'rgba(26,28,44,0.55)'; ctx.fillRect(0, 0, W, H);
   text('스토리 모드', W / 2, 13, 12, P.yellow);
-  drawMenu(W / 2, 26, 184, 16, 3);
+  drawMenu(W / 2, 24, 184, 14, 2);
   if (!ch2Open()) text('1편을 끝까지 깨면 2편이 열려요', W / 2, 135, 8, P.lgray);
 }
 function drawDifficulty() {
@@ -2967,6 +3221,12 @@ function drawTheEnd() {
     ctx.drawImage(HEAD.sori.win, W / 2 - 66, 70, 40, 36);
     ctx.drawImage(HEAD.gyuminStream.hit, W / 2 - 20, 70, 40, 36);
     ctx.drawImage(HEAD.me.normal, W / 2 + 26, 70, 40, 36);
+  } else if (G.ch === 3) {
+    text('BAD END?', W / 2, 30, 26, P.red);
+    text('미수의 분노는 계속된다...', W / 2, 58, 10, P.white);
+    ctx.drawImage(HEAD.misu.angry, W / 2 - 66, 70, 40, 36);
+    ctx.drawImage(HEAD.gyumin.taunt, W / 2 - 20, 70, 40, 36);
+    ctx.drawImage(HEAD.hyungno.win, W / 2 + 26, 70, 40, 36);
   } else {
     text('2편 끝', W / 2, 30, 26, P.yellow);
     text('3편 「사라진 필통」... 과연?', W / 2, 58, 10, P.white);
@@ -2992,7 +3252,9 @@ function draw() {
   } else {
     if (G.scenePartner && G.mode === 'story') { drawShadow(G.scenePartner, Math.round(G.scenePartner.x)); drawFighter(G.scenePartner); }
     drawShadow(me, Math.round(me.x)); drawShadow(foe, Math.round(foe.x));
+    if (G.ally) drawShadow(G.ally, Math.round(G.ally.x));
     const order = me.state === 'attack' ? [foe, me] : [me, foe];
+    if (G.ally) order.unshift(G.ally); // 동료는 맨 뒤에
     for (const f of order) {
       for (const g of f.ghosts) { ctx.globalAlpha = 0.3 * g.t / 0.12; drawFighter(f, g.x, GROUND + g.y); }
       ctx.globalAlpha = 1;
