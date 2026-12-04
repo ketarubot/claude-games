@@ -15,6 +15,7 @@
     { id: 'task', title: '작업 관리자', icon: '📊', q: 'process', x: 60, y: 12, w: 480, h: 440, open: true },
     { id: 'shop', title: '커널 상점', icon: '🛒', q: 'critical', x: 330, y: 40, w: 440, h: 500, open: false },
     { id: 'sec', title: '보안 센터', icon: '🛡️', q: 'malware', x: 180, y: 30, w: 400, h: 480, open: false },
+    { id: 'ctr', title: '계약', icon: '📜', q: null, x: 200, y: 50, w: 400, h: 460, open: false },
     { id: 'mem', title: '메모리', icon: '🧱', q: 'paging', x: 520, y: 70, w: 340, h: 300, open: false },
     { id: 'sys', title: '시스템 정보', icon: '⚔️', q: null, x: 250, y: 30, w: 380, h: 440, open: false },
     { id: 'help', title: '도움말', icon: '❓', q: null, x: 140, y: 40, w: 420, h: 460, open: false }
@@ -333,6 +334,10 @@
       tw.classList.toggle('act', !w.el.hidden && frontId === id);
     });
     $('[data-wtask="sec"] .alert').hidden = !S.battle;
+    var gg = S.goals || {}; $('[data-wtask="ctr"] .alert').hidden = !(gg.offers && gg.offers.length && !gg.active);
+    var mk = gg.market, mel = $('#trMk');
+    mel.hidden = !mk;
+    if (mk) { var md = OS.Goals.MARKET[mk.id], left = Math.max(0, Math.ceil((mk.until - S.t) / 2)); setText(mel, md.icon + ' ' + md.name + ' ' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2)); mel.setAttribute('data-tip', md.desc); }
   }
 
   function renderTask() {
@@ -482,6 +487,27 @@
     setHTML('w_sec', wins.sec.body, h);
   }
 
+  function renderCtr() {
+    var g = OS.Goals.init(S), h = '', a = g.active;
+    if (g.market) { var md = OS.Goals.MARKET[g.market.id]; h += '<div class="line">' + md.icon + ' <b>' + esc(md.name) + '</b> — ' + esc(md.desc) + '</div>'; }
+    else h += '<div class="line muted">시장 이벤트: 다음 이벤트를 기다리는 중…</div>';
+    h += '<h5>진행 중인 계약</h5>';
+    if (a) {
+      var left = Math.max(0, Math.ceil((g.exp - S.t) / 2));
+      h += '<div class="item"><div class="ig">' + OS.Goals.KIND_ICON[a.kind] + '</div><div><div class="nm">' + esc(a.text) + '</div>' +
+        '<div class="mlabel"><span>진행</span><span>' + (a.kind === 'clean' ? Math.round(a.prog / 2) + ' / ' + Math.round(a.goal / 2) + '초' : a.prog + ' / ' + a.goal) + '</span></div><div class="meter"><i style="width:' + Math.round(a.prog / a.goal * 100) + '%"></i></div>' +
+        '<div class="ds">보상 💰 ' + fmt(a.cr) + ' · 🧿 ' + a.tok + ' · 남은 ' + Math.floor(left / 60) + ':' + ('0' + (left % 60)).slice(-2) + '</div></div>' +
+        '<div><button class="btn" data-cabandon="1">포기</button></div></div>';
+    } else if (g.offers.length) {
+      h += '<div class="muted" style="margin:4px 0">하나를 골라 수락하세요 (제한 시간 12분)</div>' + g.offers.map(function (o, i) {
+        return '<div class="item"><div class="ig">' + OS.Goals.KIND_ICON[o.kind] + '</div><div><div class="nm">' + esc(o.text) + '</div>' +
+          '<div class="ds">보상 💰 ' + fmt(o.cr) + ' · 🧿 ' + o.tok + '</div></div><div><button class="btn good" data-caccept="' + i + '">수락</button></div></div>';
+      }).join('');
+    } else h += '<div class="empty">다음 계약을 준비하는 중… (곧 도착합니다)</div>';
+    h += '<div class="line muted">완료한 계약 ' + (g.done || 0) + '건</div>';
+    setHTML('w_ctr', wins.ctr.body, h);
+  }
+
   function reinstallBlock() {
     var req = OS.reinstallReq(S), ok = OS.canReinstall(S), gain = OS.reinstallGain(S);
     if (!S.gen && S.best < req * 0.5) return '';
@@ -563,6 +589,7 @@
     if (visible('shop')) renderShop();
     if (visible('sec')) renderSec();
     if (visible('sys')) renderSys();
+    if (visible('ctr')) renderCtr();
     if (visible('help')) renderHelp();
     renderEvent();
   }
@@ -611,6 +638,8 @@
       if (OS.buy(S, uid)) { if (gain > 0) flash('▲ +' + fmt(gain)); Save.save(S); cache.help = null; }
       renderAll(); return;
     }
+    if ((el = t.closest('[data-caccept]'))) { OS.Goals.accept(S, +el.getAttribute('data-caccept')); renderAll(); return; }
+    if (t.closest('[data-cabandon]')) { OS.Goals.abandon(S); renderAll(); return; }
     if ((el = t.closest('[data-lgbuy]'))) { if (OS.lgBuy(S, el.getAttribute('data-lgbuy'))) Save.save(S); renderAll(); return; }
     if (t.closest('[data-reinstall-ok]')) {
       Learn.close();

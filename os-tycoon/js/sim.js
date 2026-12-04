@@ -18,7 +18,7 @@ OS.newState = function () {
     mal: { cpuTax: 0, ramLoss: 0, scan: 0 },
     read: {}, speed: 1,
     stats: { done: 0, missed: 0, kills: 0, dropped: 0, quiz: 0, quizOk: 0, wins: 0, losses: 0 },
-    log: [], toasts: [], metrics: null, delta: 0
+    log: [], toasts: [], metrics: null, delta: 0, goals: {}
   };
 };
 
@@ -158,7 +158,7 @@ OS.spawn = function (S, R) {
   return {
     id: id, type: key, name: d.name, icon: d.icon, cpu: cpu, rem: cpu, mem: d.mem,
     heavy: !!d.heavy,
-    reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + 14),
+    reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul * (d.heavy && OS.Goals ? OS.Goals.mk(S, 'heavy') : 1)), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + 14),
     prio: d.prio, lvl: 0, slice: 0, seq: ++S.seq, slots: null, swapped: false, blocked: false,
     running: false, cs: true, late: false, wait: 0
   };
@@ -169,7 +169,7 @@ OS.freeProc = function (S, p) { S.procs = S.procs.filter(function (x) { return x
 /* 대기열이 길어지면 사용자가 요청을 줄인다 (과부하 악순환 방지) */
 OS.backoff = function (S, R) { return OS.clamp(1.3 - S.procs.length / R.qcap, 0.2, 1); };
 OS.arrivalRate = function (S, R) {
-  return (0.10 + 0.02 * S.ver + Math.min(0.16, S.rep / 1500)) * (1 + 0.3 * (R.cores - 1)) * R.net * OS.backoff(S, R);
+  return (0.10 + 0.02 * S.ver + Math.min(0.16, S.rep / 1500)) * (1 + 0.3 * (R.cores - 1)) * R.net * OS.backoff(S, R) * (OS.Goals ? OS.Goals.mk(S, 'arrive') : 1);
 };
 
 OS.pick = function (S, R, cand) {
@@ -206,6 +206,7 @@ OS.finish = function (S, p) {
   S.stats.done++;
   if (!p.late) S.rep += 1;
   OS.freeProc(S, p);
+  if (OS.Goals) OS.Goals.onFinish(S, p);
   return !p.late;
 };
 
@@ -255,7 +256,7 @@ OS.upDef = function (id) { return OSD.UPS.filter(function (u) { return u.id === 
 OS.COST_MULT = 2.2;   // 전체 가격 배율 (경제 속도 조절)
 /* 무한 라인 가격은 OS 버전(=기대 수입)에 비례해 올라, 구매 대기 시간이 일정하게 유지된다 */
 OS.econ = function (S) { return Math.pow(1.7, Math.max(0, S.ver - 2)); };
-OS.cost = function (S, id) { var u = OS.upDef(id), c = u.cost(OS.lv(S, id)); return u.tok ? c : Math.round(c * OS.COST_MULT * (u.inf ? OS.econ(S) : 1)); };
+OS.cost = function (S, id) { var u = OS.upDef(id), c = u.cost(OS.lv(S, id)); return u.tok ? c : Math.round(c * OS.COST_MULT * (u.inf ? OS.econ(S) : 1) * (OS.Goals ? OS.Goals.mk(S, 'cost') : 1)); };
 /* 잠금 사유(없으면 null): 선행 업그레이드 또는 OS 버전 */
 OS.lockWhy = function (S, u) {
   if (u.req && !OS.lv(S, u.req)) return '「' + OS.upDef(u.req).name + '」 필요';
@@ -327,7 +328,7 @@ OS.kill = function (S, id) {
 OS.spawnEvent = function (S) {
   var sc = OSD.SCEN[Math.floor(OS.rnd() * OSD.SCEN.length)];
   var upId = OSD.EV_UP[sc.kind];
-  var reward = Math.round((40 + 30 * (S.ver + 1)) * (1 + 0.04 * OS.lv(S, 'quiz_inf')));
+  var reward = Math.round((40 + 30 * (S.ver + 1)) * (1 + 0.04 * OS.lv(S, 'quiz_inf')) * (OS.Goals ? OS.Goals.mk(S, 'quiz') : 1));
   if (upId && S.up[upId]) {
     S.credits += Math.round(reward / 2);
     OS.say(S, '「' + sc.title + '」 — 자동으로 해결됨 (+' + Math.round(reward / 2) + ')', 'info');
@@ -353,6 +354,7 @@ OS.answer = function (S, optIdx) {
     S.credits -= loss; S.stabHit += 1.5;
     OS.say(S, '잘못된 대처… -' + loss + ' 크레딧', 'bad');
   }
+  if (OS.Goals) OS.Goals.onQuiz(S, ok);
   S.lastEvent = { ok: ok, why: why, title: sc.title, learn: sc.learn, picked: o[0] };
   S.event = null;
   S.evCd = 180 + Math.floor(OS.rnd() * 140);
@@ -431,6 +433,8 @@ OS.tick = function (S) {
   S.hist.push(rec);
   if (S.hist.length > OS.WIN) S.hist.shift();
   S.stabHit = Math.max(0, S.stabHit - 0.006);
+
+  if (OS.Goals) OS.Goals.tick(S);
 
   /* 퀴즈 이벤트 */
   if (S.event) { if (S.t - S.event.t0 > S.event.ttl) OS.eventTimeout(S); }

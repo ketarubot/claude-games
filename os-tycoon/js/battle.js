@@ -41,17 +41,18 @@ OS.Battle = (function () {
   B.maybeSpawn = function (S) {
     if (S.battle) return;
     if (S.t < 120) return;
-    if (--S.btCd > 0) return;
+    S.btCd -= OS.Goals && OS.Goals.mk(S, 'enemy') > 1 ? 2 : 1;
+    if (S.btCd > 0) return;
     B.start(S, B.pickEnemy(S));
   };
 
   function end(S, win) {
     var b = S.battle, e = OSD.ENEMIES[b.key];
     if (win) {
-      var cr = Math.round(e.cr * (1 + 0.02 * lvl(S, 'sec_inf'))); S.credits += cr; S.tokens += e.tok; S.rep += 5;
+      var cr = Math.round(e.cr * (1 + 0.02 * lvl(S, 'sec_inf')) * (OS.Goals ? OS.Goals.mk(S, 'enemy') : 1)); S.credits += cr; S.tokens += e.tok; S.rep += 5;
       S.dex[b.key] = (S.dex[b.key] || 0) + 1;
       if (e.boss) S.defeated[b.key] = true;
-      S.stats.wins++;
+      S.stats.wins++; if (OS.Goals) OS.Goals.onKill(S);
       S.lastBattle = { win: true, name: e.name, icon: e.icon, cr: cr, tok: e.tok };
       OS.say(S, '✅ ' + e.name + ' 처치! +' + cr + ' 크레딧, 보안 코어 +' + e.tok, 'good');
       S.btCd = 250 + Math.floor(OS.rnd() * 200);
