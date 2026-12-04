@@ -26,7 +26,7 @@
   var MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Win';
 
   var wins = {}, cache = {}, zTop = 10, frontId = null, pressing = false;
-  var ui = { tab: 'hw', fold: false, dex: false, rec: false, open: {}, dd: false };
+  var ui = { seen: {}, tab: 'hw', fold: false, dex: false, rec: false, open: {}, dd: false };
 
   function setHTML(key, el, html) { if (cache[key] !== html) { cache[key] = html; el.innerHTML = html; } }
   function R() { return OS.R(S); }
@@ -587,6 +587,18 @@
 
   function visible(id) { var w = wins[id]; return !w.el.hidden && (!isMobile() || frontId === id); }
   function renderAll() {
+    /* 새 사건이 생기면 해당 창을 바로 연다 (처음 생길 때 한 번만): 계약 도착·악성코드 침입·재설치 가능 */
+    var gg = S.goals, trig = {
+      ctr: !!(gg && gg.offers && gg.offers.length && !gg.active),
+      sec: !!S.battle,
+      sys: OS.canReinstall(S)
+    };
+    var fire = null;
+    Object.keys(trig).forEach(function (id) {
+      if (trig[id] && !ui.seen[id]) { ui.seen[id] = true; if (!fire && wins[id].el.hidden) fire = id; }
+      else if (!trig[id]) ui.seen[id] = false;
+    });
+    if (fire) { openWin(fire); return; }
     renderBadge(); renderTaskbar(); renderToasts();
     if (pressing) return;
     if (visible('task')) renderTask();
