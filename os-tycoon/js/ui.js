@@ -301,6 +301,9 @@
     setText($('#trRep'), '★ ' + S.rep);
     delta('#trCr', 'cr', S.credits);
     delta('#trRep', 'rep', S.rep);
+    var ra = Math.round(Math.min(1, S.rep / 240) * 100), rb = Math.round(Math.min(1, S.rep / 360) * 100);
+    var tip = '평판 — 도착률 보너스 ' + ra + '% (평판 240에서 최대), 보상 보너스 ' + rb + '% (평판 360에서 최대, 최대 시 약 +36%). 마감 내 완료 +1 · 악성코드 처치 +5 / 지각·드롭 -1 · 전투 패배 -5';
+    if ($('#trRep').getAttribute('data-tip') !== tip) $('#trRep').setAttribute('data-tip', tip);
   }
   /* 자원 증감 표시: 숫자 위로 +N / -N 이 떠오르고 항목이 잠깐 반짝임 */
   function setText(el, txt) {   // 떠오르는 +N 요소를 지우지 않도록 텍스트 노드만 갱신
