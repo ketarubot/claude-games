@@ -25,10 +25,18 @@
   var MAX_ROWS = 8;
   var MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Win';
 
-  var wins = {}, cache = {}, zTop = 10, frontId = null, pressing = false;
+  var wins = {}, cache = {}, zTop = 10, frontId = null, press = null;   // press: 지금 누르고 있는 요소 { el, t }
   var ui = { seen: {}, tab: 'hw', fold: false, dex: false, rec: false, open: {}, dd: false };
 
-  function setHTML(key, el, html) { if (cache[key] !== html) { cache[key] = html; el.innerHTML = html; } }
+  /* 누르고 있는 요소가 들어 있는 컨테이너만 교체를 미룬다(교체되면 click이 유실됨). 나머지 화면은 계속 갱신 */
+  function setHTML(key, el, html) {
+    if (cache[key] === html) return;
+    if (press) {
+      if (Date.now() - press.t > 2500 || !press.el.isConnected) press = null;       // 해제 누락 안전장치
+      else if (el.contains(press.el)) return;
+    }
+    cache[key] = html; el.innerHTML = html;
+  }
   function R() { return OS.R(S); }
   function sg(n) { n = Math.round(n / 10) * 10; return (n >= 0 ? '+' : '') + fmt(n); }
 
@@ -155,7 +163,7 @@
         e.preventDefault(); e.stopPropagation(); raise(id);
         w.snap = null; w.prev = null; markSnap(w);
         st = { dir: h.getAttribute('data-dir'), sx: e.clientX, sy: e.clientY, x: w.el.offsetLeft, y: w.el.offsetTop, w: w.el.offsetWidth, h: w.el.offsetHeight };
-        h.setPointerCapture(e.pointerId); pressing = true;
+        h.setPointerCapture(e.pointerId);
       });
       h.addEventListener('pointermove', function (e) {
         if (!st) return;
@@ -167,11 +175,10 @@
         if (d.indexOf('n') >= 0) { var bottom = st.y + st.h; y = Math.min(bottom - MIN_H, Math.max(0, st.y + dy)); nh = bottom - y; }
         w.el.style.left = x + 'px'; w.el.style.top = y + 'px'; w.el.style.width = nw + 'px'; w.el.style.height = nh + 'px';
       });
-      var end = function () { if (!st) return; st = null; unpressSoon(); saveGeo(id); renderAll(); hintSnap(); };
+      var end = function () { if (!st) return; st = null; saveGeo(id); renderAll(); hintSnap(); };
       h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
     });
   }
-  function unpressSoon() { setTimeout(function () { pressing = false; }, 40); }
 
   /* ── 창 정렬(스냅): Win/⌘/Ctrl+Alt + 방향키, 화면 가장자리로 끌기, 제목줄 더블클릭 ── */
   var SNAP_T = 8, SNAP_CORNER = 70;   // 배율 적용값
@@ -572,8 +579,9 @@
     document.body.classList.toggle('ev', !!ev);
     if (ev) {                              // 남은 시간만 제자리에서 갱신
       var lf = Math.max(0, ev.left == null ? ev.ttl : ev.left);
-      $('#evSec').textContent = Math.ceil(lf * OSD.TICK) + '초';
-      $('#evBar').style.width = (lf / ev.ttl * 100) + '%';
+      var es = $('#evSec'), eb = $('#evBar');
+      if (es) es.textContent = Math.ceil(lf * OSD.TICK) + '초';
+      if (eb) eb.style.width = (lf / ev.ttl * 100) + '%';
     }
   }
 
@@ -614,7 +622,6 @@
     });
     if (fire) { openWin(fire); return; }
     renderBadge(); renderTaskbar(); renderToasts();
-    if (pressing) return;
     if (visible('task')) renderTask();
     if (visible('mem')) renderMem();
     if (visible('shop')) renderShop();
@@ -626,9 +633,12 @@
   }
 
   /* ═══ 입력 ═══ */
-  document.addEventListener('pointerdown', function (e) { if (e.target.closest('.win, #evbox')) pressing = true; });
-  var unpress = function () { setTimeout(function () { pressing = false; }, 40); };
-  document.addEventListener('pointerup', unpress); document.addEventListener('pointercancel', unpress);
+  document.addEventListener('pointerdown', function (e) { if (e.target.closest('.win, #evbox')) press = { el: e.target, t: Date.now() }; }, true);
+  /* 손을 뗀 뒤(click 처리 이후) 미뤄 둔 갱신을 반영. pointerup이 오지 않는 경우(우클릭·창 밖·포커스 이동)도 해제 */
+  var unpress = function () { if (!press) return; setTimeout(function () { press = null; renderAll(); }, 40); };
+  ['pointerup', 'pointercancel', 'lostpointercapture', 'contextmenu'].forEach(function (n) { document.addEventListener(n, unpress, true); });
+  window.addEventListener('blur', function () { press = null; });
+  document.addEventListener('pointermove', function (e) { if (press && e.buttons === 0) { press = null; } }, true);
 
   function menu(show) { $('#startMenu').hidden = !show; }
 
@@ -727,7 +737,7 @@
 
   function persist() { Save.save(S); }
   window.addEventListener('beforeunload', persist);
-  document.addEventListener('visibilitychange', function () { if (document.hidden) persist(); });
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { press = null; persist(); } });
 
   applyZoom(curZ(), false);
   buildWins();
