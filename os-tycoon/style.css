@@ -273,3 +273,13 @@ h5 { margin: 10px 0 4px; font-size: 12px; color: var(--nav); }
 #nameForm label { display: block; margin-bottom: 6px; }
 #nameForm .rowb { margin-top: 10px; }
 #startBtn { max-width: 40vw; overflow: hidden; text-overflow: ellipsis; white-space: nowrap; }
+
+/* 자원 증감 표시 */
+#trCr, #trRep { position: relative; padding: 0 3px; }
+.fl { position: absolute; left: 50%; bottom: 100%; transform: translateX(-50%); font-weight: bold; font-size: 14px; pointer-events: none; white-space: nowrap;
+  padding: 1px 6px; border: 2px solid #fff; color: #fff; animation: flup 1.2s ease-out forwards; z-index: 5; text-shadow: 1px 1px 0 rgba(0,0,0,.5); }
+.fl.up { background: #2e9a3a; } .fl.down { background: #c8322c; }
+@keyframes flup { 0% { opacity: 0; transform: translate(-50%, 6px); } 15% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -34px); } }
+.pulse-up { animation: pup .6s ease-out; } .pulse-down { animation: pdn .6s ease-out; }
+@keyframes pup { 0% { background: #7dff7d; } 100% { background: transparent; } }
+@keyframes pdn { 0% { background: #ff9a92; } 100% { background: transparent; } }

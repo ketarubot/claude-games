@@ -113,8 +113,31 @@
     $('#bPow').textContent = fmt(S.power);
     $('#bGrade').textContent = g.g;
     $('#badge').style.color = g.c;
-    $('#trCr').textContent = '💰 ' + fmt(S.credits);
-    $('#trRep').textContent = '★ ' + S.rep;
+    setText($('#trCr'), '💰 ' + fmt(S.credits));
+    setText($('#trRep'), '★ ' + S.rep);
+    delta('#trCr', 'cr', S.credits);
+    delta('#trRep', 'rep', S.rep);
+  }
+  /* 자원 증감 표시: 숫자 위로 +N / -N 이 떠오르고 항목이 잠깐 반짝임 */
+  function setText(el, txt) {   // 떠오르는 +N 요소를 지우지 않도록 텍스트 노드만 갱신
+    var n = el.firstChild;
+    if (n && n.nodeType === 3) { if (n.nodeValue !== txt) n.nodeValue = txt; } else el.insertBefore(document.createTextNode(txt), el.firstChild);
+  }
+  var lastRes = {};
+  function delta(sel, key, val) {
+    var prev = lastRes[key]; lastRes[key] = val;
+    if (prev === undefined) return;
+    var d = Math.round(val - prev);
+    if (!d) return;
+    var host = $(sel);
+    host.classList.remove('pulse-up', 'pulse-down'); void host.offsetWidth;
+    host.classList.add(d > 0 ? 'pulse-up' : 'pulse-down');
+    var fl = document.createElement('span');
+    fl.className = 'fl ' + (d > 0 ? 'up' : 'down');
+    fl.textContent = (d > 0 ? '+' : '−') + fmt(Math.abs(d));
+    host.appendChild(fl);
+    while (host.querySelectorAll('.fl').length > 3) host.querySelector('.fl').remove();
+    setTimeout(function () { fl.remove(); }, 1300);
   }
   function flash(txt) {
     var f = $('#bFlash'); f.textContent = txt; f.classList.remove('go'); void f.offsetWidth; f.classList.add('go');
