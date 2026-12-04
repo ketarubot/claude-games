@@ -326,3 +326,10 @@ body.ev #desk::after { content: ''; position: absolute; inset: 0; background: rg
 #snapPrev[hidden] { display: none; }
 .win.snapped { box-shadow: none; max-width: none; }
 @media (max-width: 760px) { [data-wmax] { display: none; } }
+
+/* 단축키 안내 표 */
+.keys { width: 100%; border-collapse: collapse; margin-bottom: 6px; }
+.keys th, .keys td { padding: 7px 8px; border-bottom: 1px solid #c4c0b6; vertical-align: top; text-align: left; font-size: 13px; line-height: 1.5; }
+.keys th { white-space: nowrap; width: 1%; font-weight: normal; }
+kbd { display: inline-block; min-width: 22px; padding: 1px 6px; margin: 0 1px; text-align: center; font: inherit; font-size: 12px; background: #fff;
+  border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi); }

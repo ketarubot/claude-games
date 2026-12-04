@@ -22,6 +22,7 @@
   var TABS = [['hw', '하드웨어'], ['sch', '스케줄러'], ['mem', '메모리'], ['sec', '보안'], ['etc', '기타']];
   var TAB_OF = { '하드웨어': 'hw', '스케줄러': 'sch', '메모리': 'mem', '보안': 'sec', '동기화·IPC': 'etc', '영구 (보안 코어)': 'etc' };
   var MAX_ROWS = 8;
+  var MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Win';
 
   var wins = {}, cache = {}, zTop = 10, frontId = null, pressing = false;
   var ui = { tab: 'hw', fold: false, dex: false, rec: false, open: {}, dd: false };
@@ -40,7 +41,7 @@
       if (S.geo && S.geo[d.id]) applyGeo(el, S.geo[d.id]);
       el.innerHTML = '<div class="tb"><span class="ti">' + d.icon + ' ' + d.title + '</span><span class="tbtn">' +
         (d.q ? '<button data-learn="' + d.q + '" title="개념 설명">?</button>' : '') +
-        '<button data-wmax="' + d.id + '" title="최대화/복원 (⌘·Win+↑ / ↓)" aria-label="최대화">▢</button>' +
+        '<button data-wmax="' + d.id + '" data-tip="최대화/복원 — ' + MOD + '+방향키로 정렬 (자세히: ' + 'TyOS 메뉴 ▸ 창 단축키)" aria-label="최대화">▢</button>' +
         '<button data-wclose="' + d.id + '" aria-label="닫기">✕</button></span></div><div class="wbody"></div>' +
         ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(function (k) { return '<i class="rz rz-' + k + '" data-dir="' + k + '"></i>'; }).join('');
       host.appendChild(el);
@@ -72,7 +73,7 @@
   function buildMenu() {
     $('#startMenu').innerHTML = WINS.map(function (d) {
       return '<button data-wopen="' + d.id + '">' + d.icon + ' ' + d.title + '</button>';
-    }).join('') + '<hr><button data-learn="process">📖 OS 기초 개념</button>';
+    }).join('') + '<hr><button data-keys="1">⌨ 창 단축키</button><button data-learn="process">📖 OS 기초 개념</button>';
   }
 
   function isMobile() { return mobileMQ.matches; }
@@ -135,7 +136,7 @@
         if (d.indexOf('n') >= 0) { var bottom = st.y + st.h; y = Math.min(bottom - MIN_H, Math.max(0, st.y + dy)); nh = bottom - y; }
         w.el.style.left = x + 'px'; w.el.style.top = y + 'px'; w.el.style.width = nw + 'px'; w.el.style.height = nh + 'px';
       });
-      var end = function () { if (!st) return; st = null; unpressSoon(); saveGeo(id); renderAll(); };
+      var end = function () { if (!st) return; st = null; unpressSoon(); saveGeo(id); renderAll(); hintSnap(); };
       h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
     });
   }
@@ -184,6 +185,26 @@
     if (!$('#modalRoot').hidden) return;
     if (snapKey(dir)) e.preventDefault();
   });
+  function keysModal() {
+    var k = function (s) { return '<kbd>' + s + '</kbd>'; }, m = k(MOD), alt = k('Ctrl') + '+' + k('Alt');
+    var rows = [
+      [m + '+' + k('←') + ' / ' + k('→'), '앞에 있는 창을 왼쪽 / 오른쪽 절반으로'],
+      [m + '+' + k('↑'), '위쪽 사분면 → 최대화 (반분할 상태에서 누르면 위 ¼)'],
+      [m + '+' + k('↓'), '복원 (반분할·최대화 → 원래 크기), 반분할에서는 아래 ¼'],
+      [alt + '+방향키', MOD + '+방향키가 OS·브라우저에 가로채일 때 쓰는 대체 조합'],
+      ['제목줄을 가장자리로 끌기', '왼쪽·오른쪽 끝 = 절반, 위쪽 끝 = 최대화, 모서리 = ¼ (놓기 전에 미리보기)'],
+      ['제목줄 더블클릭 · ▢ 버튼', '최대화 / 복원'],
+      ['가장자리·모서리 끌기', '창 크기 조절 (크기와 위치는 저장됨)']
+    ];
+    Learn.modal('창 단축키', '<table class="keys">' + rows.map(function (r) { return '<tr><th>' + r[0] + '</th><td>' + esc(r[1]) + '</td></tr>'; }).join('') + '</table>' +
+      '<p class="muted">모바일에서는 창이 항상 전체 화면이라 정렬 기능을 쓰지 않습니다.</p>');
+  }
+  function hintSnap() {   // 창을 처음 옮기거나 조절할 때 한 번만 안내
+    if (isMobile() || S.hints.snap) return;
+    S.hints.snap = 1;
+    OS.say(S, '💡 ' + MOD + '+방향키로도 창을 정렬할 수 있어요 (TyOS ▸ 창 단축키)', 'info');
+    Save.save(S); renderAll();
+  }
   function toggleMax(id) { applySnap(id, wins[id].snap === 'max' ? null : 'max'); }
 
   function snapZone(x, y) {      // 끌고 있는 포인터 위치 → 스냅 상태
@@ -228,6 +249,7 @@
       if (!on) return;
       on = false; showPreview(null);
       if (moved && zone) applySnap(id, zone); else if (moved) saveGeo(id);
+      if (moved) hintSnap();
       zone = null;
     };
     w.tb.addEventListener('pointerup', end); w.tb.addEventListener('pointercancel', end);
@@ -504,6 +526,7 @@
       if (w.el.hidden) openWin(id); else if (frontId === id && !isMobile()) closeWin(id); else raise(id);
       renderAll(); return;
     }
+    if (t.closest('[data-keys]')) { keysModal(); return; }
     if ((el = t.closest('[data-wmax]'))) { toggleMax(el.getAttribute('data-wmax')); return; }
     if ((el = t.closest('[data-wclose]'))) { closeWin(el.getAttribute('data-wclose')); return; }
     if (t.closest('#speedBtn')) { S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 4 : 1; renderAll(); return; }
