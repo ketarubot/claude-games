@@ -114,7 +114,7 @@ OS.R = function (S) {
   return {
     cores: 1 + l('cores') + l('numa') + OS.lg(S, 'lg_core'), ramBase: ramBase,
     ram: Math.max(2, ramBase - (S.mal.ramLoss || 0)),
-    speed: (1 + H.speedClock * l('clock') + H.speedCooling * l('cooling')) * (1 + H.speedCache * cache),
+    speed: (1 + H.speedClock * l('clock') + H.speedCooling * l('cooling') + H.speedOc2 * l('oc2')) * (1 + H.speedCache * cache),
     csPen: Math.max(H.csPenMin, H.csPenBase - H.csPenPerCache * cache),
     swapPen: Math.min(H.swapMax, (l('lru') ? H.swapLru : H.swapBase) + H.swapNvme * l('nvme')),
     gpu: Math.pow(H.gpuMul, l('gpu')), qcap: H.qcapBase + H.qcapPerLv * l('ptable'),

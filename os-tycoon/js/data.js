@@ -44,9 +44,11 @@ function upCost(id) {
     return c.tok ? c.tok[0] + c.tok[1] * l : Math.round(c.cost[0] * Math.pow(c.cost[1], l));
   };
 }
+/* CPU 교체 단계 (레벨 = 추가 코어 수) */
+OSD.CPU_NAMES = ['TyCore Solo (1코어)', 'TyCore Duo (2코어)', 'TyCore Trio (3코어)', 'TyCore Quad (4코어)', 'TyCore Penta (5코어)', 'TyCore Hexa (6코어)', 'TyCore Hepta (7코어)', 'TyCore Octa (8코어)'];
 OSD.UPS = [
-  { id: 'cores',   grp: '하드웨어', name: 'CPU 코어 추가', icon: '🧩', max: 7,  cost: upCost('cores'), concept: 'process',
-    desc: function (l) { return '동시에 실행하는 프로세스 +1 (현재 ' + (1 + l) + '코어)'; } },
+  { id: 'cores',   grp: '하드웨어', name: 'CPU 교체',     icon: '🖥️', max: 7,  cost: upCost('cores'), concept: 'process',
+    desc: function (l) { var N = OSD.CPU_NAMES; return l >= N.length - 1 ? '최고 사양 CPU 장착: ' + N[N.length - 1] : '더 좋은 CPU로 교체: ' + N[l] + ' → ' + N[l + 1] + ' (동시 실행 +1, ' + (l + 2) + '코어)'; } },
   { id: 'clock',   grp: '하드웨어', name: '클럭 오버클럭', icon: '⚡', max: 10, cost: upCost('clock'), concept: 'ctxswitch',
     desc: function (l) { return '연산 속도 +' + pc(OSD.BAL.hw.speedClock) + '% (현재 +' + pc(l * OSD.BAL.hw.speedClock) + '%)'; } },
   { id: 'ram',     grp: '하드웨어', name: 'RAM 증설',      icon: '🧱', max: 10, cost: upCost('ram'), concept: 'frag',
@@ -98,6 +100,8 @@ OSD.UPS = [
     desc: function (l) { return '코어 상한 확장: 코어 +1 (추가 ' + l + '개)'; } },
   { id: 'cooling', grp: '확장', name: '액체 냉각',       icon: '🧊', max: 10, minVer: 3, cost: upCost('cooling'), concept: 'ctxswitch',
     desc: function (l) { return '오버클럭 한계 돌파: 연산 속도 +' + pc(OSD.BAL.hw.speedCooling) + '% (현재 +' + pc(l * OSD.BAL.hw.speedCooling) + '%)'; } },
+  { id: 'oc2',     grp: '확장', name: '극한 오버클럭',   icon: '🔥', max: 10, minVer: 4, cost: upCost('oc2'), concept: 'ctxswitch',
+    desc: function (l) { return '액체 질소 냉각 오버클럭: 연산 속도 +' + pc(OSD.BAL.hw.speedOc2) + '% (현재 +' + pc(l * OSD.BAL.hw.speedOc2) + '%)'; } },
   { id: 'gpu',     grp: '확장', name: 'GPU 가속기',      icon: '🚀', max: 5, minVer: 3, cost: upCost('gpu'), concept: 'cache',
     desc: function (l) { return '무거운 작업(렌더링·AI·VM 등) 처리 속도 ×' + OSD.BAL.hw.gpuMul + ' (현재 ×' + Math.pow(OSD.BAL.hw.gpuMul, l).toFixed(2) + ')'; } },
   { id: 'nvme',    grp: '확장', name: 'NVMe 스토리지',   icon: '⚡', max: 3, req: 'vmem', cost: upCost('nvme'), concept: 'vmem',
@@ -362,7 +366,7 @@ OSD.CONCEPTS = {
     how: ['프로그램이 메모리에 적재되면 프로세스가 됩니다 (코드·데이터·힙·스택).', '프로세스끼리는 메모리가 분리되어 서로 못 건드립니다.', '같은 프로세스의 스레드는 힙·코드를 공유하고 스택만 따로 가집니다.', 'CPU 코어 한 개는 한 순간에 하나의 스레드만 실행합니다.'],
     pros: '프로세스 분리는 안정성·보안이 좋고, 스레드는 생성·통신이 가볍습니다.',
     cons: '스레드는 메모리를 공유하므로 경쟁 상태에 주의해야 합니다.',
-    game: '코어를 늘리면 동시에 실행되는 프로세스가 늘어납니다. 작업 관리자의 코어 칸이 바로 그 실행 슬롯입니다.',
+    game: '더 좋은 CPU로 교체해 코어를 늘리면 동시에 실행되는 프로세스가 늘어납니다. 작업 관리자의 코어 칸이 바로 그 실행 슬롯입니다.',
     diagram: '프로세스 A         프로세스 B\n┌──────────────┐  ┌──────────────┐\n│코드 │ 데이터  │  │코드 │ 데이터  │\n│힙(공유)      │  │힙(공유)      │\n│스택1│스택2   │  │스택1         │\n└──────────────┘  └──────────────┘',
     rel: ['ctxswitch', 'critical'] },
   ctxswitch: { name: '컨텍스트 스위칭', cat: '스케줄링',
