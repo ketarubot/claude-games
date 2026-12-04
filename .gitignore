@@ -4,3 +4,6 @@
 supabase/.db-password.env
 supabase/.temp/
 supabase/.branches/
+
+**/.claude
+
