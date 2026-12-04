@@ -1,8 +1,8 @@
 'use strict';
 /* 운영체제 타이쿤 — 정적 데이터 (프로세스·업그레이드·적·퀴즈 이벤트·버전) */
-var OSD = {};
+var OSD = OSD || {};   // balance.js 가 먼저 로드되어 OSD.BAL 이 이미 있음
 
-OSD.TICK = 0.5; // 1틱 = 0.5초(게임 시간)
+OSD.TICK = OSD.BAL.tick; // 1틱 = 0.5초(게임 시간)
 
 /* ── 프로세스 종류 ── cpu: 필요한 작업량(틱), mem: RAM 칸, ver: 해금 버전 */
 OSD.PROCS = {
@@ -27,118 +27,132 @@ OSD.PROCS = {
 
 /* ── 스케줄러 ── base: 이론 전투력 가산 */
 OSD.SCHEDS = {
-  fcfs: { name: 'FCFS',        short: '선착순',     base: 60,  concept: 'fcfs', desc: '먼저 온 순서대로, 끝날 때까지 실행' },
+  fcfs: { name: 'FCFS',        short: '선착순',     base: OSD.BAL.theory.sched.fcfs,  concept: 'fcfs', desc: '먼저 온 순서대로, 끝날 때까지 실행' },
   sjf:  { name: 'SJF',         short: '짧은 작업 우선', base: 160, concept: 'sjf',  desc: '남은 시간이 가장 짧은 프로세스부터' },
   rr:   { name: '라운드 로빈',   short: '돌려막기',   base: 200, concept: 'rr',   desc: '3틱씩 번갈아 실행' },
-  prio: { name: '우선순위',     short: '우선순위',   base: 240, concept: 'prio', desc: '우선순위(★)가 높은 것부터. 대기하면 에이징' },
-  mlfq: { name: 'MLFQ',        short: '다단계 피드백', base: 400, concept: 'mlfq', desc: '짧은 작업은 위층, 긴 작업은 아래층으로 강등' }
+  prio: { name: '우선순위',     short: '우선순위',   base: OSD.BAL.theory.sched.prio, concept: 'prio', desc: '우선순위(★)가 높은 것부터. 대기하면 에이징' },
+  mlfq: { name: 'MLFQ',        short: '다단계 피드백', base: OSD.BAL.theory.sched.mlfq, concept: 'mlfq', desc: '짧은 작업은 위층, 긴 작업은 아래층으로 강등' }
 };
 
 /* ── 업그레이드 ──
    max: 최대 레벨(1이면 1회성), cost(lv): 다음 레벨 비용, tok: true면 보안 코어로 구매 */
+/* 가격 함수: 숫자는 balance.js(OSD.BAL.up)에서 읽는다 */
+var pc = function (x) { return Math.round(x * 1000) / 10; };   // 0.08 → 8 (표시용 %)
+function upCost(id) {
+  return function (l) {
+    var c = OSD.BAL.up[id];
+    return c.tok ? c.tok[0] + c.tok[1] * l : Math.round(c.cost[0] * Math.pow(c.cost[1], l));
+  };
+}
 OSD.UPS = [
-  { id: 'cores',   grp: '하드웨어', name: 'CPU 코어 추가', icon: '🧩', max: 7,  cost: function (l) { return Math.round(120 * Math.pow(2.1, l)); }, concept: 'process',
+  { id: 'cores',   grp: '하드웨어', name: 'CPU 코어 추가', icon: '🧩', max: 7,  cost: upCost('cores'), concept: 'process',
     desc: function (l) { return '동시에 실행하는 프로세스 +1 (현재 ' + (1 + l) + '코어)'; } },
-  { id: 'clock',   grp: '하드웨어', name: '클럭 오버클럭', icon: '⚡', max: 10, cost: function (l) { return Math.round(70 * Math.pow(1.6, l)); }, concept: 'ctxswitch',
-    desc: function (l) { return '연산 속도 +8% (현재 +' + (l * 8) + '%)'; } },
-  { id: 'ram',     grp: '하드웨어', name: 'RAM 증설',      icon: '🧱', max: 10, cost: function (l) { return Math.round(60 * Math.pow(1.55, l)); }, concept: 'frag',
-    desc: function (l) { return 'RAM +4칸 (현재 ' + (8 + 4 * l) + '칸)'; } },
-  { id: 'cache',   grp: '하드웨어', name: 'CPU 캐시',      icon: '💾', max: 5,  cost: function (l) { return Math.round(90 * Math.pow(1.9, l)); }, concept: 'cache',
-    desc: function (l) { return '컨텍스트 스위칭 손실↓, 속도 +4% (Lv ' + l + ')'; } },
+  { id: 'clock',   grp: '하드웨어', name: '클럭 오버클럭', icon: '⚡', max: 10, cost: upCost('clock'), concept: 'ctxswitch',
+    desc: function (l) { return '연산 속도 +' + pc(OSD.BAL.hw.speedClock) + '% (현재 +' + pc(l * OSD.BAL.hw.speedClock) + '%)'; } },
+  { id: 'ram',     grp: '하드웨어', name: 'RAM 증설',      icon: '🧱', max: 10, cost: upCost('ram'), concept: 'frag',
+    desc: function (l) { return 'RAM +' + OSD.BAL.hw.ramPerLv + '칸 (현재 ' + (OSD.BAL.hw.baseRam + OSD.BAL.hw.ramPerLv * l) + '칸)'; } },
+  { id: 'cache',   grp: '하드웨어', name: 'CPU 캐시',      icon: '💾', max: 5,  cost: upCost('cache'), concept: 'cache',
+    desc: function (l) { return '컨텍스트 스위칭 손실↓, 속도 +' + pc(OSD.BAL.hw.speedCache) + '% (Lv ' + l + ')'; } },
 
-  { id: 'sched_sjf',  grp: '스케줄러', name: 'SJF 스케줄러',     icon: '⏱️', max: 1, cost: function () { return 150; },  concept: 'sjf',  sched: 'sjf',  desc: function () { return '짧은 작업을 먼저 처리해 평균 대기시간↓'; } },
-  { id: 'sched_rr',   grp: '스케줄러', name: '라운드 로빈',      icon: '🔄', max: 1, cost: function () { return 400; },  concept: 'rr',   sched: 'rr',   desc: function () { return '시분할로 모두에게 공평하게, 응답성↑ (스위칭 비용 발생)'; } },
-  { id: 'sched_prio', grp: '스케줄러', name: '우선순위 스케줄러', icon: '⭐', max: 1, cost: function () { return 900; },  concept: 'prio', sched: 'prio', desc: function () { return '★ 우선순위로 급한 작업 먼저. 에이징으로 기아 방지'; } },
-  { id: 'sched_mlfq', grp: '스케줄러', name: 'MLFQ',            icon: '🪜', max: 1, cost: function () { return 2200; }, concept: 'mlfq', sched: 'mlfq', desc: function () { return '짧은 작업은 빠르게, 긴 작업은 강등. 가장 균형 잡힌 방식'; } },
+  { id: 'sched_sjf',  grp: '스케줄러', name: 'SJF 스케줄러',     icon: '⏱️', max: 1, cost: upCost('sched_sjf'),  concept: 'sjf',  sched: 'sjf',  desc: function () { return '짧은 작업을 먼저 처리해 평균 대기시간↓'; } },
+  { id: 'sched_rr',   grp: '스케줄러', name: '라운드 로빈',      icon: '🔄', max: 1, cost: upCost('sched_rr'),  concept: 'rr',   sched: 'rr',   desc: function () { return '시분할로 모두에게 공평하게, 응답성↑ (스위칭 비용 발생)'; } },
+  { id: 'sched_prio', grp: '스케줄러', name: '우선순위 스케줄러', icon: '⭐', max: 1, cost: upCost('sched_prio'),  concept: 'prio', sched: 'prio', desc: function () { return '★ 우선순위로 급한 작업 먼저. 에이징으로 기아 방지'; } },
+  { id: 'sched_mlfq', grp: '스케줄러', name: 'MLFQ',            icon: '🪜', max: 1, cost: upCost('sched_mlfq'), concept: 'mlfq', sched: 'mlfq', desc: function () { return '짧은 작업은 빠르게, 긴 작업은 강등. 가장 균형 잡힌 방식'; } },
 
-  { id: 'vmem',    grp: '메모리', name: '가상 메모리(스왑)', icon: '💿', max: 1, cost: function () { return 250; }, concept: 'vmem',
+  { id: 'vmem',    grp: '메모리', name: '가상 메모리(스왑)', icon: '💿', max: 1, cost: upCost('vmem'), concept: 'vmem',
     desc: function () { return 'RAM이 모자라면 디스크로 스왑. 느리지만 멈추지는 않음'; } },
-  { id: 'paging',  grp: '메모리', name: '페이징',           icon: '📄', max: 1, cost: function () { return 900; }, concept: 'paging',
+  { id: 'paging',  grp: '메모리', name: '페이징',           icon: '📄', max: 1, cost: upCost('paging'), concept: 'paging',
     desc: function () { return '흩어진 빈 칸도 사용 가능 → 외부 단편화 제거'; } },
-  { id: 'lru',     grp: '메모리', name: 'LRU 페이지 교체',   icon: '🧹', max: 1, cost: function () { return 700; }, concept: 'replace', req: 'vmem',
-    desc: function () { return '스왑 시 속도 손실 감소 (FIFO 45% → LRU 70%)'; } },
+  { id: 'lru',     grp: '메모리', name: 'LRU 페이지 교체',   icon: '🧹', max: 1, cost: upCost('lru'), concept: 'replace', req: 'vmem',
+    desc: function () { return '스왑 시 속도 손실 감소 (FIFO ' + pc(OSD.BAL.hw.swapBase) + '% → LRU ' + pc(OSD.BAL.hw.swapLru) + '%)'; } },
 
-  { id: 'av',      grp: '보안', name: '백신 엔진',       icon: '💉', max: 5, cost: function (l) { return Math.round(150 * Math.pow(1.8, l)); }, concept: 'malware',
+  { id: 'av',      grp: '보안', name: '백신 엔진',       icon: '💉', max: 5, cost: upCost('av'), concept: 'malware',
     desc: function (l) { return '백신 스캔·자동 공격 강화 (Lv ' + l + ')'; } },
-  { id: 'wall',    grp: '보안', name: '방화벽',          icon: '🧱', max: 5, cost: function (l) { return Math.round(130 * Math.pow(1.8, l)); }, concept: 'sandbox',
-    desc: function (l) { return '받는 피해 -8% (Lv ' + l + ')'; } },
-  { id: 'sand',    grp: '보안', name: '샌드박스',        icon: '📦', max: 1, cost: function () { return 600; },  concept: 'sandbox',
+  { id: 'wall',    grp: '보안', name: '방화벽',          icon: '🧱', max: 5, cost: upCost('wall'), concept: 'sandbox',
+    desc: function (l) { return '받는 피해 -' + pc(OSD.BAL.battle.combat.wallPerLv) + '% (Lv ' + l + ')'; } },
+  { id: 'sand',    grp: '보안', name: '샌드박스',        icon: '📦', max: 1, cost: upCost('sand'),  concept: 'sandbox',
     desc: function () { return '「샌드박스」 스킬 해금: 적의 특수능력을 격리'; } },
-  { id: 'backup',  grp: '보안', name: '백업 모듈',       icon: '🗄️', max: 1, cost: function () { return 900; },  concept: 'backup',
+  { id: 'backup',  grp: '보안', name: '백업 모듈',       icon: '🗄️', max: 1, cost: upCost('backup'),  concept: 'backup',
     desc: function () { return '「백업 복구」 스킬 해금, 랜섬웨어 피해 대폭 감소'; } },
-  { id: 'detect',  grp: '보안', name: '탐지 엔진',       icon: '🔍', max: 1, cost: function () { return 1200; }, concept: 'malware',
+  { id: 'detect',  grp: '보안', name: '탐지 엔진',       icon: '🔍', max: 1, cost: upCost('detect'), concept: 'malware',
     desc: function () { return '루트킷·트로이목마의 은신을 간파'; } },
-  { id: 'heap',    grp: '보안', name: '스택/힙 보호',     icon: '🛡️', max: 1, cost: function () { return 800; },  concept: 'overflow',
-    desc: function () { return '버퍼 오버플로 공격(제로데이·봇넷) 피해 -25%'; } },
+  { id: 'heap',    grp: '보안', name: '스택/힙 보호',     icon: '🛡️', max: 1, cost: upCost('heap'),  concept: 'overflow',
+    desc: function () { return '버퍼 오버플로 공격(제로데이·봇넷) 피해 -' + pc(1 - OSD.BAL.battle.combat.heapMul) + '%'; } },
 
-  { id: 'sync_lib', grp: '동기화·IPC', name: '동기화 라이브러리', icon: '🔐', max: 1, cost: function () { return 500; },  concept: 'critical',
+  { id: 'sync_lib', grp: '동기화·IPC', name: '동기화 라이브러리', icon: '🔐', max: 1, cost: upCost('sync_lib'),  concept: 'critical',
     desc: function () { return '경쟁 상태(임계구역) 사고를 자동 해결 (보상 절반)'; } },
-  { id: 'dl_avoid', grp: '동기화·IPC', name: '교착 회피(은행가)', icon: '🏦', max: 1, cost: function () { return 1100; }, concept: 'banker',
+  { id: 'dl_avoid', grp: '동기화·IPC', name: '교착 회피(은행가)', icon: '🏦', max: 1, cost: upCost('dl_avoid'), concept: 'banker',
     desc: function () { return '교착상태 사고를 자동 회피 (보상 절반)'; } },
-  { id: 'ipc_bus',  grp: '동기화·IPC', name: 'IPC 버스',         icon: '🚌', max: 1, cost: function () { return 700; },  concept: 'ipc_overview',
+  { id: 'ipc_bus',  grp: '동기화·IPC', name: 'IPC 버스',         icon: '🚌', max: 1, cost: upCost('ipc_bus'),  concept: 'ipc_overview',
     desc: function () { return '프로세스 간 통신 사고를 자동 해결 (보상 절반)'; } },
 
   /* ── 확장 (수요·유휴 수익·상한 해제·무한 지출처) ── minVer: 해당 OS 버전부터 구매 가능 */
-  { id: 'net',     grp: '확장', name: '네트워크 대역폭', icon: '📡', max: 10, cost: function (l) { return Math.round(80 * Math.pow(1.5, l)); }, concept: 'socket',
-    desc: function (l) { return '프로세스 도착률 +8% (현재 +' + (l * 8) + '%) — 일감이 늘어 용량이 수입이 됩니다'; } },
-  { id: 'daemon',  grp: '확장', name: '백그라운드 데몬', icon: '🛰️', max: 5, cost: function (l) { return Math.round(300 * Math.pow(1.8, l)); }, concept: 'prio',
+  { id: 'net',     grp: '확장', name: '네트워크 대역폭', icon: '📡', max: 10, cost: upCost('net'), concept: 'socket',
+    desc: function (l) { return '프로세스 도착률 +' + pc(OSD.BAL.hw.netPerLv) + '% (현재 +' + pc(l * OSD.BAL.hw.netPerLv) + '%) — 일감이 늘어 용량이 수입이 됩니다'; } },
+  { id: 'daemon',  grp: '확장', name: '백그라운드 데몬', icon: '🛰️', max: 5, cost: upCost('daemon'), concept: 'prio',
     desc: function (l) { return '놀고 있는 코어가 낮은 우선순위로 수익 창출 (Lv ' + l + ')'; } },
-  { id: 'ptable',  grp: '확장', name: '프로세스 테이블 확장', icon: '🗂️', max: 5, cost: function (l) { return Math.round(500 * Math.pow(1.8, l)); }, concept: 'process',
-    desc: function (l) { return '대기열 상한 +4 (현재 ' + (24 + 4 * l) + '칸) — 넘치면 평판 하락'; } },
-  { id: 'numa',    grp: '확장', name: 'NUMA 노드',       icon: '🧠', max: 8, minVer: 3, cost: function (l) { return Math.round(5000 * Math.pow(1.38, l)); }, concept: 'process',
+  { id: 'ptable',  grp: '확장', name: '프로세스 테이블 확장', icon: '🗂️', max: 5, cost: upCost('ptable'), concept: 'process',
+    desc: function (l) { return '대기열 상한 +' + OSD.BAL.hw.qcapPerLv + ' (현재 ' + (OSD.BAL.hw.qcapBase + OSD.BAL.hw.qcapPerLv * l) + '칸) — 넘치면 평판 하락'; } },
+  { id: 'numa',    grp: '확장', name: 'NUMA 노드',       icon: '🧠', max: 8, minVer: 3, cost: upCost('numa'), concept: 'process',
     desc: function (l) { return '코어 상한 확장: 코어 +1 (추가 ' + l + '개)'; } },
-  { id: 'cooling', grp: '확장', name: '액체 냉각',       icon: '🧊', max: 10, minVer: 3, cost: function (l) { return Math.round(4000 * Math.pow(1.32, l)); }, concept: 'ctxswitch',
-    desc: function (l) { return '오버클럭 한계 돌파: 연산 속도 +6% (현재 +' + (l * 6) + '%)'; } },
-  { id: 'gpu',     grp: '확장', name: 'GPU 가속기',      icon: '🚀', max: 5, minVer: 3, cost: function (l) { return Math.round(3000 * Math.pow(1.7, l)); }, concept: 'cache',
-    desc: function (l) { return '무거운 작업(렌더링·AI·VM 등) 처리 속도 ×1.25 (현재 ×' + Math.pow(1.25, l).toFixed(2) + ')'; } },
-  { id: 'nvme',    grp: '확장', name: 'NVMe 스토리지',   icon: '⚡', max: 3, req: 'vmem', cost: function (l) { return Math.round(1500 * Math.pow(2, l)); }, concept: 'vmem',
-    desc: function (l) { return '스왑 속도 손실 감소 (+' + (l * 10) + '%p)'; } },
+  { id: 'cooling', grp: '확장', name: '액체 냉각',       icon: '🧊', max: 10, minVer: 3, cost: upCost('cooling'), concept: 'ctxswitch',
+    desc: function (l) { return '오버클럭 한계 돌파: 연산 속도 +' + pc(OSD.BAL.hw.speedCooling) + '% (현재 +' + pc(l * OSD.BAL.hw.speedCooling) + '%)'; } },
+  { id: 'gpu',     grp: '확장', name: 'GPU 가속기',      icon: '🚀', max: 5, minVer: 3, cost: upCost('gpu'), concept: 'cache',
+    desc: function (l) { return '무거운 작업(렌더링·AI·VM 등) 처리 속도 ×' + OSD.BAL.hw.gpuMul + ' (현재 ×' + Math.pow(OSD.BAL.hw.gpuMul, l).toFixed(2) + ')'; } },
+  { id: 'nvme',    grp: '확장', name: 'NVMe 스토리지',   icon: '⚡', max: 3, req: 'vmem', cost: upCost('nvme'), concept: 'vmem',
+    desc: function (l) { return '스왑 속도 손실 감소 (+' + pc(l * OSD.BAL.hw.swapNvme) + '%p)'; } },
   /* ── 무한 라인: 레벨 제한 없음, 가격 완만한 지수 ── */
-  { id: 'kopt', inf: true,    grp: '확장', name: '커널 최적화',     icon: '🛠️', max: 9999, minVer: 2, cost: function (l) { return Math.round(3000 * Math.pow(1.08, l)); }, concept: 'ctxswitch',
-    desc: function (l) { return '이론 전투력 +1.2%, 보상 보너스 +0.012 (현재 전투력 +' + (l * 1.2).toFixed(1) + '%) — 끝없이 투자 가능'; } },
-  { id: 'coin', inf: true,    grp: '확장', name: '크레딧 압축',     icon: '🪙', max: 9999, minVer: 2, cost: function (l) { return Math.round(3500 * Math.pow(1.08, l)); }, concept: 'frag',
-    desc: function (l) { return '프로세스 보상 보너스 +0.015 (Lv ' + l + ', 합산 후 체감 적용)'; } },
-  { id: 'dev', inf: true,     grp: '확장', name: '수요 확장',       icon: '🌍', max: 9999, minVer: 3, cost: function (l) { return Math.round(4000 * Math.pow(1.08, l)); }, concept: 'socket',
-    desc: function (l) { return '프로세스 도착률 +1.5% (현재 +' + (l * 1.5).toFixed(1) + '%)'; } },
-  { id: 'sec_inf', inf: true, grp: '확장', name: '보안 심화',       icon: '🛡️', max: 9999, minVer: 3, cost: function (l) { return Math.round(5000 * Math.pow(1.08, l)); }, concept: 'sandbox',
-    desc: function (l) { return '이론 전투력 +0.8%, 악성코드 보상 +2% (Lv ' + l + ')'; } },
-  { id: 'quiz_inf', inf: true, grp: '확장', name: '학습 장학금',    icon: '🎓', max: 9999, minVer: 2, cost: function (l) { return Math.round(2500 * Math.pow(1.08, l)); }, concept: 'critical',
-    desc: function (l) { return '사고 해결 보상 +4% (현재 +' + (l * 4) + '%)'; } },
+  { id: 'kopt', inf: true,    grp: '확장', name: '커널 최적화',     icon: '🛠️', max: 9999, minVer: 2, cost: upCost('kopt'), concept: 'ctxswitch',
+    desc: function (l) { return '이론 전투력 +' + pc(OSD.BAL.theory.mul.kopt) + '%, 보상 보너스 +' + OSD.BAL.reward.kopt + ' (현재 전투력 +' + pc(l * OSD.BAL.theory.mul.kopt) + '%) — 끝없이 투자 가능'; } },
+  { id: 'coin', inf: true,    grp: '확장', name: '크레딧 압축',     icon: '🪙', max: 9999, minVer: 2, cost: upCost('coin'), concept: 'frag',
+    desc: function (l) { return '프로세스 보상 보너스 +' + OSD.BAL.reward.coin + ' (Lv ' + l + ', 합산 후 체감 적용)'; } },
+  { id: 'dev', inf: true,     grp: '확장', name: '수요 확장',       icon: '🌍', max: 9999, minVer: 3, cost: upCost('dev'), concept: 'socket',
+    desc: function (l) { return '프로세스 도착률 +' + pc(OSD.BAL.hw.devPerLv) + '% (현재 +' + pc(l * OSD.BAL.hw.devPerLv) + '%)'; } },
+  { id: 'sec_inf', inf: true, grp: '확장', name: '보안 심화',       icon: '🛡️', max: 9999, minVer: 3, cost: upCost('sec_inf'), concept: 'sandbox',
+    desc: function (l) { return '이론 전투력 +' + pc(OSD.BAL.theory.mul.sec_inf) + '%, 악성코드 보상 +' + pc(OSD.BAL.battle.secInfCr) + '% (Lv ' + l + ')'; } },
+  { id: 'quiz_inf', inf: true, grp: '확장', name: '학습 장학금',    icon: '🎓', max: 9999, minVer: 2, cost: upCost('quiz_inf'), concept: 'critical',
+    desc: function (l) { return '사고 해결 보상 +' + pc(OSD.BAL.quiz.infPerLv) + '% (현재 +' + pc(l * OSD.BAL.quiz.infPerLv) + '%)'; } },
 
-  { id: 'tuning',  grp: '영구 (보안 코어)', name: '커널 튜닝', icon: '🧬', max: 10, tok: true, cost: function (l) { return 1 + l; }, concept: 'malware',
-    desc: function (l) { return '이론 전투력 +4% (현재 +' + (l * 4) + '%) — 악성코드 처치 보상으로 얻는 보안 코어로 구매'; } }
+  { id: 'tuning',  grp: '영구 (보안 코어)', name: '커널 튜닝', icon: '🧬', max: 10, tok: true, cost: upCost('tuning'), concept: 'malware',
+    desc: function (l) { return '이론 전투력 +' + pc(OSD.BAL.theory.mul.tuning) + '% (현재 +' + pc(l * OSD.BAL.theory.mul.tuning) + '%) — 악성코드 처치 보상으로 얻는 보안 코어로 구매'; } }
 ];
 
 /* ── OS 버전 (전투력 + 보스 처치로 해금) ── */
 OSD.VERS = [
-  { name: 'TyOS 1.0', pow: 0,     boss: null },
-  { name: 'TyOS 1.5', pow: 1800,  boss: null },
-  { name: 'TyOS 2.0', pow: 4000,  boss: 'botnet' },
-  { name: 'TyOS 3.0', pow: 8000,  boss: 'zeroday' },
-  { name: 'TyOS 4.0', pow: 12500, boss: null },
-  { name: 'TyOS 5.0', pow: 18000, boss: null },
-  { name: 'TyOS ∞',   pow: 25000, boss: null }
+  { name: 'TyOS 1.0', pow: OSD.BAL.verPow[0],     boss: null },
+  { name: 'TyOS 1.5', pow: OSD.BAL.verPow[1],  boss: null },
+  { name: 'TyOS 2.0', pow: OSD.BAL.verPow[2],  boss: 'botnet' },
+  { name: 'TyOS 3.0', pow: OSD.BAL.verPow[3],  boss: 'zeroday' },
+  { name: 'TyOS 4.0', pow: OSD.BAL.verPow[4], boss: null },
+  { name: 'TyOS 5.0', pow: OSD.BAL.verPow[5], boss: null },
+  { name: 'TyOS ∞',   pow: OSD.BAL.verPow[6], boss: null }
 ];
 
 /* ── 커널 재설치(프레스티지) 영구 업그레이드: 레거시 포인트(LP)로 구매 ── */
+function lgCost(id) {
+  return function (l) {
+    var c = OSD.BAL.legacy[id];
+    return c.geo ? Math.ceil(c.geo[0] * Math.pow(c.geo[1], l)) : c.lin[0] + c.lin[1] * l;
+  };
+}
 OSD.LEGACY = [
-  { id: 'lg_income', name: '레거시 수입', icon: '💹', max: 999, cost: function (l) { return Math.ceil(2 * Math.pow(1.3, l)); },
-    desc: function (l) { return '프로세스 보상 보너스 +0.2 (Lv ' + l + ', 합산 후 체감 적용)'; } },
-  { id: 'lg_power', name: '레거시 성능', icon: '🧬', max: 999, cost: function (l) { return Math.ceil(2 * Math.pow(1.35, l)); },
-    desc: function (l) { return '이론 전투력 +8% (현재 +' + (l * 8) + '%)'; } },
-  { id: 'lg_arrive', name: '입소문', icon: '📣', max: 10, cost: function (l) { return 3 + 2 * l; },
-    desc: function (l) { return '프로세스 도착률 +5% (현재 +' + (l * 5) + '%)'; } },
-  { id: 'lg_cash', name: '초기 자금', icon: '💰', max: 10, cost: function (l) { return 1 + l; },
-    desc: function (l) { return '재설치 후 시작 크레딧 +300 (현재 +' + (l * 300) + ')'; } },
-  { id: 'lg_core', name: '예비 코어', icon: '🧩', max: 3, cost: function (l) { return 6 * Math.pow(2, l); },
+  { id: 'lg_income', name: '레거시 수입', icon: '💹', max: 999, cost: lgCost('lg_income'),
+    desc: function (l) { return '프로세스 보상 보너스 +' + OSD.BAL.legacyFx.income + ' (Lv ' + l + ', 합산 후 체감 적용)'; } },
+  { id: 'lg_power', name: '레거시 성능', icon: '🧬', max: 999, cost: lgCost('lg_power'),
+    desc: function (l) { return '이론 전투력 +' + pc(OSD.BAL.legacyFx.power) + '% (현재 +' + pc(l * OSD.BAL.legacyFx.power) + '%)'; } },
+  { id: 'lg_arrive', name: '입소문', icon: '📣', max: 10, cost: lgCost('lg_arrive'),
+    desc: function (l) { return '프로세스 도착률 +' + pc(OSD.BAL.legacyFx.arrive) + '% (현재 +' + pc(l * OSD.BAL.legacyFx.arrive) + '%)'; } },
+  { id: 'lg_cash', name: '초기 자금', icon: '💰', max: 10, cost: lgCost('lg_cash'),
+    desc: function (l) { return '재설치 후 시작 크레딧 +' + OSD.BAL.legacyFx.cash + ' (현재 +' + (l * OSD.BAL.legacyFx.cash) + ')'; } },
+  { id: 'lg_core', name: '예비 코어', icon: '🧩', max: 3, cost: lgCost('lg_core'),
     desc: function (l) { return '재설치 후에도 코어 +1 유지 (현재 +' + l + ')'; } },
-  { id: 'lg_ram', name: '예비 RAM', icon: '🧱', max: 5, cost: function (l) { return 3 + 2 * l; },
-    desc: function (l) { return 'RAM +4칸 유지 (현재 +' + (4 * l) + '칸)'; } },
-  { id: 'lg_autoq', name: '자동 사고 대응', icon: '🤖', max: 5, cost: function (l) { return 6 + 4 * l; },
-    desc: function (l) { return '사고가 나면 ' + (l * 15) + '% 확률로 자동 해결 (보상 절반, 콤보 유지 안 됨)'; } },
-  { id: 'lg_autosk', name: '자동 방어 시스템', icon: '🛡️', max: 1, cost: function () { return 12; },
+  { id: 'lg_ram', name: '예비 RAM', icon: '🧱', max: 5, cost: lgCost('lg_ram'),
+    desc: function (l) { return 'RAM +' + OSD.BAL.legacyFx.ram + '칸 유지 (현재 +' + (OSD.BAL.legacyFx.ram * l) + '칸)'; } },
+  { id: 'lg_autoq', name: '자동 사고 대응', icon: '🤖', max: 5, cost: lgCost('lg_autoq'),
+    desc: function (l) { return '사고가 나면 ' + pc(l * OSD.BAL.legacyFx.autoq) + '% 확률로 자동 해결 (보상 절반, 콤보 유지 안 됨)'; } },
+  { id: 'lg_autosk', name: '자동 방어 시스템', icon: '🛡️', max: 1, cost: lgCost('lg_autosk'),
     desc: function () { return '전투 중 방화벽·백신 스캔을 쿨다운마다 자동 사용 (백업 모듈이 있으면 무결성이 낮을 때 자동 복구)'; } },
-  { id: 'lg_head', name: '숙련 부팅', icon: '🚀', max: 4, cost: function (l) { return 10 * Math.pow(2, l); },
+  { id: 'lg_head', name: '숙련 부팅', icon: '🚀', max: 4, cost: lgCost('lg_head'),
     desc: function (l) { return '재설치 후 OS 버전 +1단계에서 시작 (현재 +' + l + ')'; } }
 ];
 OSD.GEN_PREFIX = ['홀로그램', '뉴럴', '포톤', '다차원', '엔트로피', '시공간', '오메가', '프랙탈', '양자 얽힘', '초끈', '심연', '특이점'];

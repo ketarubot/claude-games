@@ -2,7 +2,8 @@
 /* 운영체제 타이쿤 — 시뮬레이션 코어 (DOM 비의존: 헤드리스 테스트 가능) */
 var OS = {};
 OS.WIN = 120;          // 효율 측정 창 (틱) = 60초
-OS.rnd = Math.random;  // 테스트에서 교체 가능
+OS.rnd = Math.random;
+var BAL = OSD.BAL;       // 밸런스 숫자(balance.js)  // 테스트에서 교체 가능
 
 OS.clamp = function (x, a, b) { return x < a ? a : x > b ? b : x; };
 
@@ -36,15 +37,15 @@ OS.cleanName = function (s) {
 OS.verInfo = function (i) {
   if (i < OSD.VERS.length) return OSD.VERS[i];
   var k = i - (OSD.VERS.length - 1), boss = null;
-  if (i >= 9 && i % 4 === 1) boss = OS.ensureBoss(i);
-  return { name: 'TyOS ' + i + '.0', pow: Math.round(25000 * Math.pow(1.45, k)), boss: boss };
+  if (i >= BAL.ver.bossFirst && (i - BAL.ver.bossFirst) % BAL.ver.bossEvery === 0) boss = OS.ensureBoss(i);
+  return { name: 'TyOS ' + i + '.0', pow: Math.round(BAL.ver.procBase * Math.pow(BAL.ver.growth, k)), boss: boss };
 };
 OS.ensureBoss = function (i) {
-  var key = 'boss' + i, n = (i - 9) / 4;
+  var key = 'boss' + i, n = (i - BAL.ver.bossFirst) / BAL.ver.bossEvery, G = BAL.genBoss;
   if (!OSD.ENEMIES[key]) {
     var P = OSD.GEN_PREFIX[n % OSD.GEN_PREFIX.length];
-    OSD.ENEMIES[key] = { name: P + ' 변종 (보스)', icon: '👾', rec: Math.round(9000 * Math.pow(1.6, n + 1)), hp: Math.round(3500 * Math.pow(1.7, n + 1)),
-      atk: 18 + 3 * n, sp: n % 2 ? 'minions' : 'zeroday', ver: i - 1, cr: Math.round(5000 * Math.pow(1.7, n + 1)), tok: 8 + 4 * (n + 1), boss: true, concept: 'overflow',
+    OSD.ENEMIES[key] = { name: P + ' 변종 (보스)', icon: '👾', rec: Math.round(G.rec * Math.pow(G.recGrowth, n + 1)), hp: Math.round(G.hp * Math.pow(G.hpGrowth, n + 1)),
+      atk: G.atk + G.atkStep * n, sp: n % 2 ? 'minions' : 'zeroday', ver: i - 1, cr: Math.round(G.cr * Math.pow(G.crGrowth, n + 1)), tok: G.tok + G.tokStep * (n + 1), boss: true, concept: 'overflow',
       desc: '재설치 이후에도 끝없이 진화하는 변종. 더 강하고 더 빠릅니다.' };
   }
   return key;
@@ -54,8 +55,8 @@ OS.verName = function (S, i) { return OS.verInfo(i).name.replace(/^TyOS/, S.osNa
 OS.genProc = function (i) {
   OS._gp = OS._gp || {};
   if (OS._gp[i]) return OS._gp[i];
-  var t = i - 6, P = OSD.GEN_PREFIX[(t - 1) % OSD.GEN_PREFIX.length], X = OSD.GEN_SUFFIX[(t - 1) % OSD.GEN_SUFFIX.length], cpu = Math.round(300 * Math.pow(1.25, t));
-  return (OS._gp[i] = { name: P + ' ' + X, icon: '🔮', cpu: cpu, mem: Math.min(40, 16 + 2 * t), reward: Math.round(cpu * 3.9), slack: 3.2, prio: 0, ver: i, w: 2, heavy: true });
+  var t = i - 6, P = OSD.GEN_PREFIX[(t - 1) % OSD.GEN_PREFIX.length], X = OSD.GEN_SUFFIX[(t - 1) % OSD.GEN_SUFFIX.length], cpu = Math.round(BAL.genProc.cpu * Math.pow(BAL.genProc.growth, t)), G = BAL.genProc;
+  return (OS._gp[i] = { name: P + ' ' + X, icon: '🔮', cpu: cpu, mem: Math.min(G.memMax, G.mem + G.memStep * t), reward: Math.round(cpu * G.rewardPerCpu), slack: G.slack, prio: 0, ver: i, w: 2, heavy: true });
 };
 OS.procDefs = function (S) {
   var o = {}, k, i;
@@ -73,38 +74,36 @@ OS.say = function (S, msg, kind) {
 
 /* ── 파생 스탯 ── */
 OS.R = function (S) {
-  var l = function (id) { return S.up[id] || 0; };
-  var ramBase = 8 + 4 * l('ram') + 4 * OS.lg(S, 'lg_ram');
+  var l = function (id) { return S.up[id] || 0; }, H = BAL.hw;
+  var ramBase = H.baseRam + H.ramPerLv * l('ram') + BAL.legacyFx.ram * OS.lg(S, 'lg_ram');
   var cache = l('cache');
   return {
     cores: 1 + l('cores') + l('numa') + OS.lg(S, 'lg_core'), ramBase: ramBase,
     ram: Math.max(2, ramBase - (S.mal.ramLoss || 0)),
-    speed: (1 + 0.08 * l('clock') + 0.06 * l('cooling')) * (1 + 0.04 * cache),
-    csPen: Math.max(0.1, 0.5 - 0.08 * cache),
-    swapPen: Math.min(0.95, (l('lru') ? 0.7 : 0.45) + 0.1 * l('nvme')),
-    gpu: Math.pow(1.25, l('gpu')), qcap: 24 + 4 * l('ptable'),
-    daemon: l('daemon'), net: (1 + 0.08 * l('net') + 0.015 * l('dev')) * (1 + 0.05 * OS.lg(S, 'lg_arrive')),
+    speed: (1 + H.speedClock * l('clock') + H.speedCooling * l('cooling')) * (1 + H.speedCache * cache),
+    csPen: Math.max(H.csPenMin, H.csPenBase - H.csPenPerCache * cache),
+    swapPen: Math.min(H.swapMax, (l('lru') ? H.swapLru : H.swapBase) + H.swapNvme * l('nvme')),
+    gpu: Math.pow(H.gpuMul, l('gpu')), qcap: H.qcapBase + H.qcapPerLv * l('ptable'),
+    daemon: l('daemon'), net: (1 + H.netPerLv * l('net') + H.devPerLv * l('dev')) * (1 + BAL.legacyFx.arrive * OS.lg(S, 'lg_arrive')),
     rewardMul: OS.rewardMul(S),
     vmem: !!l('vmem'), paging: !!l('paging')
   };
 };
 
-/* 보상 배율: 모든 보너스를 합산한 뒤 체감 함수로 상한(×3)을 둔다 */
+/* 보상 배율: 모든 보너스를 합산한 뒤 체감 함수로 상한(1 + cap)을 둔다 */
 OS.rewardMul = function (S) {
-  var u = S.up || {}, x = 0.012 * (u.kopt || 0) + 0.015 * (u.coin || 0) + 0.01 * (OS.Goals ? OS.Goals.achCount(S) : 0) + Math.min(0.3, S.rep / 1200) + 0.2 * OS.lg(S, 'lg_income');
-  return 1 + 2 * (1 - Math.exp(-x / 1.5));
+  var u = S.up || {}, W = BAL.reward;
+  var x = W.kopt * (u.kopt || 0) + W.coin * (u.coin || 0) + W.ach * (OS.Goals ? OS.Goals.achCount(S) : 0) + Math.min(W.repCap, S.rep / W.repDiv) + W.legacy * OS.lg(S, 'lg_income');
+  return 1 + W.cap * (1 - Math.exp(-x / W.soft));
 };
 OS.theory = function (S, up, sched) {
   up = up || S.up; sched = sched || S.sched;
-  var l = function (id) { return up[id] || 0; };
-  var t = 100 + (1 + l('cores') + l('numa') + OS.lg(S, 'lg_core')) * 210 + l('cooling') * 90 + l('gpu') * 120 + l('daemon') * 60 +
-    l('net') * 40 + l('ptable') * 40 + l('nvme') * 60 + (8 + 4 * l('ram') + 4 * OS.lg(S, 'lg_ram')) * 40 + l('cache') * 150 + l('clock') * 90 +
-    OSD.SCHEDS[sched].base +
-    (l('vmem') ? 120 : 0) + (l('paging') ? 220 : 0) + (l('lru') ? 100 : 0) +
-    l('av') * 110 + l('wall') * 100 + (l('sand') ? 150 : 0) + (l('backup') ? 150 : 0) +
-    (l('detect') ? 130 : 0) + (l('heap') ? 100 : 0) +
-    (l('sync_lib') ? 90 : 0) + (l('dl_avoid') ? 90 : 0) + (l('ipc_bus') ? 90 : 0);
-  return t * (1 + 0.04 * l('tuning')) * (1 + 0.012 * l('kopt') + 0.008 * l('sec_inf')) * (1 + 0.08 * OS.lg(S, 'lg_power')) * (1 + 0.003 * (OS.Goals ? OS.Goals.achCount(S) : 0));
+  var l = function (id) { return up[id] || 0; }, T = BAL.theory, H = BAL.hw, id;
+  var cores = 1 + l('cores') + l('numa') + OS.lg(S, 'lg_core');
+  var ram = H.baseRam + H.ramPerLv * l('ram') + BAL.legacyFx.ram * OS.lg(S, 'lg_ram');
+  var t = T.base + ram * T.perRamSlot + T.sched[sched];
+  for (id in T.per) t += (id === 'cores' ? cores : l(id)) * T.per[id];
+  return t * (1 + T.mul.tuning * l('tuning')) * (1 + T.mul.kopt * l('kopt') + T.mul.sec_inf * l('sec_inf')) * (1 + T.mul.legacy * OS.lg(S, 'lg_power')) * (1 + T.mul.ach * (OS.Goals ? OS.Goals.achCount(S) : 0));
 };
 
 OS.secScore = function (S) {
@@ -141,24 +140,23 @@ OS.alloc = function (S, p, R) {
 };
 
 /* ── 프로세스 ── */
-OS.OLD_W = 0.6;   // 해금 후 버전 1단계마다 곱해지는 낮은 단계 프로세스 가중치
 OS.spawn = function (S, R) {
   var defs = OS.procDefs(S);
   var types = Object.keys(defs).filter(function (k) { var d = defs[k]; return d.ver <= S.ver && d.mem <= R.ramBase; });
   if (!types.length) types = ['notepad'];
   /* 버전이 오를수록 낮은 단계 프로세스는 드물어지고 고보상 작업의 비중이 커진다 */
-  var wt = function (k) { var d = defs[k]; return d.w * Math.pow(OS.OLD_W, Math.max(0, S.ver - d.ver)); };
+  var wt = function (k) { var d = defs[k]; return d.w * Math.pow(BAL.arrival.oldWeight, Math.max(0, S.ver - d.ver)); };
   var tw = 0;
   types.forEach(function (k) { tw += wt(k); });
   var r = OS.rnd() * tw, key = types[0];
   for (var i = 0; i < types.length; i++) { r -= wt(types[i]); if (r <= 0) { key = types[i]; break; } }
   var d = defs[key];
-  var cpu = Math.max(2, Math.round(d.cpu * (0.75 + OS.rnd() * 0.5)));
+  var cpu = Math.max(2, Math.round(d.cpu * (BAL.proc.cpuVarLo + OS.rnd() * BAL.proc.cpuVarSpan)));
   var id = S.nextId++;
   return {
     id: id, type: key, name: d.name, icon: d.icon, cpu: cpu, rem: cpu, mem: d.mem,
     heavy: !!d.heavy,
-    reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul * (d.heavy && OS.Goals ? OS.Goals.mk(S, 'heavy') : 1)), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + 14),
+    reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul * (d.heavy && OS.Goals ? OS.Goals.mk(S, 'heavy') : 1)), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + BAL.proc.dlPad),
     prio: d.prio, lvl: 0, slice: 0, seq: ++S.seq, slots: null, swapped: false, blocked: false,
     running: false, cs: true, late: false, wait: 0
   };
@@ -167,9 +165,10 @@ OS.spawn = function (S, R) {
 OS.freeProc = function (S, p) { S.procs = S.procs.filter(function (x) { return x !== p; }); };
 
 /* 대기열이 길어지면 사용자가 요청을 줄인다 (과부하 악순환 방지) */
-OS.backoff = function (S, R) { return OS.clamp(1.3 - S.procs.length / R.qcap, 0.2, 1); };
+OS.backoff = function (S, R) { return OS.clamp(BAL.arrival.backoffTop - S.procs.length / R.qcap, BAL.arrival.backoffMin, 1); };
 OS.arrivalRate = function (S, R) {
-  return (0.10 + 0.02 * S.ver + Math.min(0.16, S.rep / 1500)) * (1 + 0.3 * (R.cores - 1)) * R.net * OS.backoff(S, R) * (OS.Goals ? OS.Goals.mk(S, 'arrive') : 1);
+  var A = BAL.arrival;
+  return (A.base + A.perVer * S.ver + Math.min(A.repCap, S.rep / A.repDiv)) * (1 + A.perCore * (R.cores - 1)) * R.net * OS.backoff(S, R) * (OS.Goals ? OS.Goals.mk(S, 'arrive') : 1);
 };
 
 OS.pick = function (S, R, cand) {
@@ -201,10 +200,10 @@ OS.pick = function (S, R, cand) {
 };
 
 OS.finish = function (S, p) {
-  var r = Math.round(p.reward * (p.late ? 0.5 : 1));
+  var r = Math.round(p.reward * (p.late ? BAL.proc.lateReward : 1));
   S.credits += r; S.inc += r;
   S.stats.done++;
-  if (!p.late) S.rep += 1;
+  if (!p.late) S.rep += BAL.rep.ontime;
   OS.freeProc(S, p);
   if (OS.Goals) OS.Goals.onFinish(S, p);
   return !p.late;
@@ -225,7 +224,7 @@ OS.metrics = function (S) {
   var mem = OS.clamp(1 - 0.6 * ms.frag - 0.3 * (ms.swapped / live) - 0.3 * (ms.blocked / live), 0, 1);
   var stab = OS.clamp(1 - Math.min(0.7, S.stabHit * 0.12) - (S.battle ? 0.12 : 0), 0, 1);
   var sec = 0.1 + 0.9 * OS.secScore(S);
-  var eff = 0.2 * thr + 0.25 * resp + 0.15 * mem + 0.15 * stab + 0.1 * sec + 0.15 * util;
+  var W = BAL.effW, eff = W.thr * thr + W.resp * resp + W.mem * mem + W.stab * stab + W.sec * sec + W.util * util;
   return { thr: thr, resp: resp, mem: mem, stab: stab, sec: sec, util: util, dl: dl, eff: eff, frag: ms.frag, swapped: ms.swapped, blocked: ms.blocked };
 };
 
@@ -237,7 +236,7 @@ OS.gradeOf = function (p) {
 /* 업그레이드 구매 시 전투력 변화 미리보기 */
 OS.previewGain = function (S, id) {
   var m = S.metrics || OS.metrics(S);
-  var mult = 0.5 + m.eff;
+  var mult = BAL.powerBase + m.eff;
   var cur = OS.theory(S) * mult;
   var up = Object.assign({}, S.up), sched = S.sched, u = OSD.UPS.filter(function (x) { return x.id === id; })[0];
   if (!u) return 0;
@@ -248,15 +247,14 @@ OS.previewGain = function (S, id) {
 };
 OS.schedGain = function (S, sid) {
   var m = S.metrics || OS.metrics(S);
-  return Math.round((OS.theory(S, S.up, sid) - OS.theory(S)) * (0.5 + m.eff));
+  return Math.round((OS.theory(S, S.up, sid) - OS.theory(S)) * (BAL.powerBase + m.eff));
 };
 
 /* ── 구매 ── */
 OS.upDef = function (id) { return OSD.UPS.filter(function (u) { return u.id === id; })[0]; };
-OS.COST_MULT = 2.6;   // 전체 가격 배율 (경제 속도 조절)
 /* 무한 라인 가격은 OS 버전(=기대 수입)에 비례해 올라, 구매 대기 시간이 일정하게 유지된다 */
-OS.econ = function (S) { return Math.pow(1.7, Math.max(0, S.ver - 2)); };
-OS.cost = function (S, id) { var u = OS.upDef(id), c = u.cost(OS.lv(S, id)); return u.tok ? c : Math.round(c * OS.COST_MULT * (u.inf ? OS.econ(S) : 1) * (OS.Goals ? OS.Goals.mk(S, 'cost') : 1)); };
+OS.econ = function (S) { return Math.pow(BAL.econ.infBase, Math.max(0, S.ver - BAL.econ.infFromVer)); };
+OS.cost = function (S, id) { var u = OS.upDef(id), c = u.cost(OS.lv(S, id)); return u.tok ? c : Math.round(c * BAL.econ.costMult * (u.inf ? OS.econ(S) : 1) * (OS.Goals ? OS.Goals.mk(S, 'cost') : 1)); };
 /* 잠금 사유(없으면 null): 선행 업그레이드 또는 OS 버전 */
 OS.lockWhy = function (S, u) {
   if (u.req && !OS.lv(S, u.req)) return '「' + OS.upDef(u.req).name + '」 필요';
@@ -283,8 +281,8 @@ OS.buy = function (S, id) {
   return true;
 };
 /* ── 커널 재설치 (프레스티지) ── */
-OS.reinstallReq = function (S) { return Math.round(25000 * Math.pow(1.4, S.gen || 0)); };
-OS.reinstallGain = function (S) { return Math.floor(1.5 * Math.pow(Math.max(0, S.best) / 5000, 1.5)); };
+OS.reinstallReq = function (S) { return Math.round(BAL.reinstall.req * Math.pow(BAL.reinstall.reqGrowth, S.gen || 0)); };
+OS.reinstallGain = function (S) { return Math.floor(BAL.reinstall.gainMul * Math.pow(Math.max(0, S.best) / BAL.reinstall.gainDiv, BAL.reinstall.gainExp)); };
 OS.canReinstall = function (S) { return S.best >= OS.reinstallReq(S) && !S.battle; };
 OS.reinstall = function (S) {
   if (!OS.canReinstall(S)) return false;
@@ -293,10 +291,10 @@ OS.reinstall = function (S) {
   Object.keys(N).forEach(function (k) { if (keep.indexOf(k) < 0) S[k] = N[k]; });
   S.gen = (S.gen || 0) + 1; S.lp = (S.lp || 0) + gain;
   S.up = tuning ? { tuning: tuning } : {};
-  S.credits = 60 + 300 * OS.lg(S, 'lg_cash');
+  S.credits = BAL.reinstall.startCredits + BAL.reinstall.lgCash * OS.lg(S, 'lg_cash');
   S.ver = Math.min(OS.lg(S, 'lg_head'), OSD.VERS.length - 1);
   S.metrics = OS.metrics(S);
-  S.power = S.powerInst = OS.theory(S) * (0.5 + S.metrics.eff);
+  S.power = S.powerInst = OS.theory(S) * (BAL.powerBase + S.metrics.eff);
   OS.say(S, '🔁 커널 재설치 완료! 세대 ' + S.gen + ' · 레거시 포인트 +' + gain, 'good');
   return true;
 };
@@ -331,17 +329,17 @@ OS.spawnEvent = function (S) {
   var pool = OSD.SCEN.filter(function (q) { return S.recentQ.indexOf(q.id) < 0; });
   if (!pool.length) pool = OSD.SCEN;
   var sc = pool[Math.floor(OS.rnd() * pool.length)];
-  S.recentQ.push(sc.id); if (S.recentQ.length > 8) S.recentQ.shift();
+  S.recentQ.push(sc.id); if (S.recentQ.length > BAL.quiz.recent) S.recentQ.shift();
   var upId = OSD.EV_UP[sc.kind];
-  var reward = Math.round((40 + 30 * (S.ver + 1)) * (1 + 0.04 * OS.lv(S, 'quiz_inf')) * (OS.Goals ? OS.Goals.mk(S, 'quiz') : 1));
+  var Q = BAL.quiz, reward = Math.round((Q.rewardBase + Q.rewardPerVer * (S.ver + 1)) * (1 + Q.infPerLv * OS.lv(S, 'quiz_inf')) * (OS.Goals ? OS.Goals.mk(S, 'quiz') : 1));
   if (upId && S.up[upId]) {
-    S.credits += Math.round(reward / 2);
-    OS.say(S, '「' + sc.title + '」 — 자동으로 해결됨 (+' + Math.round(reward / 2) + ')', 'info');
+    S.credits += Math.round(reward * Q.autoHalf);
+    OS.say(S, '「' + sc.title + '」 — 자동으로 해결됨 (+' + Math.round(reward * Q.autoHalf) + ')', 'info');
     return;
   }
-  var ac = 0.15 * OS.lg(S, 'lg_autoq');
+  var ac = Q.autoPerLv * OS.lg(S, 'lg_autoq');
   if (ac > 0 && OS.rnd() < ac) {
-    var half = Math.round(reward / 2);
+    var half = Math.round(reward * Q.autoHalf);
     S.credits += half;
     OS.say(S, '🤖 「' + sc.title + '」 — 자동 대응 완료 (+' + half + ')', 'info');
     return;
@@ -349,10 +347,10 @@ OS.spawnEvent = function (S) {
   // 옵션 순서 섞기
   var order = sc.opts.map(function (_, i) { return i; });
   for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(OS.rnd() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
-  S.event = { id: sc.id, kind: sc.kind, order: order, t0: S.t, ttl: 120, left: 120, reward: reward };
+  S.event = { id: sc.id, kind: sc.kind, order: order, t0: S.t, ttl: Q.ttl, left: Q.ttl, reward: reward };
 };
 /* 사고 연속 정답 콤보: 보상 +10%씩, 최대 ×3 */
-OS.comboMul = function (S) { return Math.min(3, 1 + 0.1 * Math.max(0, (S.combo || 0) - 1)); };
+OS.comboMul = function (S) { return Math.min(BAL.quiz.comboCap, 1 + BAL.quiz.comboStep * Math.max(0, (S.combo || 0) - 1)); };
 OS.scenOf = function (id) { return OSD.SCEN.filter(function (s) { return s.id === id; })[0]; };
 OS.answer = function (S, optIdx) {
   var ev = S.event;
@@ -366,25 +364,25 @@ OS.answer = function (S, optIdx) {
     S.stats.quizOk++; S.credits += rw; S.stabHit = Math.max(0, S.stabHit - 1);
     OS.say(S, '사고 해결! +' + rw + ' 크레딧' + (S.combo > 1 ? ' (🔥 콤보 ×' + cm.toFixed(1) + ')' : ''), 'good');
   } else {
-    var loss = Math.round(Math.min(S.credits * 0.1, 100 + 50 * S.ver));
-    S.combo = 0; S.credits -= loss; S.stabHit += 1.5;
+    var Q = BAL.quiz, loss = Math.round(Math.min(S.credits * Q.lossRate, Q.lossBase + Q.lossPerVer * S.ver));
+    S.combo = 0; S.credits -= loss; S.stabHit += Q.stabWrong;
     OS.say(S, '잘못된 대처… -' + loss + ' 크레딧', 'bad');
   }
   if (OS.Goals) OS.Goals.onQuiz(S, ok);
   S.lastEvent = { ok: ok, why: why, title: sc.title, learn: sc.learn, picked: o[0] };
   S.event = null;
-  S.evCd = 180 + Math.floor(OS.rnd() * 140);
+  S.evCd = BAL.quiz.cdMin + Math.floor(OS.rnd() * BAL.quiz.cdSpan);
 };
 OS.eventTimeout = function (S) {
   var ev = S.event, sc = OS.scenOf(ev.id);
-  var loss = Math.round(Math.min(S.credits * 0.05, 60 + 30 * S.ver));
+  var Q = BAL.quiz, loss = Math.round(Math.min(S.credits * Q.timeoutRate, Q.timeoutBase + Q.timeoutPerVer * S.ver));
   S.combo = 0; S.credits -= loss; S.stabHit += 1;
   S.stats.quiz++;
   OS.say(S, '「' + sc.title + '」 방치! -' + loss, 'bad');
   var good = sc.opts.filter(function (o) { return o[1]; })[0];
   S.lastEvent = { ok: false, why: '정답: ' + good[0] + ' — ' + good[2], title: sc.title, learn: sc.learn, picked: '(시간 초과)' };
   S.event = null;
-  S.evCd = 180 + Math.floor(OS.rnd() * 140);
+  S.evCd = BAL.quiz.cdMin + Math.floor(OS.rnd() * BAL.quiz.cdSpan);
 };
 
 /* ── 메인 틱 ── */
@@ -399,7 +397,7 @@ OS.tick = function (S) {
   /* 도착 */
   var ar = OS.arrivalRate(S, R), arrivals = Math.floor(ar) + (OS.rnd() < ar - Math.floor(ar) ? 1 : 0);
   while (arrivals-- > 0) {
-    if (S.procs.length >= R.qcap) { S.stats.dropped++; S.rep = Math.max(0, S.rep - 1); }
+    if (S.procs.length >= R.qcap) { S.stats.dropped++; S.rep = Math.max(0, S.rep - BAL.rep.drop); }
     else S.procs.push(OS.spawn(S, R));
   }
 
@@ -415,9 +413,9 @@ OS.tick = function (S) {
   /* 마감 처리 */
   S.procs.slice().forEach(function (q) {
     if (!q.late && S.t > q.dl) {
-      q.late = true; S.stats.missed++; rec.miss++; S.rep = Math.max(0, S.rep - 1);
+      q.late = true; S.stats.missed++; rec.miss++; S.rep = Math.max(0, S.rep - BAL.rep.late);
     } else if (q.late && S.t > q.dl + (q.dl - q.arrive)) {
-      S.rep = Math.max(0, S.rep - 1); OS.freeProc(S, q);
+      S.rep = Math.max(0, S.rep - BAL.rep.expired); OS.freeProc(S, q);
     }
   });
 
@@ -437,7 +435,7 @@ OS.tick = function (S) {
 
   /* 백그라운드 데몬: 놀고 있는 코어가 수익 창출 */
   if (R.daemon && run.length < R.cores) {
-    var idle = R.cores - run.length, dg = idle * R.speed * R.daemon * 0.1 * (1 + 0.25 * S.ver) * R.rewardMul;
+    var DM = BAL.daemon, idle = R.cores - run.length, dg = idle * R.speed * R.daemon * DM.perCore * (1 + DM.perVer * S.ver) * R.rewardMul;
     S.credits += dg; S.inc += dg; S.idleInc = (S.idleInc || 0) + dg;
   }
 
@@ -455,14 +453,14 @@ OS.tick = function (S) {
   /* 퀴즈 이벤트 */
   /* 문제 제한 시간은 게임 속도(×2, ×4)와 무관하게 실제 시간 기준: 틱마다 1/속도만큼만 줄인다 */
   if (S.event) { S.event.left = (S.event.left == null ? S.event.ttl : S.event.left) - 1 / (S.speed || 1); if (S.event.left < 0) OS.eventTimeout(S); }
-  else if (--S.evCd <= 0) { OS.spawnEvent(S); if (!S.event) S.evCd = 180 + Math.floor(OS.rnd() * 140); }
+  else if (--S.evCd <= 0) { OS.spawnEvent(S); if (!S.event) S.evCd = BAL.quiz.cdMin + Math.floor(OS.rnd() * BAL.quiz.cdSpan); }
 
   /* 전투 침입 스케줄 */
   if (OS.Battle) OS.Battle.maybeSpawn(S);
 
   /* 전투력 */
   S.metrics = OS.metrics(S);
-  S.powerInst = OS.theory(S) * (0.5 + S.metrics.eff);
+  S.powerInst = OS.theory(S) * (BAL.powerBase + S.metrics.eff);
   var prev = S.power;
   S.power = S.power ? S.power + (S.powerInst - S.power) * 0.2 : S.powerInst;
   S.delta = S.power - prev;
