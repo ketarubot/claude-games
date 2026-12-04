@@ -1,0 +1,6 @@
+#!/bin/sh
+# os-tycoon 이 바뀐 커밋이면 빌드 스탬프(version.json, index.html ?v=)를 갱신해 함께 커밋한다.
+# 최초 1회: git config core.hooksPath .githooks
+if git diff --cached --name-only | grep -q '^os-tycoon/'; then
+  node os-tycoon/tools/stamp.js && git add os-tycoon/version.json os-tycoon/index.html
+fi
