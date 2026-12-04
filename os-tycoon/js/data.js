@@ -13,8 +13,17 @@ OSD.PROCS = {
   game:    { name: '게임',         icon: '🎮', cpu: 26, mem: 4, reward: 48,  slack: 2.2, prio: 2, ver: 1, w: 3 },
   compile: { name: '컴파일러',     icon: '🔨', cpu: 36, mem: 4, reward: 75,  slack: 2.5, prio: 0, ver: 2, w: 3 },
   render:  { name: '영상 렌더링',   icon: '🎬', cpu: 55, mem: 6, reward: 125, slack: 2.8, prio: 0, ver: 2, w: 2 },
-  ai:      { name: 'AI 학습',      icon: '🧠', cpu: 90, mem: 8, reward: 230, slack: 3.0, prio: 0, ver: 3, w: 2 }
+  ai:      { name: 'AI 학습',      icon: '🧠', cpu: 90, mem: 8, reward: 230, slack: 3.0, prio: 0, ver: 3, w: 2 },
+  /* 후반 단계 (heavy: GPU 가속기 대상) */
+  web:     { name: '웹 서버 요청',  icon: '🛰️', cpu: 14, mem: 2, reward: 26,  slack: 2.3, prio: 1, ver: 1, w: 3 },
+  db:      { name: 'DB 쿼리',      icon: '🗃️', cpu: 28, mem: 3, reward: 62,  slack: 2.4, prio: 1, ver: 2, w: 3 },
+  backupj: { name: '야간 백업',     icon: '📼', cpu: 45, mem: 4, reward: 108, slack: 2.8, prio: 0, ver: 2, w: 2 },
+  vm:      { name: '가상 머신',     icon: '🖥️', cpu: 120, mem: 10, reward: 330, slack: 3.0, prio: 0, ver: 3, w: 2, heavy: true },
+  bigdata: { name: '빅데이터 분석', icon: '📊', cpu: 160, mem: 12, reward: 500, slack: 3.0, prio: 0, ver: 4, w: 2, heavy: true },
+  cluster: { name: '클러스터 학습', icon: '🌌', cpu: 220, mem: 14, reward: 760, slack: 3.2, prio: 0, ver: 5, w: 2, heavy: true },
+  quantum: { name: '양자 시뮬레이션', icon: '⚛️', cpu: 300, mem: 16, reward: 1150, slack: 3.2, prio: 0, ver: 6, w: 2, heavy: true }
 };
+['render', 'compile', 'ai'].forEach(function (k) { OSD.PROCS[k].heavy = true; });
 
 /* ── 스케줄러 ── base: 이론 전투력 가산 */
 OSD.SCHEDS = {
@@ -69,6 +78,24 @@ OSD.UPS = [
   { id: 'ipc_bus',  grp: '동기화·IPC', name: 'IPC 버스',         icon: '🚌', max: 1, cost: function () { return 700; },  concept: 'ipc_overview',
     desc: function () { return '프로세스 간 통신 사고를 자동 해결 (보상 절반)'; } },
 
+  /* ── 확장 (수요·유휴 수익·상한 해제·무한 지출처) ── minVer: 해당 OS 버전부터 구매 가능 */
+  { id: 'net',     grp: '확장', name: '네트워크 대역폭', icon: '📡', max: 10, cost: function (l) { return Math.round(80 * Math.pow(1.5, l)); }, concept: 'socket',
+    desc: function (l) { return '프로세스 도착률 +8% (현재 +' + (l * 8) + '%) — 일감이 늘어 용량이 수입이 됩니다'; } },
+  { id: 'daemon',  grp: '확장', name: '백그라운드 데몬', icon: '🛰️', max: 5, cost: function (l) { return Math.round(300 * Math.pow(1.8, l)); }, concept: 'prio',
+    desc: function (l) { return '놀고 있는 코어가 낮은 우선순위로 수익 창출 (Lv ' + l + ')'; } },
+  { id: 'ptable',  grp: '확장', name: '프로세스 테이블 확장', icon: '🗂️', max: 5, cost: function (l) { return Math.round(500 * Math.pow(1.8, l)); }, concept: 'process',
+    desc: function (l) { return '대기열 상한 +4 (현재 ' + (24 + 4 * l) + '칸) — 넘치면 평판 하락'; } },
+  { id: 'numa',    grp: '확장', name: 'NUMA 노드',       icon: '🧠', max: 8, minVer: 3, cost: function (l) { return Math.round(5000 * Math.pow(1.38, l)); }, concept: 'process',
+    desc: function (l) { return '코어 상한 확장: 코어 +1 (추가 ' + l + '개)'; } },
+  { id: 'cooling', grp: '확장', name: '액체 냉각',       icon: '🧊', max: 10, minVer: 3, cost: function (l) { return Math.round(4000 * Math.pow(1.32, l)); }, concept: 'ctxswitch',
+    desc: function (l) { return '오버클럭 한계 돌파: 연산 속도 +6% (현재 +' + (l * 6) + '%)'; } },
+  { id: 'gpu',     grp: '확장', name: 'GPU 가속기',      icon: '🚀', max: 5, minVer: 3, cost: function (l) { return Math.round(3000 * Math.pow(1.7, l)); }, concept: 'cache',
+    desc: function (l) { return '무거운 작업(렌더링·AI·VM 등) 처리 속도 ×1.25 (현재 ×' + Math.pow(1.25, l).toFixed(2) + ')'; } },
+  { id: 'nvme',    grp: '확장', name: 'NVMe 스토리지',   icon: '⚡', max: 3, req: 'vmem', cost: function (l) { return Math.round(1500 * Math.pow(2, l)); }, concept: 'vmem',
+    desc: function (l) { return '스왑 속도 손실 감소 (+' + (l * 10) + '%p)'; } },
+  { id: 'kopt',    grp: '확장', name: '커널 최적화',     icon: '🛠️', max: 99, minVer: 2, cost: function (l) { return Math.round(3000 * Math.pow(1.24, l)); }, concept: 'ctxswitch',
+    desc: function (l) { return '전투력 +2%, 프로세스 보상 +1% (현재 +' + (l * 2) + '% / +' + l + '%) — 끝없이 투자 가능'; } },
+
   { id: 'tuning',  grp: '영구 (보안 코어)', name: '커널 튜닝', icon: '🧬', max: 10, tok: true, cost: function (l) { return 1 + l; }, concept: 'malware',
     desc: function (l) { return '이론 전투력 +4% (현재 +' + (l * 4) + '%) — 악성코드 처치 보상으로 얻는 보안 코어로 구매'; } }
 ];
@@ -79,7 +106,9 @@ OSD.VERS = [
   { name: 'TyOS 1.5', pow: 1800,  boss: null },
   { name: 'TyOS 2.0', pow: 4000,  boss: 'botnet' },
   { name: 'TyOS 3.0', pow: 8000,  boss: 'zeroday' },
-  { name: 'TyOS ∞',   pow: 12500, boss: null }
+  { name: 'TyOS 4.0', pow: 12500, boss: null },
+  { name: 'TyOS 5.0', pow: 18000, boss: null },
+  { name: 'TyOS ∞',   pow: 25000, boss: null }
 ];
 
 OSD.GRADES = [

@@ -19,8 +19,8 @@
     { id: 'sys', title: '시스템 정보', icon: '⚔️', q: null, x: 250, y: 30, w: 380, h: 440, open: false },
     { id: 'help', title: '도움말', icon: '❓', q: null, x: 140, y: 40, w: 420, h: 460, open: false }
   ];
-  var TABS = [['hw', '하드웨어'], ['sch', '스케줄러'], ['mem', '메모리'], ['sec', '보안'], ['etc', '기타']];
-  var TAB_OF = { '하드웨어': 'hw', '스케줄러': 'sch', '메모리': 'mem', '보안': 'sec', '동기화·IPC': 'etc', '영구 (보안 코어)': 'etc' };
+  var TABS = [['hw', '하드웨어'], ['sch', '스케줄러'], ['mem', '메모리'], ['sec', '보안'], ['ext', '확장'], ['etc', '기타']];
+  var TAB_OF = { '하드웨어': 'hw', '스케줄러': 'sch', '메모리': 'mem', '보안': 'sec', '확장': 'ext', '동기화·IPC': 'etc', '영구 (보안 코어)': 'etc' };
   var MAX_ROWS = 8;
   var MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Win';
 
@@ -400,7 +400,7 @@
     TABS.forEach(function (t) { byTab[t[0]] = []; buyable[t[0]] = 0; });
     OSD.UPS.forEach(function (u) {
       var tab = TAB_OF[u.grp], l = OS.lv(S, u.id), maxed = l >= u.max, c = OS.canBuy(S, u.id);
-      var locked = !maxed && !!u.req && !OS.lv(S, u.req);
+      var locked = !maxed && !!OS.lockWhy(S, u);
       var it = { u: u, l: l, maxed: maxed, c: c, locked: locked, price: maxed ? 0 : OS.cost(S, u.id) };
       byTab[tab].push(it);
       if (c.ok) buyable[tab]++;
@@ -425,8 +425,8 @@
     var btn = x.maxed ? '<button class="btn" disabled>' + (u.max > 1 ? 'MAX' : '보유 ✔') + '</button>' :
       '<button class="btn buy' + (x.c.ok ? ' good' : '') + '" data-buy="' + u.id + '"' + (x.c.ok ? '' : ' disabled') + '>' + (u.tok ? '🧿 ' : '💰 ') + fmt(x.price) + '</button>';
     return '<div class="item' + (x.c.ok || x.maxed ? '' : ' locked') + '"><div class="ig">' + u.icon + '</div><div>' +
-      '<div class="nm">' + esc(u.name) + (u.max > 1 ? ' <span class="lv">Lv ' + x.l + '/' + u.max + '</span>' : '') + Learn.qbtn(u.concept) + '</div>' +
-      '<div class="ds" title="' + esc(u.desc(x.l)) + '">' + (x.locked ? '🔒 「' + esc(OS.upDef(u.req).name) + '」 필요' : esc(u.desc(x.l))) + '</div>' +
+      '<div class="nm">' + esc(u.name) + (u.max > 1 ? ' <span class="lv">Lv ' + x.l + (u.max < 99 ? '/' + u.max : '') + '</span>' : '') + Learn.qbtn(u.concept) + '</div>' +
+      '<div class="ds" title="' + esc(u.desc(x.l)) + '">' + (x.locked ? '🔒 ' + esc(OS.lockWhy(S, u)) : esc(u.desc(x.l))) + '</div>' +
       (gain > 0 ? '<div class="gain">⚔ ' + sg(gain) + '</div>' : '') + '</div><div>' + btn + '</div></div>';
   }
 

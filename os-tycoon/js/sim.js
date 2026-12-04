@@ -46,11 +46,14 @@ OS.R = function (S) {
   var ramBase = 8 + 4 * l('ram');
   var cache = l('cache');
   return {
-    cores: 1 + l('cores'), ramBase: ramBase,
+    cores: 1 + l('cores') + l('numa'), ramBase: ramBase,
     ram: Math.max(2, ramBase - (S.mal.ramLoss || 0)),
-    speed: (1 + 0.08 * l('clock')) * (1 + 0.04 * cache),
+    speed: (1 + 0.08 * l('clock') + 0.06 * l('cooling')) * (1 + 0.04 * cache),
     csPen: Math.max(0.1, 0.5 - 0.08 * cache),
-    swapPen: l('lru') ? 0.7 : 0.45,
+    swapPen: Math.min(0.95, (l('lru') ? 0.7 : 0.45) + 0.1 * l('nvme')),
+    gpu: Math.pow(1.25, l('gpu')), qcap: 24 + 4 * l('ptable'),
+    daemon: l('daemon'), net: 1 + 0.08 * l('net'),
+    rewardMul: (1 + 0.01 * l('kopt')) * (1 + Math.min(0.5, S.rep / 800)),
     vmem: !!l('vmem'), paging: !!l('paging')
   };
 };
@@ -58,13 +61,14 @@ OS.R = function (S) {
 OS.theory = function (S, up, sched) {
   up = up || S.up; sched = sched || S.sched;
   var l = function (id) { return up[id] || 0; };
-  var t = 100 + (1 + l('cores')) * 210 + (8 + 4 * l('ram')) * 40 + l('cache') * 150 + l('clock') * 90 +
+  var t = 100 + (1 + l('cores') + l('numa')) * 210 + l('cooling') * 90 + l('gpu') * 120 + l('daemon') * 60 +
+    l('net') * 40 + l('ptable') * 40 + l('nvme') * 60 + (8 + 4 * l('ram')) * 40 + l('cache') * 150 + l('clock') * 90 +
     OSD.SCHEDS[sched].base +
     (l('vmem') ? 120 : 0) + (l('paging') ? 220 : 0) + (l('lru') ? 100 : 0) +
     l('av') * 110 + l('wall') * 100 + (l('sand') ? 150 : 0) + (l('backup') ? 150 : 0) +
     (l('detect') ? 130 : 0) + (l('heap') ? 100 : 0) +
     (l('sync_lib') ? 90 : 0) + (l('dl_avoid') ? 90 : 0) + (l('ipc_bus') ? 90 : 0);
-  return t * (1 + 0.04 * l('tuning'));
+  return t * (1 + 0.04 * l('tuning')) * (1 + 0.02 * l('kopt'));
 };
 
 OS.secScore = function (S) {
@@ -101,18 +105,22 @@ OS.alloc = function (S, p, R) {
 };
 
 /* ── 프로세스 ── */
+OS.OLD_W = 0.6;   // 해금 후 버전 1단계마다 곱해지는 낮은 단계 프로세스 가중치
 OS.spawn = function (S, R) {
   var types = Object.keys(OSD.PROCS).filter(function (k) { var d = OSD.PROCS[k]; return d.ver <= S.ver && d.mem <= R.ramBase; });
+  /* 버전이 오를수록 낮은 단계 프로세스는 드물어지고 고보상 작업의 비중이 커진다 */
+  var wt = function (k) { var d = OSD.PROCS[k]; return d.w * Math.pow(OS.OLD_W, Math.max(0, S.ver - d.ver)); };
   var tw = 0;
-  types.forEach(function (k) { tw += OSD.PROCS[k].w; });
+  types.forEach(function (k) { tw += wt(k); });
   var r = OS.rnd() * tw, key = types[0];
-  for (var i = 0; i < types.length; i++) { r -= OSD.PROCS[types[i]].w; if (r <= 0) { key = types[i]; break; } }
+  for (var i = 0; i < types.length; i++) { r -= wt(types[i]); if (r <= 0) { key = types[i]; break; } }
   var d = OSD.PROCS[key];
   var cpu = Math.max(2, Math.round(d.cpu * (0.75 + OS.rnd() * 0.5)));
   var id = S.nextId++;
   return {
     id: id, type: key, name: d.name, icon: d.icon, cpu: cpu, rem: cpu, mem: d.mem,
-    reward: Math.round(d.reward * (cpu / d.cpu)), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + 14),
+    heavy: !!d.heavy,
+    reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + 14),
     prio: d.prio, lvl: 0, slice: 0, seq: ++S.seq, slots: null, swapped: false, blocked: false,
     running: false, cs: true, late: false, wait: 0
   };
@@ -120,8 +128,10 @@ OS.spawn = function (S, R) {
 
 OS.freeProc = function (S, p) { S.procs = S.procs.filter(function (x) { return x !== p; }); };
 
+/* 대기열이 길어지면 사용자가 요청을 줄인다 (과부하 악순환 방지) */
+OS.backoff = function (S, R) { return OS.clamp(1.3 - S.procs.length / R.qcap, 0.2, 1); };
 OS.arrivalRate = function (S, R) {
-  return (0.10 + 0.02 * S.ver + Math.min(0.16, S.rep / 1500)) * (1 + 0.3 * (R.cores - 1));
+  return (0.10 + 0.02 * S.ver + Math.min(0.16, S.rep / 1500)) * (1 + 0.3 * (R.cores - 1)) * R.net * OS.backoff(S, R);
 };
 
 OS.pick = function (S, R, cand) {
@@ -206,10 +216,16 @@ OS.schedGain = function (S, sid) {
 OS.upDef = function (id) { return OSD.UPS.filter(function (u) { return u.id === id; })[0]; };
 OS.COST_MULT = 2.2;   // 전체 가격 배율 (경제 속도 조절)
 OS.cost = function (S, id) { var u = OS.upDef(id), c = u.cost(OS.lv(S, id)); return u.tok ? c : Math.round(c * OS.COST_MULT); };
+/* 잠금 사유(없으면 null): 선행 업그레이드 또는 OS 버전 */
+OS.lockWhy = function (S, u) {
+  if (u.req && !OS.lv(S, u.req)) return '「' + OS.upDef(u.req).name + '」 필요';
+  if (u.minVer && S.ver < u.minVer) return OS.verName(S, u.minVer) + ' 해금 필요';
+  return null;
+};
 OS.canBuy = function (S, id) {
-  var u = OS.upDef(id), l = OS.lv(S, id);
+  var u = OS.upDef(id), l = OS.lv(S, id), lw = OS.lockWhy(S, u);
   if (l >= u.max) return { ok: false, why: '최대' };
-  if (u.req && !OS.lv(S, u.req)) return { ok: false, why: '「' + OS.upDef(u.req).name + '」 필요' };
+  if (lw) return { ok: false, why: lw };
   var c = OS.cost(S, id);
   if (u.tok ? S.tokens < c : S.credits < c) return { ok: false, why: u.tok ? '보안 코어 부족' : '크레딧 부족' };
   return { ok: true };
@@ -297,8 +313,9 @@ OS.tick = function (S) {
   var rec = { busy: 0, work: 0, cap: 0, ok: 0, miss: 0, qw: 0 };
 
   /* 도착 */
-  if (OS.rnd() < OS.arrivalRate(S, R)) {
-    if (S.procs.length >= 24) { S.stats.dropped++; S.rep = Math.max(0, S.rep - 1); }
+  var ar = OS.arrivalRate(S, R), arrivals = Math.floor(ar) + (OS.rnd() < ar - Math.floor(ar) ? 1 : 0);
+  while (arrivals-- > 0) {
+    if (S.procs.length >= R.qcap) { S.stats.dropped++; S.rep = Math.max(0, S.rep - 1); }
     else S.procs.push(OS.spawn(S, R));
   }
 
@@ -314,7 +331,7 @@ OS.tick = function (S) {
   /* 마감 처리 */
   S.procs.slice().forEach(function (q) {
     if (!q.late && S.t > q.dl) {
-      q.late = true; S.stats.missed++; rec.miss++; S.rep = Math.max(0, S.rep - 2);
+      q.late = true; S.stats.missed++; rec.miss++; S.rep = Math.max(0, S.rep - 1);
     } else if (q.late && S.t > q.dl + (q.dl - q.arrive)) {
       S.rep = Math.max(0, S.rep - 1); OS.freeProc(S, q);
     }
@@ -327,12 +344,18 @@ OS.tick = function (S) {
   var drag = Math.min(0.7, (S.mal.cpuTax || 0) + (S.mal.scan > 0 ? 0.25 : 0));
   run.forEach(function (q) {
     if (!q.running) { q.running = true; q.cs = true; q.slice = 0; }
-    var eff = R.speed * (1 - drag) * (q.swapped ? R.swapPen : 1) * (q.cs ? 1 - R.csPen : 1);
+    var eff = R.speed * (1 - drag) * (q.swapped ? R.swapPen : 1) * (q.cs ? 1 - R.csPen : 1) * (q.heavy ? R.gpu : 1);
     q.cs = false; q.slice++;
     q.rem -= eff;
     rec.busy++; rec.cap += R.speed; rec.work += eff;
   });
   run.forEach(function (q) { if (q.rem <= 0) { if (OS.finish(S, q)) rec.ok++; } });
+
+  /* 백그라운드 데몬: 놀고 있는 코어가 수익 창출 */
+  if (R.daemon && run.length < R.cores) {
+    var idle = R.cores - run.length, dg = idle * R.speed * R.daemon * 0.1 * (1 + 0.25 * S.ver) * R.rewardMul;
+    S.credits += dg; S.inc += dg; S.idleInc = (S.idleInc || 0) + dg;
+  }
 
   /* 대기 시간 */
   var qs = 0, qn = 0;
