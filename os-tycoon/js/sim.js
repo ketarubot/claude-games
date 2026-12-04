@@ -18,7 +18,7 @@ OS.newState = function () {
     mal: { cpuTax: 0, ramLoss: 0, scan: 0 },
     read: {}, speed: 1,
     stats: { done: 0, missed: 0, kills: 0, dropped: 0, quiz: 0, quizOk: 0, wins: 0, losses: 0 },
-    log: [], toasts: [], metrics: null, delta: 0, goals: {}
+    log: [], toasts: [], metrics: null, delta: 0, goals: {}, ach: {}, bestAll: 0, verMax: 0, threat: 0, threatBest: 0
   };
 };
 
@@ -91,7 +91,7 @@ OS.R = function (S) {
 
 /* 보상 배율: 모든 보너스를 합산한 뒤 체감 함수로 상한(×3)을 둔다 */
 OS.rewardMul = function (S) {
-  var u = S.up || {}, x = 0.012 * (u.kopt || 0) + 0.015 * (u.coin || 0) + Math.min(0.3, S.rep / 1200) + 0.2 * OS.lg(S, 'lg_income');
+  var u = S.up || {}, x = 0.012 * (u.kopt || 0) + 0.015 * (u.coin || 0) + 0.01 * (OS.Goals ? OS.Goals.achCount(S) : 0) + Math.min(0.3, S.rep / 1200) + 0.2 * OS.lg(S, 'lg_income');
   return 1 + 2 * (1 - Math.exp(-x / 1.5));
 };
 OS.theory = function (S, up, sched) {
@@ -104,7 +104,7 @@ OS.theory = function (S, up, sched) {
     l('av') * 110 + l('wall') * 100 + (l('sand') ? 150 : 0) + (l('backup') ? 150 : 0) +
     (l('detect') ? 130 : 0) + (l('heap') ? 100 : 0) +
     (l('sync_lib') ? 90 : 0) + (l('dl_avoid') ? 90 : 0) + (l('ipc_bus') ? 90 : 0);
-  return t * (1 + 0.04 * l('tuning')) * (1 + 0.012 * l('kopt') + 0.008 * l('sec_inf')) * (1 + 0.08 * OS.lg(S, 'lg_power'));
+  return t * (1 + 0.04 * l('tuning')) * (1 + 0.012 * l('kopt') + 0.008 * l('sec_inf')) * (1 + 0.08 * OS.lg(S, 'lg_power')) * (1 + 0.003 * (OS.Goals ? OS.Goals.achCount(S) : 0));
 };
 
 OS.secScore = function (S) {
@@ -253,7 +253,7 @@ OS.schedGain = function (S, sid) {
 
 /* ── 구매 ── */
 OS.upDef = function (id) { return OSD.UPS.filter(function (u) { return u.id === id; })[0]; };
-OS.COST_MULT = 2.2;   // 전체 가격 배율 (경제 속도 조절)
+OS.COST_MULT = 2.6;   // 전체 가격 배율 (경제 속도 조절)
 /* 무한 라인 가격은 OS 버전(=기대 수입)에 비례해 올라, 구매 대기 시간이 일정하게 유지된다 */
 OS.econ = function (S) { return Math.pow(1.7, Math.max(0, S.ver - 2)); };
 OS.cost = function (S, id) { var u = OS.upDef(id), c = u.cost(OS.lv(S, id)); return u.tok ? c : Math.round(c * OS.COST_MULT * (u.inf ? OS.econ(S) : 1) * (OS.Goals ? OS.Goals.mk(S, 'cost') : 1)); };
@@ -283,12 +283,12 @@ OS.buy = function (S, id) {
   return true;
 };
 /* ── 커널 재설치 (프레스티지) ── */
-OS.reinstallReq = function (S) { return Math.round(25000 * Math.pow(1.3, S.gen || 0)); };
+OS.reinstallReq = function (S) { return Math.round(25000 * Math.pow(1.4, S.gen || 0)); };
 OS.reinstallGain = function (S) { return Math.floor(1.5 * Math.pow(Math.max(0, S.best) / 5000, 1.5)); };
 OS.canReinstall = function (S) { return S.best >= OS.reinstallReq(S) && !S.battle; };
 OS.reinstall = function (S) {
   if (!OS.canReinstall(S)) return false;
-  var gain = OS.reinstallGain(S), keep = ['osName', 'geo', 'hints', 'zoom', 'tokens', 'dex', 'read', 'defeated', 'stats', 'legacy', 'speed', 'log', 'toasts', 't', 'gen', 'lp'];
+  var gain = OS.reinstallGain(S), keep = ['ach', 'bestAll', 'verMax', 'threat', 'threatBest', 'osName', 'geo', 'hints', 'zoom', 'tokens', 'dex', 'read', 'defeated', 'stats', 'legacy', 'speed', 'log', 'toasts', 't', 'gen', 'lp'];
   var N = OS.newState(), tuning = S.up.tuning || 0;
   Object.keys(N).forEach(function (k) { if (keep.indexOf(k) < 0) S[k] = N[k]; });
   S.gen = (S.gen || 0) + 1; S.lp = (S.lp || 0) + gain;

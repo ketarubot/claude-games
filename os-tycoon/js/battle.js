@@ -26,13 +26,15 @@ OS.Battle = (function () {
     return keys.length ? keys[Math.floor(OS.rnd() * keys.length)] : 'virus';
   };
 
+  /* 위협 레벨: 처치할수록 적이 강해지고(끝없이) 보상도 커진다 */
+  B.scale = function (S) { return (1 + 0.1 * (S.threat || 0)) * (1 + 0.2 * Math.max(0, S.ver - 2)); };
   B.start = function (S, key) {
-    var e = OSD.ENEMIES[key], maxI = Math.round(100 + powerNow(S) * 0.05);
+    var e = OSD.ENEMIES[key], maxI = Math.round(100 + powerNow(S) * 0.05), sc = B.scale(S), hp = Math.round(e.hp * sc);
     S.battle = {
-      key: key, hp: e.hp, maxhp: e.hp, integ: maxI, maxInteg: maxI, t0: S.t,
+      key: key, hp: hp, maxhp: hp, rec: Math.round(e.rec * sc), am: Math.sqrt(sc), lvl: S.threat || 0, integ: maxI, maxInteg: maxI, t0: S.t,
       cd: { scan: 0, wall: 0, sand: 0, backup: 0 }, buf: { wall: 0, sand: 0 },
       revealed: false, timer: e.sp === 'encrypt' ? 90 : 0, paid: false, minion: 0,
-      recAt: e.rec, powAt: Math.round(powerNow(S)), log: []
+      recAt: Math.round(e.rec * sc), powAt: Math.round(powerNow(S)), log: []
     };
     blog(S.battle, e.icon + ' ' + e.name + ' 침입!');
     OS.say(S, '⚠ ' + e.name + ' 침입! 보안 센터를 확인하세요', 'bad');
@@ -49,15 +51,17 @@ OS.Battle = (function () {
   function end(S, win) {
     var b = S.battle, e = OSD.ENEMIES[b.key];
     if (win) {
-      var cr = Math.round(e.cr * (1 + 0.02 * lvl(S, 'sec_inf')) * (OS.Goals ? OS.Goals.mk(S, 'enemy') : 1)); S.credits += cr; S.tokens += e.tok; S.rep += 5;
+      var lv0 = b.lvl || 0, cr = Math.round(e.cr * (1 + 0.15 * lv0) * OS.econ(S) * (1 + 0.02 * lvl(S, 'sec_inf')) * (OS.Goals ? OS.Goals.mk(S, 'enemy') : 1)); S.credits += cr; S.tokens += e.tok + Math.floor(lv0 / 5); S.rep += 5;
+      S.threat = (S.threat || 0) + 1; S.threatBest = Math.max(S.threatBest || 0, S.threat);
       S.dex[b.key] = (S.dex[b.key] || 0) + 1;
       if (e.boss) S.defeated[b.key] = true;
       S.stats.wins++; if (OS.Goals) OS.Goals.onKill(S);
-      S.lastBattle = { win: true, name: e.name, icon: e.icon, cr: cr, tok: e.tok };
-      OS.say(S, '✅ ' + e.name + ' 처치! +' + cr + ' 크레딧, 보안 코어 +' + e.tok, 'good');
+      S.lastBattle = { win: true, name: e.name, icon: e.icon, cr: cr, tok: e.tok + Math.floor(lv0 / 5) };
+      OS.say(S, '✅ ' + e.name + ' 처치! +' + cr + ' 크레딧, 보안 코어 +' + (e.tok + Math.floor(lv0 / 5)), 'good');
       S.btCd = 250 + Math.floor(OS.rnd() * 200);
     } else {
       var loss = Math.floor(S.credits * 0.15);
+      S.threat = Math.max(0, (S.threat || 0) - 2);
       S.credits -= loss; S.rep = Math.max(0, S.rep - 5); S.stabHit += 2; S.stats.losses++;
       S.lastBattle = { win: false, name: e.name, icon: e.icon, loss: loss };
       OS.say(S, '💥 ' + e.name + '에게 패배… -' + loss + ' 크레딧', 'bad');
@@ -108,7 +112,7 @@ OS.Battle = (function () {
     b.hp -= auto;
 
     /* 적 공격 */
-    var edmg = e.atk * 0.25 * Math.sqrt(e.rec / 1000) * (1 + b.minion);
+    var edmg = e.atk * (b.am || 1) * 0.25 * Math.sqrt((b.rec || e.rec) / 1000) * (1 + b.minion);
     var red = 1, wl = lvl(S, 'wall');
     if (b.buf.wall > 0) red *= e.sp === 'zeroday' ? 0.7 : 0.4;
     red *= e.sp === 'zeroday' ? 1 - 0.04 * wl : 1 - 0.08 * wl;

@@ -458,14 +458,14 @@
       h += '<div class="res ' + (lb.win ? 'win' : 'lose') + '">' + lb.icon + ' ' + esc(lb.name) + (lb.win ? ' 처치! +' + fmt(lb.cr) + '💰 🧿' + lb.tok : ' 패배… -' + fmt(lb.loss) + '💰') + '</div>';
     }
     if (b) {
-      var e = OSD.ENEMIES[b.key], P = Math.round(S.power), ratio = P / e.rec;
+      var e = OSD.ENEMIES[b.key], P = Math.round(S.power), ratio = P / (b.rec || e.rec);
       var cmp = ratio >= 1.15 ? 'adv' : ratio >= 0.85 ? 'even' : 'dis';
       h += '<div class="enemy"><div class="ei">' + e.icon + '</div><div><div class="en" data-tip="' + esc(e.desc) + '">' + esc(e.name) + Learn.qbtn(e.concept) + '</div>' +
         '<div class="mlabel"><span>적 HP</span><span>' + Math.max(0, Math.round(b.hp)) + ' / ' + b.maxhp + '</span></div><div class="meter hp"><i style="width:' + Math.max(0, b.hp / b.maxhp * 100) + '%"></i></div>' +
         '<div class="mlabel"><span>무결성</span><span>' + Math.max(0, Math.round(b.integ)) + ' / ' + b.maxInteg + '</span></div><div class="meter integ"><i style="width:' + Math.max(0, b.integ / b.maxInteg * 100) + '%"></i></div>' +
         (e.sp === 'encrypt' && b.timer > 0 ? '<div class="mlabel"><span>🔒 암호화까지</span><span>' + Math.ceil(b.timer * OSD.TICK) + '초</span></div><div class="meter tm"><i style="width:' + (b.timer / 90 * 100) + '%"></i></div>' : '') +
         '</div></div>';
-      h += '<div class="power-cmp ' + cmp + '">권장 ' + fmt(e.rec) + ' / 내 ' + fmt(P) + ' — ' + (cmp === 'adv' ? '유리' : cmp === 'even' ? '비등' : '불리') + '</div>';
+      h += '<div class="power-cmp ' + cmp + '">위협 Lv ' + (b.lvl || 0) + ' · 권장 ' + fmt(b.rec || e.rec) + ' / 내 ' + fmt(P) + ' — ' + (cmp === 'adv' ? '유리' : cmp === 'even' ? '비등' : '불리') + '</div>';
       var sk = [['scan', '💉 백신 스캔', '큰 피해·정체 노출 (CPU 점유)', true], ['wall', '🧱 방화벽', '6초간 피해 감소', true],
         ['sand', '📦 샌드박스', '특수능력 봉쇄', !!S.up.sand], ['backup', '🗄️ 백업 복구', '무결성 회복', !!S.up.backup]].filter(function (s) { return s[3]; });
       h += '<div class="skills">' + sk.map(function (s) {
@@ -476,7 +476,7 @@
       h += '<div class="blog">' + (b.log.length ? b.log.slice(-2).map(esc).join('<br>') : '자동 공격 진행 중…') + '</div>';
     } else {
       var nv = OS.Battle.needsBoss(S);
-      h += '<div class="line">🟢 감시 중 — 악성코드가 침입하면 전투가 시작됩니다.' + (nv ? '<br>⚠ ' + esc(OSD.ENEMIES[nv].name) + ' 처치 시 다음 OS 버전 해금' : '') + '</div>';
+      h += '<div class="line">🟢 감시 중 — 악성코드가 침입하면 전투가 시작됩니다.<br>☠ 위협 레벨 ' + (S.threat || 0) + ' (최고 ' + (S.threatBest || 0) + ') — 처치할수록 적과 보상이 커집니다.' + (nv ? '<br>⚠ ' + esc(OSD.ENEMIES[nv].name) + ' 처치 시 다음 OS 버전 해금' : '') + '</div>';
     }
     var known = Object.keys(S.dex).length;
     h += '<button class="btn fold" data-dex="1">' + (ui.dex ? '▾' : '▸') + ' 악성코드 도감 (' + known + '/' + Object.keys(OSD.ENEMIES).length + ')</button>';
@@ -534,6 +534,11 @@
     h += '<button class="btn fold" data-rec="1">' + (ui.rec ? '▾' : '▸') + ' 기록</button>';
     if (ui.rec) h += '<div class="line">완료 ' + fmt(S.stats.done) + ' · 지각 ' + fmt(S.stats.missed) + ' · 최고 전투력 ' + fmt(S.best) + '<br>악성코드 ' + S.stats.wins + '승 ' + S.stats.losses + '패 · 사고 대처 ' + S.stats.quizOk + '/' + S.stats.quiz +
       '<br>보안 코어 🧿 ' + S.tokens + ' · 읽은 개념 ' + Learn.readCount() + '/' + Object.keys(OSD.CONCEPTS).length + '</div>';
+    h += '<button class="btn fold" data-achb="1">' + (ui.ach ? '▾' : '▸') + ' 🏆 업적 (' + OS.Goals.achCount(S) + '/' + OS.Goals.ACH.length + ')</button>';
+    if (ui.ach) h += '<div class="line">' + OS.Goals.ACH.map(function (a) {
+      var got = S.ach && S.ach[a.id];
+      return '<div style="opacity:' + (got ? 1 : 0.5) + '">' + (got ? '🏆' : '🔒') + ' ' + esc(a.text) + (got ? '' : ' <small>(' + fmt(Math.min(a.f(S), a.n)) + '/' + fmt(a.n) + ')</small>') + '</div>';
+    }).join('') + '<small>업적 1개당 보상 +1%·전투력 +0.3% (합산)</small></div>';
     h += '<div class="small-links"><button data-act2="zoom" data-tip="화면 요소 크기 (최대 1.5배). 클릭할 때마다 자동 → 100% → 125% → 150%">화면 크기: ' + (S.zoom === 'auto' ? '자동 ×' + Z : Math.round(S.zoom * 100) + '%') + '</button><button data-act2="rename">OS 이름 변경</button><button data-act2="save">저장</button><button data-act2="reset">초기화</button></div>';
     setHTML('w_sys', wins.sys.body, h);
   }
@@ -632,6 +637,7 @@
     if ((el = t.closest('[data-tab]'))) { ui.tab = el.getAttribute('data-tab'); ui.fold = false; renderAll(); return; }
     if (t.closest('[data-fold]')) { ui.fold = !ui.fold; renderAll(); return; }
     if (t.closest('[data-dex]')) { ui.dex = !ui.dex; renderAll(); return; }
+    if (t.closest('[data-achb]')) { ui.ach = !ui.ach; renderAll(); return; }
     if (t.closest('[data-rec]')) { ui.rec = !ui.rec; renderAll(); return; }
     if ((el = t.closest('[data-buy]'))) {
       var uid = el.getAttribute('data-buy'), gain = OS.previewGain(S, uid);

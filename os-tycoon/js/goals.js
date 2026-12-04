@@ -117,5 +117,34 @@ OS.Goals = (function () {
       if (g.active && S.t >= g.exp) { OS.say(S, '📜 계약 기한 만료…', 'bad'); g.active = null; g.cd = 240; }
     } else if (!g.offers.length && --g.cd <= 0) genOffers(S);
   };
+
+  /* ── 업적 (단계형, 영구 소폭 보너스) ── */
+  var FAM = [
+    { k: 'done',   icon: '📦', f: function (S) { return S.stats.done; },                 t: [100, 500, 2000, 10000, 50000, 200000], text: function (n) { return '프로세스 ' + n.toLocaleString('ko-KR') + '개 완료'; } },
+    { k: 'quiz',   icon: '🧠', f: function (S) { return S.stats.quizOk; },               t: [5, 20, 60, 150, 400],                  text: function (n) { return '사고 ' + n + '건 정답 해결'; } },
+    { k: 'wins',   icon: '🦠', f: function (S) { return S.stats.wins; },                 t: [3, 10, 30, 100, 300],                  text: function (n) { return '악성코드 ' + n + '마리 처치'; } },
+    { k: 'gen',    icon: '🔁', f: function (S) { return S.gen || 0; },                   t: [1, 2, 3, 5, 8, 12],                    text: function (n) { return '커널 ' + n + '회 재설치'; } },
+    { k: 'ver',    icon: '🏷️', f: function (S) { return S.verMax || 0; },                t: [2, 4, 6, 8, 10, 14],                   text: function (n) { return 'OS 버전 ' + n + ' 단계 도달'; } },
+    { k: 'threat', icon: '☠️', f: function (S) { return S.threatBest || 0; },            t: [5, 15, 30, 60, 100],                   text: function (n) { return '위협 레벨 ' + n + ' 달성'; } },
+    { k: 'ctr',    icon: '📜', f: function (S) { return (S.goals && S.goals.done) || 0; }, t: [3, 10, 30, 100],                      text: function (n) { return '계약 ' + n + '건 완료'; } },
+    { k: 'power',  icon: '⚔️', f: function (S) { return Math.max(S.bestAll || 0, S.best || 0); }, t: [5000, 10000, 25000, 50000, 100000, 250000], text: function (n) { return '전투력 ' + n.toLocaleString('ko-KR') + ' 달성'; } },
+    { k: 'dex',    icon: '📖', f: function (S) { return Object.keys(S.dex || {}).length; }, t: [3, 6, 9, 12],                       text: function (n) { return '악성코드 도감 ' + n + '종 등록'; } },
+    { k: 'read',   icon: '🎓', f: function (S) { return Object.keys(S.read || {}).length; }, t: [5, 15, 30],                       text: function (n) { return 'OS 개념 ' + n + '개 읽기'; } }
+  ];
+  G.ACH = [];
+  FAM.forEach(function (fm) {
+    fm.t.forEach(function (n, i) { G.ACH.push({ id: fm.k + i, icon: fm.icon, text: fm.text(n), n: n, f: fm.f }); });
+  });
+  G.achCount = function (S) { return Object.keys(S.ach || {}).length; };
+  G.achTick = function (S) {
+    if (!S.ach) S.ach = {};
+    if (S.ver > (S.verMax || 0)) S.verMax = S.ver;
+    if (S.best > (S.bestAll || 0)) S.bestAll = S.best;
+    G.ACH.forEach(function (a) {
+      if (!S.ach[a.id] && a.f(S) >= a.n) { S.ach[a.id] = true; OS.say(S, '🏆 업적 달성: ' + a.text, 'good'); }
+    });
+  };
+  var _tick = G.tick;
+  G.tick = function (S) { _tick(S); if (S.t % 20 === 0) G.achTick(S); };
   return G;
 })();
