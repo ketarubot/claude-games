@@ -24,7 +24,7 @@
   var MAX_ROWS = 8;
 
   var wins = {}, cache = {}, zTop = 10, frontId = null, pressing = false;
-  var ui = { tab: 'hw', fold: false, dex: false, rec: false, open: {} };
+  var ui = { tab: 'hw', fold: false, dex: false, rec: false, open: {}, dd: false };
 
   function setHTML(key, el, html) { if (cache[key] !== html) { cache[key] = html; el.innerHTML = html; } }
   function R() { return OS.R(S); }
@@ -140,11 +140,14 @@
 
     /* 스케줄러 드롭다운 (보유한 것만) */
     var opts = Object.keys(OSD.SCHEDS).filter(function (k) { return k === 'fcfs' || S.up['sched_' + k]; });
-    var sb = '<select id="schedSel" aria-label="스케줄러"' + (opts.length < 2 ? ' disabled data-tip="커널 상점에서 새 스케줄러를 해금하세요"' : '') + '>' +
-      opts.map(function (k) {
-        var d = OSD.SCHEDS[k];
-        return '<option value="' + k + '"' + (S.sched === k ? ' selected' : '') + '>' + d.name + (S.sched === k ? '' : ' (' + sg(OS.schedGain(S, k)) + ')') + '</option>';
-      }).join('') + '</select>';
+    var one = opts.length < 2, open = ui.dd && !one;
+    var sb = '<div class="dd"><button class="btn dd-btn" data-dd="1" aria-haspopup="listbox" aria-expanded="' + open + '"' +
+      (one ? ' disabled data-tip="커널 상점에서 새 스케줄러를 해금하세요"' : '') + '><span>' + OSD.SCHEDS[S.sched].name + '</span><i>▾</i></button>' +
+      (open ? '<div class="dd-list" role="listbox">' + opts.map(function (k) {
+        var d = OSD.SCHEDS[k], cur = S.sched === k;
+        return '<button class="dd-opt' + (cur ? ' on' : '') + '" role="option" aria-selected="' + cur + '" data-sched="' + k + '" data-tip="' + esc(d.desc) + '">' +
+          '<span>' + (cur ? '✔ ' : '') + d.name + '</span>' + (cur ? '' : '<small>' + sg(OS.schedGain(S, k)) + '</small>') + '</button>';
+      }).join('') + '</div>' : '') + '</div>';
     setHTML('sched', $('#schedSelBox'), sb);
     $('#speedBtn').textContent = '×' + S.speed;
 
@@ -327,12 +330,13 @@
 
   function menu(show) { $('#startMenu').hidden = !show; }
 
-  document.addEventListener('change', function (e) {
-    if (e.target.id === 'schedSel') { OS.setSched(S, e.target.value); cache.sched = null; renderAll(); }
-  });
+  document.addEventListener('keydown', function (e) { if (e.key === 'Escape' && ui.dd) { ui.dd = false; renderAll(); } });
 
   document.addEventListener('click', function (e) {
     var t = e.target, el;
+    if (t.closest('[data-dd]')) { ui.dd = !ui.dd; renderAll(); return; }
+    if ((el = t.closest('[data-sched]'))) { OS.setSched(S, el.getAttribute('data-sched')); ui.dd = false; renderAll(); return; }
+    if (ui.dd) { ui.dd = false; renderAll(); }
     if (t.closest('#startBtn')) { menu($('#startMenu').hidden); return; }
     var wasMenu = !$('#startMenu').hidden;
     if (wasMenu) menu(false);

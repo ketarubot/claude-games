@@ -255,3 +255,17 @@ h5 { margin: 10px 0 4px; font-size: 12px; color: var(--nav); }
   .ph, .prow { grid-template-columns: 1fr 70px 44px 26px; }
   #startMenu { bottom: 44px; }
 }
+
+/* 스케줄러 드롭다운 (select 대체) */
+.dd { position: relative; display: inline-block; }
+.dd-btn { display: flex; align-items: center; gap: 8px; min-width: 120px; justify-content: space-between; background: #fff;
+  border-color: var(--dk) var(--hi) var(--hi) var(--dk); }
+.dd-btn i { font-style: normal; font-size: 10px; color: var(--nav); }
+.dd-btn[aria-expanded="true"] { background: #eef3ff; }
+.dd-list { position: absolute; left: 0; top: calc(100% + 2px); z-index: 20; min-width: 100%; width: max-content; padding: 2px; background: var(--face);
+  border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi); box-shadow: 3px 3px 0 rgba(0,0,0,.35); }
+.dd-opt { display: flex; justify-content: space-between; gap: 16px; align-items: center; width: 100%; padding: 6px 10px; min-height: 30px; text-align: left; background: transparent; border: 0; }
+.dd-opt small { color: #2e7a35; font-size: 11px; } .dd-opt small:empty { display: none; }
+.dd-opt.on { font-weight: bold; background: #f1efe6; }
+.dd-opt:hover, .dd-opt:focus-visible { background: var(--nav); color: #fff; outline: none; }
+.dd-opt:hover small, .dd-opt:focus-visible small { color: #cfe9d2; }
