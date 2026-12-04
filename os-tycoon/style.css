@@ -307,3 +307,15 @@ body.ev #desk::after { content: ''; position: absolute; inset: 0; background: rg
   #evbox { top: auto; left: 6px; right: 6px; bottom: 46px; transform: none; width: auto; max-height: 82%; }
   .qtext { font-size: 15px; } .evc.q .eo { font-size: 14px; }
 }
+
+/* ── 창 크기 조절 핸들 ── */
+.rz { position: absolute; z-index: 5; touch-action: none; }
+.rz-n, .rz-s { left: 10px; right: 10px; height: 6px; cursor: ns-resize; }
+.rz-e, .rz-w { top: 10px; bottom: 10px; width: 6px; cursor: ew-resize; }
+.rz-n { top: -3px; } .rz-s { bottom: -3px; } .rz-e { right: -3px; } .rz-w { left: -3px; }
+.rz-ne, .rz-nw, .rz-se, .rz-sw { width: 14px; height: 14px; }
+.rz-ne { top: -3px; right: -3px; cursor: nesw-resize; } .rz-sw { bottom: -3px; left: -3px; cursor: nesw-resize; }
+.rz-nw { top: -3px; left: -3px; cursor: nwse-resize; } .rz-se { bottom: -3px; right: -3px; cursor: nwse-resize; }
+.rz-se::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px;
+  background: linear-gradient(135deg, transparent 50%, #7d7a72 50%, #7d7a72 60%, transparent 60%, transparent 72%, #7d7a72 72%, #7d7a72 82%, transparent 82%); }
+@media (max-width: 760px) { .rz { display: none; } }

@@ -37,9 +37,11 @@
       var el = document.createElement('div');
       el.className = 'win'; el.id = 'w-' + d.id; el.hidden = !d.open;
       el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; el.style.width = d.w + 'px'; el.style.height = d.h + 'px';
+      if (S.geo && S.geo[d.id]) applyGeo(el, S.geo[d.id]);
       el.innerHTML = '<div class="tb"><span class="ti">' + d.icon + ' ' + d.title + '</span><span class="tbtn">' +
         (d.q ? '<button data-learn="' + d.q + '" title="개념 설명">?</button>' : '') +
-        '<button data-wclose="' + d.id + '" aria-label="닫기">✕</button></span></div><div class="wbody"></div>';
+        '<button data-wclose="' + d.id + '" aria-label="닫기">✕</button></span></div><div class="wbody"></div>' +
+        ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(function (k) { return '<i class="rz rz-' + k + '" data-dir="' + k + '"></i>'; }).join('');
       host.appendChild(el);
       wins[d.id] = { d: d, el: el, body: el.querySelector('.wbody'), tb: el.querySelector('.tb') };
 
@@ -50,6 +52,7 @@
 
       el.addEventListener('pointerdown', function () { raise(d.id); }, true);
       initDrag(d.id);
+      initResize(d.id);
     });
     wins.task.body.innerHTML =
       '<div class="cores" id="coresRow"></div>' +
@@ -94,6 +97,45 @@
     }
     renderTaskbar();
   }
+  /* ── 창 크기·위치 (저장됨) ── */
+  var MIN_W = 260, MIN_H = 160;
+  function deskSize() { var d = $('#desk'); return { w: d.clientWidth, h: d.clientHeight }; }
+  function applyGeo(el, g) {
+    var D = deskSize(), n = function (v, f) { return typeof v === 'number' && isFinite(v) ? v : f; };
+    var w = Math.min(D.w, Math.max(MIN_W, n(g.w, 400))), h = Math.min(D.h, Math.max(MIN_H, n(g.h, 400)));
+    var x = Math.min(D.w - w, Math.max(0, n(g.x, 0))), y = Math.min(D.h - h, Math.max(0, n(g.y, 0)));
+    el.style.left = x + 'px'; el.style.top = y + 'px'; el.style.width = w + 'px'; el.style.height = h + 'px';
+  }
+  function saveGeo(id) {
+    var el = wins[id].el;
+    S.geo[id] = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+    Save.save(S);
+  }
+  function initResize(id) {
+    var w = wins[id], st = null;
+    Array.prototype.forEach.call(w.el.querySelectorAll('.rz'), function (h) {
+      h.addEventListener('pointerdown', function (e) {
+        if (isMobile()) return;
+        e.preventDefault(); e.stopPropagation(); raise(id);
+        st = { dir: h.getAttribute('data-dir'), sx: e.clientX, sy: e.clientY, x: w.el.offsetLeft, y: w.el.offsetTop, w: w.el.offsetWidth, h: w.el.offsetHeight };
+        h.setPointerCapture(e.pointerId); pressing = true;
+      });
+      h.addEventListener('pointermove', function (e) {
+        if (!st) return;
+        var D = deskSize(), dx = e.clientX - st.sx, dy = e.clientY - st.sy, d = st.dir;
+        var x = st.x, y = st.y, nw = st.w, nh = st.h;
+        if (d.indexOf('e') >= 0) nw = Math.min(D.w - st.x, Math.max(MIN_W, st.w + dx));
+        if (d.indexOf('s') >= 0) nh = Math.min(D.h - st.y, Math.max(MIN_H, st.h + dy));
+        if (d.indexOf('w') >= 0) { var right = st.x + st.w; x = Math.min(right - MIN_W, Math.max(0, st.x + dx)); nw = right - x; }
+        if (d.indexOf('n') >= 0) { var bottom = st.y + st.h; y = Math.min(bottom - MIN_H, Math.max(0, st.y + dy)); nh = bottom - y; }
+        w.el.style.left = x + 'px'; w.el.style.top = y + 'px'; w.el.style.width = nw + 'px'; w.el.style.height = nh + 'px';
+      });
+      var end = function () { if (!st) return; st = null; unpressSoon(); saveGeo(id); renderAll(); };
+      h.addEventListener('pointerup', end); h.addEventListener('pointercancel', end);
+    });
+  }
+  function unpressSoon() { setTimeout(function () { pressing = false; }, 40); }
+
   function initDrag(id) {
     var w = wins[id], sx, sy, ox, oy, on = false;
     w.tb.addEventListener('pointerdown', function (e) {
@@ -108,7 +150,7 @@
       var ny = Math.max(0, Math.min(desk.clientHeight - 30, oy + e.clientY - sy));
       w.el.style.left = nx + 'px'; w.el.style.top = ny + 'px';
     });
-    var end = function () { on = false; };
+    var end = function () { if (on) { on = false; saveGeo(id); } };
     w.tb.addEventListener('pointerup', end); w.tb.addEventListener('pointercancel', end);
   }
 

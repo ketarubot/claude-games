@@ -8,7 +8,7 @@ OS.clamp = function (x, a, b) { return x < a ? a : x > b ? b : x; };
 
 OS.newState = function () {
   return {
-    t: 0, credits: 60, rep: 0, tokens: 0, osName: 'TyOS',
+    t: 0, credits: 60, rep: 0, tokens: 0, osName: 'TyOS', geo: {},
     best: 0, power: 0, powerInst: 0, ver: 0,
     up: {}, sched: 'fcfs',
     procs: [], seq: 0, nextId: 1,
