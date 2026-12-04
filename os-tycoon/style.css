@@ -283,3 +283,7 @@ h5 { margin: 10px 0 4px; font-size: 12px; color: var(--nav); }
 .pulse-up { animation: pup .6s ease-out; } .pulse-down { animation: pdn .6s ease-out; }
 @keyframes pup { 0% { background: #7dff7d; } 100% { background: transparent; } }
 @keyframes pdn { 0% { background: #ff9a92; } 100% { background: transparent; } }
+
+/* 배지 라벨: 숫자가 OS 전투력임을 표시 */
+#badge .bl { display: block; font-size: 11px; letter-spacing: 1px; color: #9fd0ff; }
+@media (max-width: 760px) { #badge { text-align: center; } #badge .bl { font-size: 9px; letter-spacing: 0; line-height: 1.1; } }
