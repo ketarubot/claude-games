@@ -18,7 +18,7 @@ OS.newState = function () {
     mal: { cpuTax: 0, ramLoss: 0, scan: 0 },
     read: {}, speed: 1,
     stats: { done: 0, missed: 0, kills: 0, dropped: 0, quiz: 0, quizOk: 0, wins: 0, losses: 0 },
-    log: [], toasts: [], metrics: null, delta: 0, goals: {}, ach: {}, bestAll: 0, verMax: 0, threat: 0, threatBest: 0
+    log: [], toasts: [], metrics: null, delta: 0, goals: {}, combo: 0, recentQ: [], ach: {}, bestAll: 0, verMax: 0, threat: 0, threatBest: 0
   };
 };
 
@@ -326,7 +326,12 @@ OS.kill = function (S, id) {
 
 /* ── 퀴즈 이벤트 ── */
 OS.spawnEvent = function (S) {
-  var sc = OSD.SCEN[Math.floor(OS.rnd() * OSD.SCEN.length)];
+  /* 최근 8문항은 피해서 출제 */
+  S.recentQ = S.recentQ || [];
+  var pool = OSD.SCEN.filter(function (q) { return S.recentQ.indexOf(q.id) < 0; });
+  if (!pool.length) pool = OSD.SCEN;
+  var sc = pool[Math.floor(OS.rnd() * pool.length)];
+  S.recentQ.push(sc.id); if (S.recentQ.length > 8) S.recentQ.shift();
   var upId = OSD.EV_UP[sc.kind];
   var reward = Math.round((40 + 30 * (S.ver + 1)) * (1 + 0.04 * OS.lv(S, 'quiz_inf')) * (OS.Goals ? OS.Goals.mk(S, 'quiz') : 1));
   if (upId && S.up[upId]) {
@@ -334,11 +339,20 @@ OS.spawnEvent = function (S) {
     OS.say(S, '「' + sc.title + '」 — 자동으로 해결됨 (+' + Math.round(reward / 2) + ')', 'info');
     return;
   }
+  var ac = 0.15 * OS.lg(S, 'lg_autoq');
+  if (ac > 0 && OS.rnd() < ac) {
+    var half = Math.round(reward / 2);
+    S.credits += half;
+    OS.say(S, '🤖 「' + sc.title + '」 — 자동 대응 완료 (+' + half + ')', 'info');
+    return;
+  }
   // 옵션 순서 섞기
   var order = sc.opts.map(function (_, i) { return i; });
   for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(OS.rnd() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
   S.event = { id: sc.id, kind: sc.kind, order: order, t0: S.t, ttl: 120, reward: reward };
 };
+/* 사고 연속 정답 콤보: 보상 +10%씩, 최대 ×3 */
+OS.comboMul = function (S) { return Math.min(3, 1 + 0.1 * Math.max(0, (S.combo || 0) - 1)); };
 OS.scenOf = function (id) { return OSD.SCEN.filter(function (s) { return s.id === id; })[0]; };
 OS.answer = function (S, optIdx) {
   var ev = S.event;
@@ -347,11 +361,13 @@ OS.answer = function (S, optIdx) {
   var ok = !!o[1], why = o[2];
   S.stats.quiz++;
   if (ok) {
-    S.stats.quizOk++; S.credits += ev.reward; S.stabHit = Math.max(0, S.stabHit - 1);
-    OS.say(S, '사고 해결! +' + ev.reward + ' 크레딧', 'good');
+    S.combo = (S.combo || 0) + 1; S.stats.bestCombo = Math.max(S.stats.bestCombo || 0, S.combo);
+    var cm = OS.comboMul(S), rw = Math.round(ev.reward * cm);
+    S.stats.quizOk++; S.credits += rw; S.stabHit = Math.max(0, S.stabHit - 1);
+    OS.say(S, '사고 해결! +' + rw + ' 크레딧' + (S.combo > 1 ? ' (🔥 콤보 ×' + cm.toFixed(1) + ')' : ''), 'good');
   } else {
     var loss = Math.round(Math.min(S.credits * 0.1, 100 + 50 * S.ver));
-    S.credits -= loss; S.stabHit += 1.5;
+    S.combo = 0; S.credits -= loss; S.stabHit += 1.5;
     OS.say(S, '잘못된 대처… -' + loss + ' 크레딧', 'bad');
   }
   if (OS.Goals) OS.Goals.onQuiz(S, ok);
@@ -362,7 +378,7 @@ OS.answer = function (S, optIdx) {
 OS.eventTimeout = function (S) {
   var ev = S.event, sc = OS.scenOf(ev.id);
   var loss = Math.round(Math.min(S.credits * 0.05, 60 + 30 * S.ver));
-  S.credits -= loss; S.stabHit += 1;
+  S.combo = 0; S.credits -= loss; S.stabHit += 1;
   S.stats.quiz++;
   OS.say(S, '「' + sc.title + '」 방치! -' + loss, 'bad');
   var good = sc.opts.filter(function (o) { return o[1]; })[0];

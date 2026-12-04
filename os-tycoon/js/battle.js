@@ -136,6 +136,13 @@ OS.Battle = (function () {
       }
     }
 
+    /* 자동 방어 (레거시) */
+    if (OS.lg(S, 'lg_autosk') && S.battle === b) {
+      if (b.cd.wall <= 0) B.skill(S, 'wall');
+      if (b.cd.scan <= 0) B.skill(S, 'scan');
+      if (lvl(S, 'backup') && b.cd.backup <= 0 && b.integ < b.maxInteg * 0.5) B.skill(S, 'backup');
+    }
+
     if (b.hp <= 0) end(S, true);
     else if (b.integ <= 0) end(S, false);
   };

@@ -556,7 +556,7 @@
     if (ev) {
       var sc = OS.scenOf(ev.id), left = Math.max(0, ev.ttl - (S.t - ev.t0));
       h = '<div class="evc q"><div class="tb"><span class="ti">⚠ ' + esc(OSD.EV_NAME[ev.kind]) + ' 사고 — ' + esc(sc.title) + '</span><span class="tbtn">' + Learn.qbtn(sc.learn, '? 개념') + '</span></div><div class="eb">' +
-        '<div class="tline"><span>남은 시간 <b id="evSec"></b></span><span>정답 보상 +' + ev.reward + ' 💰</span></div>' +
+        '<div class="tline"><span>남은 시간 <b id="evSec"></b></span><span>정답 보상 +' + Math.round(ev.reward * OS.comboMul({ combo: (S.combo || 0) + 1 })) + ' 💰' + (S.combo ? ' · 🔥 연속 ' + S.combo : '') + '</span></div>' +
         '<div class="timer"><i id="evBar"></i></div>' +
         '<p class="qtext">' + esc(sc.text) + '</p>' +
         ev.order.map(function (oi, i) { return '<button class="btn eo" data-ans="' + i + '"><b class="ol">' + 'ABC'.charAt(i) + '</b><span>' + esc(sc.opts[oi][0]) + '</span></button>'; }).join('') + '</div></div>';

@@ -2,7 +2,7 @@
 /* 운영체제 타이쿤 — localStorage 저장/불러오기, 오프라인 보정 */
 var Save = (function () {
   var KEY = 'os-tycoon-v1';
-  var FIELDS = ['t', 'credits', 'rep', 'tokens', 'best', 'power', 'ver', 'up', 'sched', 'defeated', 'dex', 'read', 'stats', 'cps', 'speed', 'stabHit', 'osName', 'geo', 'hints', 'zoom', 'gen', 'lp', 'legacy', 'goals', 'ach', 'bestAll', 'verMax', 'threat', 'threatBest'];
+  var FIELDS = ['t', 'credits', 'rep', 'tokens', 'best', 'power', 'ver', 'up', 'sched', 'defeated', 'dex', 'read', 'stats', 'cps', 'speed', 'stabHit', 'osName', 'geo', 'hints', 'zoom', 'gen', 'lp', 'legacy', 'goals', 'ach', 'bestAll', 'verMax', 'threat', 'threatBest', 'combo'];
   var SV = {};
 
   SV.save = function (S) {
