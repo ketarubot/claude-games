@@ -577,6 +577,17 @@
     }
   }
 
+  /* 답변 결과 카드: 3초 동안 아무 조작이 없으면 자동으로 닫힘 (카드 위 마우스 이동·클릭·터치·키 입력 시 다시 3초) */
+  var RES_MS = 3000, resFor = null, resUntil = 0;
+  function resTouch() { resUntil = Date.now() + RES_MS; }
+  ['pointermove', 'pointerdown', 'keydown', 'focusin'].forEach(function (ev) { $('#evbox').addEventListener(ev, resTouch); });
+  setInterval(function () {
+    if (!S.lastEvent || S.event) { resFor = null; return; }
+    if (resFor !== S.lastEvent) { resFor = S.lastEvent; resTouch(); return; }
+    if (!$('#modalRoot').hidden) { resTouch(); return; }   // 개념 창을 보는 동안은 유지
+    if (Date.now() > resUntil) { S.lastEvent = null; resFor = null; renderAll(); }
+  }, 250);
+
   function renderToasts() {
     if (!S.toasts.length) return;
     var box = $('#toasts');
