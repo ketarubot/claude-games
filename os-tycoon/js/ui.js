@@ -308,8 +308,7 @@
     setText($('#trRep'), '★ ' + S.rep);
     delta('#trCr', 'cr', S.credits);
     delta('#trRep', 'rep', S.rep);
-    var ra = Math.round(Math.min(1, S.rep / 240) * 100), rb = Math.round(Math.min(1, S.rep / 360) * 100);
-    var tip = '평판 — 도착률 보너스 ' + ra + '% (평판 240에서 최대), 보상 보너스 ' + rb + '% (평판 360에서 최대, 최대 시 약 +36%). 마감 내 완료 +1 · 악성코드 처치 +5 / 지각·드롭 -1 · 전투 패배 -5';
+    var tip = '평판 ★ ' + S.rep + ' — 클릭하면 시스템 정보에서 효과를 자세히 봅니다';
     if ($('#trRep').getAttribute('data-tip') !== tip) $('#trRep').setAttribute('data-tip', tip);
   }
   /* 자원 증감 표시: 숫자 위로 +N / -N 이 떠오르고 항목이 잠깐 반짝임 */
@@ -584,6 +583,13 @@
     h += '<h5>효율 지표 (최근 60초)</h5>' + bars.map(function (b) {
       return '<div class="sbar" data-tip="' + esc(b[2]) + '"><span>' + b[0] + '</span><div class="meter"><i style="width:' + Math.round(b[1] * 100) + '%"></i></div><span class="v">' + Math.round(b[1] * 100) + '</span></div>';
     }).join('');
+    var A = OSD.BAL.arrival, W = OSD.BAL.reward, RP = OSD.BAL.rep;
+    var rA = Math.min(A.repCap, S.rep / A.repDiv), rW = Math.min(W.repCap, S.rep / W.repDiv);
+    var needA = Math.round(A.repCap * A.repDiv), needW = Math.round(W.repCap * W.repDiv);
+    h += '<h5>★ 평판 ' + fmt(S.rep) + '</h5>' +
+      '<div class="sbar"><span>도착률</span><div class="meter"><i style="width:' + Math.round(Math.min(1, S.rep / needA) * 100) + '%"></i></div><span class="v">+' + (rA * 100).toFixed(1) + '%p</span></div>' +
+      '<div class="sbar"><span>보상</span><div class="meter"><i style="width:' + Math.round(Math.min(1, S.rep / needW) * 100) + '%"></i></div><span class="v">+' + (rW * 100).toFixed(0) + '%p</span></div>' +
+      '<div class="line"><small>도착률은 평판 ' + needA + ', 보상은 ' + needW + '에서 최대. 마감 내 완료 +' + RP.ontime + ' · 처치 +' + RP.battleWin + ' / 지각·드롭 −' + RP.late + ' · 전투 패배 −' + RP.battleLoss + '</small></div>';
     h += '<div class="line">' + esc(OS.verName(S, S.ver)) + (nv ? ' → ' + esc(OS.verName(S, S.ver + 1)) + ': 전투력 ' + fmt(nv.pow) + (nv.boss ? ' + ' + esc(OSD.ENEMIES[nv.boss].name) + ' 처치' : '') + (S.best >= nv.pow ? ' (전투력 달성)' : '') : '') + '</div>';
     h += reinstallBlock();
     h += '<button class="btn fold" data-rec="1">' + (ui.rec ? '▾' : '▸') + ' 기록</button>';
