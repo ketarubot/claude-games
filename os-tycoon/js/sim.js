@@ -349,7 +349,7 @@ OS.spawnEvent = function (S) {
   // 옵션 순서 섞기
   var order = sc.opts.map(function (_, i) { return i; });
   for (var i = order.length - 1; i > 0; i--) { var j = Math.floor(OS.rnd() * (i + 1)); var t = order[i]; order[i] = order[j]; order[j] = t; }
-  S.event = { id: sc.id, kind: sc.kind, order: order, t0: S.t, ttl: 120, reward: reward };
+  S.event = { id: sc.id, kind: sc.kind, order: order, t0: S.t, ttl: 120, left: 120, reward: reward };
 };
 /* 사고 연속 정답 콤보: 보상 +10%씩, 최대 ×3 */
 OS.comboMul = function (S) { return Math.min(3, 1 + 0.1 * Math.max(0, (S.combo || 0) - 1)); };
@@ -453,7 +453,8 @@ OS.tick = function (S) {
   if (OS.Goals) OS.Goals.tick(S);
 
   /* 퀴즈 이벤트 */
-  if (S.event) { if (S.t - S.event.t0 > S.event.ttl) OS.eventTimeout(S); }
+  /* 문제 제한 시간은 게임 속도(×2, ×4)와 무관하게 실제 시간 기준: 틱마다 1/속도만큼만 줄인다 */
+  if (S.event) { S.event.left = (S.event.left == null ? S.event.ttl : S.event.left) - 1 / (S.speed || 1); if (S.event.left < 0) OS.eventTimeout(S); }
   else if (--S.evCd <= 0) { OS.spawnEvent(S); if (!S.event) S.evCd = 180 + Math.floor(OS.rnd() * 140); }
 
   /* 전투 침입 스케줄 */

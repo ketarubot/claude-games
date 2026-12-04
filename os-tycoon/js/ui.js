@@ -554,7 +554,7 @@
   function renderEvent() {
     var ev = S.event, h = '';
     if (ev) {
-      var sc = OS.scenOf(ev.id), left = Math.max(0, ev.ttl - (S.t - ev.t0));
+      var sc = OS.scenOf(ev.id), left = Math.max(0, ev.left == null ? ev.ttl : ev.left);
       h = '<div class="evc q"><div class="tb"><span class="ti">⚠ ' + esc(OSD.EV_NAME[ev.kind]) + ' 사고 — ' + esc(sc.title) + '</span><span class="tbtn">' + Learn.qbtn(sc.learn, '? 개념') + '</span></div><div class="eb">' +
         '<div class="tline"><span>남은 시간 <b id="evSec"></b></span><span>정답 보상 +' + Math.round(ev.reward * OS.comboMul({ combo: (S.combo || 0) + 1 })) + ' 💰' + (S.combo ? ' · 🔥 연속 ' + S.combo : '') + '</span></div>' +
         '<div class="timer"><i id="evBar"></i></div>' +
@@ -568,7 +568,7 @@
     setHTML('ev', $('#evbox'), h);       // 문제 카드는 이벤트당 한 번만 그려 애니메이션이 재시작되지 않게 함
     document.body.classList.toggle('ev', !!ev);
     if (ev) {                              // 남은 시간만 제자리에서 갱신
-      var lf = Math.max(0, ev.ttl - (S.t - ev.t0));
+      var lf = Math.max(0, ev.left == null ? ev.ttl : ev.left);
       $('#evSec').textContent = Math.ceil(lf * OSD.TICK) + '초';
       $('#evBar').style.width = (lf / ev.ttl * 100) + '%';
     }
