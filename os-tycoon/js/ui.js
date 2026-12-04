@@ -572,7 +572,7 @@
         ev.order.map(function (oi, i) { return '<button class="btn eo" data-ans="' + i + '"><b class="ol">' + 'ABC'.charAt(i) + '</b><span>' + esc(sc.opts[oi][0]) + '</span></button>'; }).join('') + '</div></div>';
     } else if (S.lastEvent) {
       var le = S.lastEvent;
-      h = '<div class="evc res' + (le.ok ? '' : ' fail') + '"><div class="tb"><span class="ti">' + (le.ok ? '✅ 정답' : '❌ 오답') + '</span><span class="tbtn"><button data-evclose="1">✕</button></span></div><div class="eb">' +
+      h = '<div class="evc res' + (le.ok ? '' : ' fail') + '"><div class="tb"><span class="ti">' + (le.ok ? '✅ 정답' : '❌ 오답') + '</span><span class="tbtn"><small id="resSec" style="margin-right:6px;opacity:.8"></small><button data-evclose="1">✕</button></span></div><div class="eb">' +
         esc(le.why) + '<br><button class="btn" data-learn="' + le.learn + '" style="margin-top:6px">📖 개념 보기</button></div></div>';
     }
     setHTML('ev', $('#evbox'), h);       // 문제 카드는 이벤트당 한 번만 그려 애니메이션이 재시작되지 않게 함
@@ -589,11 +589,16 @@
   var RES_MS = 3000, resFor = null, resUntil = 0;
   function resTouch() { resUntil = Date.now() + RES_MS; }
   ['pointermove', 'pointerdown', 'keydown', 'focusin'].forEach(function (ev) { $('#evbox').addEventListener(ev, resTouch); });
+  function resLabel() {
+    var el = $('#resSec');
+    if (el) el.textContent = Math.max(1, Math.ceil((resUntil - Date.now()) / 1000)) + '초 뒤 닫힘';
+  }
   setInterval(function () {
     if (!S.lastEvent || S.event) { resFor = null; return; }
-    if (resFor !== S.lastEvent) { resFor = S.lastEvent; resTouch(); return; }
-    if (!$('#modalRoot').hidden) { resTouch(); return; }   // 개념 창을 보는 동안은 유지
-    if (Date.now() > resUntil) { S.lastEvent = null; resFor = null; renderAll(); }
+    if (resFor !== S.lastEvent) { resFor = S.lastEvent; resTouch(); resLabel(); return; }
+    if (!$('#modalRoot').hidden) { resTouch(); resLabel(); return; }   // 개념 창을 보는 동안은 유지
+    if (Date.now() > resUntil) { S.lastEvent = null; resFor = null; renderAll(); return; }
+    resLabel();
   }, 250);
 
   function renderToasts() {
