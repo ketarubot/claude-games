@@ -110,9 +110,9 @@ OS.say = function (S, msg, kind) {
 OS.R = function (S) {
   var l = function (id) { return S.up[id] || 0; }, H = BAL.hw;
   var ramBase = H.baseRam + H.ramPerLv * l('ram') + BAL.legacyFx.ram * OS.lg(S, 'lg_ram');
-  var cache = l('cache');
+  var cache = l('cache'), cores = 1 + l('cores') + l('numa') + OS.lg(S, 'lg_core'), threads = Math.min(l('smt'), cores);
   return {
-    cores: 1 + l('cores') + l('numa') + OS.lg(S, 'lg_core'), ramBase: ramBase,
+    cores: cores, threads: threads, slots: cores + threads, smtMul: H.smtMul, ramBase: ramBase,
     ram: Math.max(2, ramBase - (S.mal.ramLoss || 0)),
     speed: (1 + H.speedClock * l('clock') + H.speedCooling * l('cooling') + H.speedOc2 * l('oc2')) * (1 + H.speedCache * cache),
     csPen: Math.max(H.csPenMin, H.csPenBase - H.csPenPerCache * cache),
@@ -202,11 +202,11 @@ OS.freeProc = function (S, p) { S.procs = S.procs.filter(function (x) { return x
 OS.backoff = function (S, R) { return OS.clamp(BAL.arrival.backoffTop - S.procs.length / R.qcap, BAL.arrival.backoffMin, 1); };
 OS.arrivalRate = function (S, R) {
   var A = BAL.arrival;
-  return (A.base + A.perVer * S.ver + Math.min(A.repCap, S.rep / A.repDiv)) * (1 + A.perCore * (R.cores - 1)) * R.net * OS.backoff(S, R) * (OS.Goals ? OS.Goals.mk(S, 'arrive') : 1);
+  return (A.base + A.perVer * S.ver + Math.min(A.repCap, S.rep / A.repDiv)) * (1 + A.perCore * (R.cores - 1) + A.perThread * R.threads) * R.net * OS.backoff(S, R) * (OS.Goals ? OS.Goals.mk(S, 'arrive') : 1);
 };
 
 OS.pick = function (S, R, cand) {
-  var n = R.cores, s = S.sched, run, rest, key;
+  var n = R.slots, s = S.sched, run, rest, key;
   var byKey = function (k) { return function (a, b) { return k(a) - k(b) || a.seq - b.seq; }; };
   var fill = function (k) {
     run = cand.filter(function (p) { return p.running; }).sort(byKey(k)).slice(0, n);
@@ -468,12 +468,15 @@ OS.tick = function (S) {
   var run = OS.pick(S, R, cand);
   cand.forEach(function (q) { if (run.indexOf(q) < 0) q.running = false; });
   var drag = Math.min(0.7, (S.mal.cpuTax || 0) + (S.mal.scan > 0 ? 0.25 : 0));
-  run.forEach(function (q) {
+  /* SMT: 실행 중인 수가 물리 코어 수를 넘으면, 넘은 만큼의 코어에서 두 스레드가 함께 돌아 각각 느려진다 */
+  var smtN = 2 * Math.max(0, run.length - R.cores);
+  run.forEach(function (q, qi) {
     if (!q.running) { q.running = true; q.cs = true; q.slice = 0; }
-    var eff = R.speed * (1 - drag) * (q.swapped ? R.swapPen : 1) * (q.cs ? 1 - R.csPen : 1) * (q.heavy ? R.gpu : 1);
+    var f = qi < smtN ? R.smtMul : 1;
+    var eff = f * R.speed * (1 - drag) * (q.swapped ? R.swapPen : 1) * (q.cs ? 1 - R.csPen : 1) * (q.heavy ? R.gpu : 1);
     q.cs = false; q.slice++;
     q.rem -= eff;
-    rec.busy++; rec.cap += R.speed; rec.work += eff;
+    rec.busy++; rec.cap += R.speed * f; rec.work += eff;
   });
   run.forEach(function (q) { if (q.rem <= 0) { if (OS.finish(S, q)) rec.ok++; } });
 

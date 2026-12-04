@@ -25,6 +25,7 @@ OSD.BAL = {
     detect: { cost: [1200, 1] },    heap: { cost: [800, 1] },
     sync_lib: { cost: [500, 1] },   dl_avoid: { cost: [1100, 1] }, ipc_bus: { cost: [700, 1] },
     net: { cost: [80, 1.5] },       daemon: { cost: [300, 1.8] },   ptable: { cost: [500, 1.8] },
+    smt: { cost: [1500, 2.2] },
     oc2: { cost: [12000, 1.32] },
     numa: { cost: [5000, 1.38] },   cooling: { cost: [4000, 1.32] }, gpu: { cost: [3000, 1.7] },    nvme: { cost: [1500, 2] },
     kopt: { cost: [3000, 1.08] },   coin: { cost: [3500, 1.08] },   dev: { cost: [4000, 1.08] },    sec_inf: { cost: [5000, 1.08] }, quiz_inf: { cost: [2500, 1.08] },
@@ -38,6 +39,7 @@ OSD.BAL = {
     speedClock: 0.08, speedCooling: 0.06, speedOc2: 0.025, speedCache: 0.04,   // 연산 속도 (레벨당)
     csPenBase: 0.5, csPenPerCache: 0.08, csPenMin: 0.1,       // 컨텍스트 스위칭 손실
     swapBase: 0.45, swapLru: 0.7, swapNvme: 0.1, swapMax: 0.95, // 스왑 효율
+    smtMul: 0.65,                              // SMT: 같은 코어를 나눠 쓰는 두 스레드 각각의 속도 배율
     gpuMul: 1.25,                              // GPU 레벨당 무거운 작업 속도 배율
     qcapBase: 24, qcapPerLv: 4,                // 대기열 상한
     netPerLv: 0.08, devPerLv: 0.015            // 도착률 배율(레벨당)
@@ -62,7 +64,7 @@ OSD.BAL = {
   theory: {
     base: 100, perRamSlot: 40,
     per: {                                      // 레벨당 가산 (보유 1회성 항목은 1레벨 값). cores = 코어 1개당(NUMA·예비 코어 포함)
-      cores: 210, cooling: 90, oc2: 40, gpu: 120, daemon: 60, net: 40, ptable: 40, nvme: 60,
+      cores: 210, cooling: 90, oc2: 40, smt: 40, gpu: 120, daemon: 60, net: 40, ptable: 40, nvme: 60,
       cache: 150, clock: 90, av: 110, wall: 100, vmem: 120, paging: 220, lru: 100, sand: 150,
       backup: 150, detect: 130, heap: 100, sync_lib: 90, dl_avoid: 90, ipc_bus: 90
     },
@@ -75,7 +77,7 @@ OSD.BAL = {
   /* ── 프로세스 도착·보상 ── */
   arrival: {
     base: 0.10, perVer: 0.02, repCap: 0.16, repDiv: 1500,   // 틱당 기본 도착률
-    perCore: 0.3,                                           // 코어 1개 추가당 +30%
+    perCore: 0.3, perThread: 0.05,                           // 코어 1개 추가당 +30%, SMT 스레드 1개당 +10%
     backoffTop: 1.3, backoffMin: 0.2,                       // 대기열이 길면 요청 감소
     oldWeight: 0.6                                          // 해금 후 버전 1단계마다 낮은 단계 프로세스 가중치
   },

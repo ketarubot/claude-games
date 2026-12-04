@@ -351,10 +351,10 @@
 
   function renderTask() {
     var r = R(), run = S.procs.filter(function (p) { return p.running; }), h = '', i;
-    for (i = 0; i < r.cores; i++) {
-      var p = run[i];
-      h += p ? '<div class="core on' + (p.swapped ? ' sw' : '') + '"><span class="cn">' + p.icon + ' ' + esc(p.name) + '</span><span class="cn">CPU ' + (i + 1) + (p.swapped ? ' · 스왑' : '') + '</span><i style="width:' + Math.round((1 - p.rem / p.cpu) * 100) + '%"></i></div>'
-              : '<div class="core"><span class="cn">💤 유휴</span><span class="cn">CPU ' + (i + 1) + '</span></div>';
+    for (i = 0; i < r.slots; i++) {
+      var p = run[i], th = i >= r.cores, lb = th ? '스레드 ' + (i - r.cores + 1) : 'CPU ' + (i + 1);
+      h += p ? '<div class="core on' + (th ? ' thr' : '') + (p.swapped ? ' sw' : '') + '"><span class="cn">' + p.icon + ' ' + esc(p.name) + '</span><span class="cn">' + lb + (p.swapped ? ' · 스왑' : '') + '</span><i style="width:' + Math.round((1 - p.rem / p.cpu) * 100) + '%"></i></div>'
+              : '<div class="core' + (th ? ' thr' : '') + '"><span class="cn">💤 유휴</span><span class="cn">' + lb + '</span></div>';
     }
     setHTML('cores', $('#coresRow'), h);
 
