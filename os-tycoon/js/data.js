@@ -169,11 +169,11 @@ OSD.GRADES = [
 
 /* ── 악성코드 적 ── */
 OSD.ENEMIES = {
-  virus:   { name: '바이러스',   icon: '🦠', rec: 700,  hp: 220,  atk: 5,  sp: 'replicate', ver: 0, cr: 80,   tok: 1, concept: 'malware',
+  virus:   { name: '바이러스',   icon: '🦠', rec: 700,  hp: 170,  atk: 4,  sp: 'replicate', ver: 0, cr: 80,   tok: 1, concept: 'malware',
              desc: '스스로 복제해 CPU를 점점 더 많이 가로챕니다.' },
-  worm:    { name: '웜',         icon: '🪱', rec: 1100, hp: 300,  atk: 6,  sp: 'ramdrain',  ver: 1, cr: 160,  tok: 1, concept: 'malware',
+  worm:    { name: '웜',         icon: '🪱', rec: 1100, hp: 260,  atk: 5,  sp: 'ramdrain',  ver: 1, cr: 160,  tok: 1, concept: 'malware',
              desc: '네트워크로 번지며 RAM을 갉아먹습니다.' },
-  trojan:  { name: '트로이목마', icon: '🐴', rec: 1500, hp: 380,  atk: 7,  sp: 'disguise',  ver: 1, cr: 240,  tok: 1, concept: 'sandbox',
+  trojan:  { name: '트로이목마', icon: '🐴', rec: 1500, hp: 340,  atk: 6,  sp: 'disguise',  ver: 1, cr: 240,  tok: 1, concept: 'sandbox',
              desc: '정상 프로그램으로 위장합니다. 백신 스캔으로 정체를 드러내세요.' },
   spyware: { name: '스파이웨어', icon: '🕵️', rec: 1800, hp: 420,  atk: 4,  sp: 'steal',     ver: 1, cr: 300,  tok: 1, concept: 'malware',
              desc: '크레딧을 계속 빼돌립니다. 빨리 처치하세요.' },
@@ -181,9 +181,9 @@ OSD.ENEMIES = {
              desc: '제한시간 안에 막지 못하면 크레딧을 몰수합니다. 백업이 특효약!' },
   rootkit: { name: '루트킷',     icon: '👻', rec: 3500, hp: 700,  atk: 9,  sp: 'hide',      ver: 2, cr: 760,  tok: 2, concept: 'malware',
              desc: '커널 깊숙이 숨어 있어 탐지 엔진 없이는 거의 피해를 못 줍니다.' },
-  botnet:  { name: '봇넷 (보스)', icon: '🕸️', rec: 3200, hp: 1400, atk: 10, sp: 'minions',   ver: 2, cr: 1500, tok: 4, boss: true, concept: 'overflow',
+  botnet:  { name: '봇넷 (보스)', icon: '🕸️', rec: 3200, hp: 1200, atk: 7, sp: 'minions',   ver: 2, cr: 1500, tok: 4, boss: true, concept: 'overflow',
              desc: '좀비 PC를 계속 불러와 공격이 점점 강해집니다.' },
-  zeroday: { name: '제로데이 (보스)', icon: '☠️', rec: 7000, hp: 3000, atk: 18, sp: 'zeroday', ver: 3, cr: 4000, tok: 8, boss: true, concept: 'overflow',
+  zeroday: { name: '제로데이 (보스)', icon: '☠️', rec: 7000, hp: 2600, atk: 12, sp: 'zeroday', ver: 3, cr: 4000, tok: 8, boss: true, concept: 'overflow',
              desc: '알려지지 않은 취약점. 방화벽을 절반 무시합니다.' }
 };
 

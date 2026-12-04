@@ -28,11 +28,11 @@ OS.Battle = (function () {
   };
 
   /* 위협 레벨: 처치할수록 적이 강해지고(끝없이) 보상도 커진다 */
-  B.scale = function (S) { return (1 + BT.threatPerLv * (S.threat || 0)) * (1 + BT.verScale * Math.max(0, S.ver - BT.verScaleFrom)); };
+  B.scale = function (S, e) { return (1 + BT.threatPerLv * (e && e.boss ? BT.bossThreatMul : 1) * (S.threat || 0)) * (1 + BT.verScale * Math.max(0, S.ver - BT.verScaleFrom)); };
   B.start = function (S, key) {
-    var e = OSD.ENEMIES[key], maxI = Math.round(C.baseInteg + powerNow(S) * C.baseIntegPow), sc = B.scale(S), hp = Math.round(e.hp * sc);
+    var e = OSD.ENEMIES[key], maxI = Math.round(C.baseInteg + powerNow(S) * C.baseIntegPow), sc = B.scale(S, e), hp = Math.round(e.hp * sc);
     S.battle = {
-      key: key, hp: hp, maxhp: hp, rec: Math.round(e.rec * sc), am: Math.sqrt(sc), lvl: S.threat || 0, integ: maxI, maxInteg: maxI, t0: S.t,
+      key: key, hp: hp, maxhp: hp, rec: Math.round(e.rec * sc), am: Math.pow(sc, BT.atkScalePow), lvl: S.threat || 0, integ: maxI, maxInteg: maxI, t0: S.t,
       cd: { scan: 0, wall: 0, sand: 0, backup: 0 }, buf: { wall: 0, sand: 0 },
       revealed: false, timer: e.sp === 'encrypt' ? C.encryptTimer : 0, paid: false, minion: 0,
       recAt: Math.round(e.rec * sc), powAt: Math.round(powerNow(S)), log: []
