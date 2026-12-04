@@ -268,11 +268,11 @@
     h += '<h5>효율 지표 (최근 60초)</h5>' + bars.map(function (b) {
       return '<div class="sbar" data-tip="' + esc(b[2]) + '"><span>' + b[0] + '</span><div class="meter"><i style="width:' + Math.round(b[1] * 100) + '%"></i></div><span class="v">' + Math.round(b[1] * 100) + '</span></div>';
     }).join('');
-    h += '<div class="line">' + esc(OSD.VERS[S.ver].name) + (nv ? ' → ' + esc(nv.name) + ': 전투력 ' + fmt(nv.pow) + (nv.boss ? ' + ' + esc(OSD.ENEMIES[nv.boss].name) + ' 처치' : '') + (S.best >= nv.pow ? ' (전투력 달성)' : '') : ' 🏆 최종 버전') + '</div>';
+    h += '<div class="line">' + esc(OS.verName(S, S.ver)) + (nv ? ' → ' + esc(OS.verName(S, S.ver + 1)) + ': 전투력 ' + fmt(nv.pow) + (nv.boss ? ' + ' + esc(OSD.ENEMIES[nv.boss].name) + ' 처치' : '') + (S.best >= nv.pow ? ' (전투력 달성)' : '') : ' 🏆 최종 버전') + '</div>';
     h += '<button class="btn fold" data-rec="1">' + (ui.rec ? '▾' : '▸') + ' 기록</button>';
     if (ui.rec) h += '<div class="line">완료 ' + fmt(S.stats.done) + ' · 지각 ' + fmt(S.stats.missed) + ' · 최고 전투력 ' + fmt(S.best) + '<br>악성코드 ' + S.stats.wins + '승 ' + S.stats.losses + '패 · 사고 대처 ' + S.stats.quizOk + '/' + S.stats.quiz +
       '<br>보안 코어 🧿 ' + S.tokens + ' · 읽은 개념 ' + Learn.readCount() + '/' + Object.keys(OSD.CONCEPTS).length + '</div>';
-    h += '<div class="small-links"><button data-act2="save">저장</button><button data-act2="reset">초기화</button></div>';
+    h += '<div class="small-links"><button data-act2="rename">OS 이름 변경</button><button data-act2="save">저장</button><button data-act2="reset">초기화</button></div>';
     setHTML('w_sys', wins.sys.body, h);
   }
 
@@ -369,20 +369,42 @@
     if ((el = t.closest('[data-ans]'))) { OS.answer(S, +el.getAttribute('data-ans')); Save.save(S); renderAll(); return; }
     if (t.closest('[data-evclose]')) { S.lastEvent = null; renderAll(); return; }
     if ((el = t.closest('[data-act2]'))) {
+      if (el.getAttribute('data-act2') === 'rename') { nameModal(false); return; }
       if (el.getAttribute('data-act2') === 'save') { Save.save(S); el.textContent = '저장됨 ✔'; setTimeout(function () { el.textContent = '저장'; }, 1500); }
       else if (confirm('정말 모든 진행 상황을 초기화할까요?')) { Save.reset(); window.removeEventListener('beforeunload', persist); location.reload(); }
     }
   });
 
   /* ═══ 시작 ═══ */
+  function applyName() {
+    $('#startBtn').textContent = S.osName + ' ▾';
+    document.title = S.osName + ' — 운영체제 타이쿤';
+    cache.w_sys = null;
+  }
+  function nameForm(first) {
+    return '<form id="nameForm" autocomplete="off" data-first="' + (first ? 1 : 0) + '"><label for="nameInput"><b>내 OS의 이름</b> <small class="muted">(최대 ' + OS.NAME_MAX + '자)</small></label>' +
+      '<input id="nameInput" class="search" maxlength="' + OS.NAME_MAX + '" value="' + esc(S.osName) + '" placeholder="예: MyOS, 은총OS"><div class="rowb">' +
+      '<button class="btn good" type="submit">' + (first ? '시작하기' : '저장') + '</button>' + (first ? '' : '<button class="btn" type="button" data-mclose="1">취소</button>') + '</div></form>';
+  }
+  function nameModal(first) {
+    Learn.modal(first ? '내 OS에 이름을 붙여 주세요' : 'OS 이름 변경', nameForm(first));
+    var inp = $('#nameInput'); if (inp) { inp.focus(); inp.select(); }
+  }
+  document.addEventListener('submit', function (e) {
+    if (e.target.id !== 'nameForm') return;
+    e.preventDefault();
+    S.osName = OS.cleanName($('#nameInput').value);
+    applyName(); Save.save(S); Learn.close(); renderAll();
+  });
+
   function welcome() {
-    Learn.modal('TyOS 커널 관리자에 오신 것을 환영합니다',
+    Learn.modal('커널 관리자에 오신 것을 환영합니다',
       '<ol class="tut"><li>프로세스가 도착하면 CPU 코어가 처리하고, 끝내면 💰 크레딧과 ★ 평판을 얻습니다. 마감을 넘기면 지각!</li>' +
       '<li><b>커널 상점</b>에서 업그레이드하세요. 항목 옆 <b>?</b> 를 누르면 실제 OS 개념을 배울 수 있습니다.</li>' +
       '<li>오른쪽 위 <b>⚔ OS 전투력</b>은 이론 성능 × 실제 효율입니다.</li>' +
       '<li>사고 이벤트는 알맞은 해법을 골라 해결하고, 🦠 악성코드는 <b>보안 센터</b>에서 맞서 싸웁니다.</li>' +
-      '<li>다른 창은 왼쪽 아래 <b>TyOS ▾</b> 메뉴에서 엽니다.</li></ol>' +
-      '<button class="btn good" data-mclose="1">시작하기</button>');
+      '<li>다른 창은 왼쪽 아래 <b>이름 ▾</b> 메뉴에서 엽니다. OS 이름은 시스템 정보에서 바꿀 수 있습니다.</li></ol>' +
+      nameForm(true));
   }
 
   function persist() { Save.save(S); }
@@ -390,6 +412,7 @@
   document.addEventListener('visibilitychange', function () { if (document.hidden) persist(); });
 
   buildWins();
+  applyName();
   raise('task');
   if (loaded.fresh) welcome();
   else if (loaded.offlineGain > 0) OS.say(S, '자리를 비운 동안 +' + fmt(loaded.offlineGain) + ' 💰', 'good');

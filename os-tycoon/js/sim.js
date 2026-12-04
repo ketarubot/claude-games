@@ -8,7 +8,7 @@ OS.clamp = function (x, a, b) { return x < a ? a : x > b ? b : x; };
 
 OS.newState = function () {
   return {
-    t: 0, credits: 60, rep: 0, tokens: 0,
+    t: 0, credits: 60, rep: 0, tokens: 0, osName: 'TyOS',
     best: 0, power: 0, powerInst: 0, ver: 0,
     up: {}, sched: 'fcfs',
     procs: [], seq: 0, nextId: 1,
@@ -23,6 +23,15 @@ OS.newState = function () {
 };
 
 OS.lv = function (S, id) { return S.up[id] || 0; };
+
+/* OS 이름: 제어문자 제거·공백 정리·최대 12자, 비면 기본값 */
+OS.NAME_MAX = 12;
+OS.cleanName = function (s) {
+  s = String(s == null ? '' : s).replace(/[\u0000-\u001f\u007f<>]/g, '').replace(/\s+/g, ' ').trim();
+  s = Array.from(s).slice(0, OS.NAME_MAX).join('').trim();
+  return s || 'TyOS';
+};
+OS.verName = function (S, i) { return OSD.VERS[i].name.replace(/^TyOS/, S.osName || 'TyOS'); };
 
 OS.say = function (S, msg, kind) {
   S.log.push({ t: S.t, msg: msg, kind: kind || 'info' });
@@ -353,7 +362,7 @@ OS.tick = function (S) {
   var nv = OSD.VERS[S.ver + 1];
   if (nv && S.best >= nv.pow && (!nv.boss || S.defeated[nv.boss])) {
     S.ver++;
-    OS.say(S, '🎉 ' + nv.name + ' 해금! 새 프로세스가 등장합니다', 'good');
+    OS.say(S, '🎉 ' + OS.verName(S, S.ver) + ' 해금! 새 프로세스가 등장합니다', 'good');
   }
 
   /* 초당 수입 (EMA) */
