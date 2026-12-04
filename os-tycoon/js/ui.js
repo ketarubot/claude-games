@@ -74,6 +74,11 @@
   function raise(id) {
     var w = wins[id]; if (!w) return;
     w.el.style.zIndex = ++zTop; frontId = id;
+    if (zTop > 1200) {   // 이벤트 카드(1500)보다 아래로 유지
+      var order = Object.keys(wins).sort(function (a, b) { return (+wins[a].el.style.zIndex || 0) - (+wins[b].el.style.zIndex || 0); });
+      order.forEach(function (k, i) { wins[k].el.style.zIndex = 10 + i; }); zTop = 10 + order.length;
+      w.el.style.zIndex = ++zTop;
+    }
     Object.keys(wins).forEach(function (k) { wins[k].el.classList.toggle('front', k === id && !wins[k].el.hidden); });
   }
   function openWin(id) {
@@ -311,15 +316,23 @@
     var ev = S.event, h = '';
     if (ev) {
       var sc = OS.scenOf(ev.id), left = Math.max(0, ev.ttl - (S.t - ev.t0));
-      h = '<div class="evc"><div class="tb"><span class="ti">⚠ ' + esc(sc.title) + '</span><span class="tbtn">' + Learn.qbtn(sc.learn, '?') + '</span></div><div class="eb">' +
-        '<div class="timer"><i style="width:' + (left / ev.ttl * 100) + '%"></i></div>' + esc(sc.text) +
-        ev.order.map(function (oi, i) { return '<button class="btn eo" data-ans="' + i + '">' + esc(sc.opts[oi][0]) + '</button>'; }).join('') + '</div></div>';
+      h = '<div class="evc q"><div class="tb"><span class="ti">⚠ ' + esc(OSD.EV_NAME[ev.kind]) + ' 사고 — ' + esc(sc.title) + '</span><span class="tbtn">' + Learn.qbtn(sc.learn, '? 개념') + '</span></div><div class="eb">' +
+        '<div class="tline"><span>남은 시간 <b id="evSec"></b></span><span>정답 보상 +' + ev.reward + ' 💰</span></div>' +
+        '<div class="timer"><i id="evBar"></i></div>' +
+        '<p class="qtext">' + esc(sc.text) + '</p>' +
+        ev.order.map(function (oi, i) { return '<button class="btn eo" data-ans="' + i + '"><b class="ol">' + 'ABC'.charAt(i) + '</b><span>' + esc(sc.opts[oi][0]) + '</span></button>'; }).join('') + '</div></div>';
     } else if (S.lastEvent) {
       var le = S.lastEvent;
       h = '<div class="evc res' + (le.ok ? '' : ' fail') + '"><div class="tb"><span class="ti">' + (le.ok ? '✅ 정답' : '❌ 오답') + '</span><span class="tbtn"><button data-evclose="1">✕</button></span></div><div class="eb">' +
         esc(le.why) + '<br><button class="btn" data-learn="' + le.learn + '" style="margin-top:6px">📖 개념 보기</button></div></div>';
     }
-    setHTML('ev', $('#evbox'), h);
+    setHTML('ev', $('#evbox'), h);       // 문제 카드는 이벤트당 한 번만 그려 애니메이션이 재시작되지 않게 함
+    document.body.classList.toggle('ev', !!ev);
+    if (ev) {                              // 남은 시간만 제자리에서 갱신
+      var lf = Math.max(0, ev.ttl - (S.t - ev.t0));
+      $('#evSec').textContent = Math.ceil(lf * OSD.TICK) + '초';
+      $('#evBar').style.width = (lf / ev.ttl * 100) + '%';
+    }
   }
 
   function renderToasts() {

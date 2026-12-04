@@ -287,3 +287,23 @@ h5 { margin: 10px 0 4px; font-size: 12px; color: var(--nav); }
 /* 배지 라벨: 숫자가 OS 전투력임을 표시 */
 #badge .bl { display: block; font-size: 11px; letter-spacing: 1px; color: #9fd0ff; }
 @media (max-width: 760px) { #badge { text-align: center; } #badge .bl { font-size: 9px; letter-spacing: 0; line-height: 1.1; } }
+
+/* ── 문제(사고 이벤트) 창: 화면 중앙, 큰 글씨, 어두운 배경 ── */
+#evbox { right: auto; bottom: auto; left: 50%; top: 50%; transform: translate(-50%, -50%); width: min(560px, calc(100vw - 20px)); z-index: 1500; max-height: calc(100% - 20px); overflow: auto; }
+body.ev #desk::after { content: ''; position: absolute; inset: 0; background: rgba(8, 12, 28, .55); z-index: 1400; pointer-events: none; }
+.evc.q { border-width: 3px; box-shadow: 0 0 0 3px #ffd34d, 6px 6px 0 rgba(0,0,0,.6); animation: evin .35s ease-out, evglow 1.6s ease-in-out infinite .35s; }
+@keyframes evin { 0% { transform: scale(.9); opacity: 0; } 60% { transform: scale(1.03); } 100% { transform: scale(1); opacity: 1; } }
+@keyframes evglow { 50% { box-shadow: 0 0 0 5px #ff6a4d, 6px 6px 0 rgba(0,0,0,.6); } }
+.evc.q .tb { height: 34px; font-size: 15px; }
+.evc.q .eb { padding: 14px 16px 16px; font-size: 15px; line-height: 1.7; }
+.evc .tline { display: flex; justify-content: space-between; font-size: 13px; margin-bottom: 4px; }
+.evc.q .timer { height: 10px; margin-bottom: 10px; border: 1px solid #5c5a54; }
+.qtext { margin: 0 0 12px; padding: 10px 12px; font-size: 16px; line-height: 1.7; background: #fff; border: 2px solid; border-color: var(--dk) var(--hi) var(--hi) var(--dk); }
+.evc.q .eo { display: flex; gap: 10px; align-items: flex-start; margin: 8px 0; padding: 10px 12px; font-size: 15px; line-height: 1.5; min-height: 44px; background: #fff; }
+.evc.q .eo:hover, .evc.q .eo:focus-visible { background: #e4edff; outline: 2px solid var(--nav); }
+.evc .ol { flex: none; width: 24px; height: 24px; line-height: 24px; text-align: center; background: var(--nav); color: #fff; font-size: 13px; }
+.evc.res .eb { font-size: 14px; line-height: 1.7; }
+@media (max-width: 760px) {
+  #evbox { top: auto; left: 6px; right: 6px; bottom: 46px; transform: none; width: auto; max-height: 82%; }
+  .qtext { font-size: 15px; } .evc.q .eo { font-size: 14px; }
+}
