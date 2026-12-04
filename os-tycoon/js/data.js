@@ -93,8 +93,17 @@ OSD.UPS = [
     desc: function (l) { return '무거운 작업(렌더링·AI·VM 등) 처리 속도 ×1.25 (현재 ×' + Math.pow(1.25, l).toFixed(2) + ')'; } },
   { id: 'nvme',    grp: '확장', name: 'NVMe 스토리지',   icon: '⚡', max: 3, req: 'vmem', cost: function (l) { return Math.round(1500 * Math.pow(2, l)); }, concept: 'vmem',
     desc: function (l) { return '스왑 속도 손실 감소 (+' + (l * 10) + '%p)'; } },
-  { id: 'kopt',    grp: '확장', name: '커널 최적화',     icon: '🛠️', max: 99, minVer: 2, cost: function (l) { return Math.round(3000 * Math.pow(1.24, l)); }, concept: 'ctxswitch',
-    desc: function (l) { return '전투력 +2%, 프로세스 보상 +1% (현재 +' + (l * 2) + '% / +' + l + '%) — 끝없이 투자 가능'; } },
+  /* ── 무한 라인: 레벨 제한 없음, 가격 완만한 지수 ── */
+  { id: 'kopt', inf: true,    grp: '확장', name: '커널 최적화',     icon: '🛠️', max: 9999, minVer: 2, cost: function (l) { return Math.round(3000 * Math.pow(1.08, l)); }, concept: 'ctxswitch',
+    desc: function (l) { return '이론 전투력 +1.2%, 보상 보너스 +0.012 (현재 전투력 +' + (l * 1.2).toFixed(1) + '%) — 끝없이 투자 가능'; } },
+  { id: 'coin', inf: true,    grp: '확장', name: '크레딧 압축',     icon: '🪙', max: 9999, minVer: 2, cost: function (l) { return Math.round(3500 * Math.pow(1.08, l)); }, concept: 'frag',
+    desc: function (l) { return '프로세스 보상 보너스 +0.015 (Lv ' + l + ', 합산 후 체감 적용)'; } },
+  { id: 'dev', inf: true,     grp: '확장', name: '수요 확장',       icon: '🌍', max: 9999, minVer: 3, cost: function (l) { return Math.round(4000 * Math.pow(1.08, l)); }, concept: 'socket',
+    desc: function (l) { return '프로세스 도착률 +1.5% (현재 +' + (l * 1.5).toFixed(1) + '%)'; } },
+  { id: 'sec_inf', inf: true, grp: '확장', name: '보안 심화',       icon: '🛡️', max: 9999, minVer: 3, cost: function (l) { return Math.round(5000 * Math.pow(1.08, l)); }, concept: 'sandbox',
+    desc: function (l) { return '이론 전투력 +0.8%, 악성코드 보상 +2% (Lv ' + l + ')'; } },
+  { id: 'quiz_inf', inf: true, grp: '확장', name: '학습 장학금',    icon: '🎓', max: 9999, minVer: 2, cost: function (l) { return Math.round(2500 * Math.pow(1.08, l)); }, concept: 'critical',
+    desc: function (l) { return '사고 해결 보상 +4% (현재 +' + (l * 4) + '%)'; } },
 
   { id: 'tuning',  grp: '영구 (보안 코어)', name: '커널 튜닝', icon: '🧬', max: 10, tok: true, cost: function (l) { return 1 + l; }, concept: 'malware',
     desc: function (l) { return '이론 전투력 +4% (현재 +' + (l * 4) + '%) — 악성코드 처치 보상으로 얻는 보안 코어로 구매'; } }
@@ -110,6 +119,26 @@ OSD.VERS = [
   { name: 'TyOS 5.0', pow: 18000, boss: null },
   { name: 'TyOS ∞',   pow: 25000, boss: null }
 ];
+
+/* ── 커널 재설치(프레스티지) 영구 업그레이드: 레거시 포인트(LP)로 구매 ── */
+OSD.LEGACY = [
+  { id: 'lg_income', name: '레거시 수입', icon: '💹', max: 999, cost: function (l) { return Math.ceil(2 * Math.pow(1.3, l)); },
+    desc: function (l) { return '프로세스 보상 보너스 +0.2 (Lv ' + l + ', 합산 후 체감 적용)'; } },
+  { id: 'lg_power', name: '레거시 성능', icon: '🧬', max: 999, cost: function (l) { return Math.ceil(2 * Math.pow(1.35, l)); },
+    desc: function (l) { return '이론 전투력 +8% (현재 +' + (l * 8) + '%)'; } },
+  { id: 'lg_arrive', name: '입소문', icon: '📣', max: 10, cost: function (l) { return 3 + 2 * l; },
+    desc: function (l) { return '프로세스 도착률 +5% (현재 +' + (l * 5) + '%)'; } },
+  { id: 'lg_cash', name: '초기 자금', icon: '💰', max: 10, cost: function (l) { return 1 + l; },
+    desc: function (l) { return '재설치 후 시작 크레딧 +300 (현재 +' + (l * 300) + ')'; } },
+  { id: 'lg_core', name: '예비 코어', icon: '🧩', max: 3, cost: function (l) { return 6 * Math.pow(2, l); },
+    desc: function (l) { return '재설치 후에도 코어 +1 유지 (현재 +' + l + ')'; } },
+  { id: 'lg_ram', name: '예비 RAM', icon: '🧱', max: 5, cost: function (l) { return 3 + 2 * l; },
+    desc: function (l) { return 'RAM +4칸 유지 (현재 +' + (4 * l) + '칸)'; } },
+  { id: 'lg_head', name: '숙련 부팅', icon: '🚀', max: 4, cost: function (l) { return 10 * Math.pow(2, l); },
+    desc: function (l) { return '재설치 후 OS 버전 +1단계에서 시작 (현재 +' + l + ')'; } }
+];
+OSD.GEN_PREFIX = ['홀로그램', '뉴럴', '포톤', '다차원', '엔트로피', '시공간', '오메가', '프랙탈', '양자 얽힘', '초끈', '심연', '특이점'];
+OSD.GEN_SUFFIX = ['시뮬레이션', '렌더링', '추론', '컴파일', '동기화', '분석', '합성', '인덱싱'];
 
 OSD.GRADES = [
   { g: 'S', min: 10000, c: '#ff4fd8' }, { g: 'A', min: 6500, c: '#ff5a4f' }, { g: 'B', min: 4000, c: '#ffa01f' },

@@ -397,7 +397,10 @@
 
   function renderShop() {
     var byTab = {}, buyable = {};
-    TABS.forEach(function (t) { byTab[t[0]] = []; buyable[t[0]] = 0; });
+    var tabs = TABS.slice();
+    if (S.gen || S.lp) tabs.push(['lg', '레거시']);
+    if (ui.tab === 'lg' && !(S.gen || S.lp)) ui.tab = 'hw';
+    tabs.forEach(function (t) { byTab[t[0]] = []; buyable[t[0]] = 0; });
     OSD.UPS.forEach(function (u) {
       var tab = TAB_OF[u.grp], l = OS.lv(S, u.id), maxed = l >= u.max, c = OS.canBuy(S, u.id);
       var locked = !maxed && !!OS.lockWhy(S, u);
@@ -405,7 +408,8 @@
       byTab[tab].push(it);
       if (c.ok) buyable[tab]++;
     });
-    var h = '<div class="tabs">' + TABS.map(function (t) {
+    if (ui.tab === 'lg') { renderLegacy(tabs, buyable); return; }
+    var h = '<div class="tabs">' + tabs.map(function (t) {
       return '<button class="btn' + (ui.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + (buyable[t[0]] ? '<i></i>' : '') + '</button>';
     }).join('') + '</div>';
     var items = byTab[ui.tab];
@@ -418,6 +422,19 @@
       h += '<button class="btn fold" data-fold="1">' + (ui.fold ? '▾' : '▸') + ' 잠금·완료 (' + rest.length + ')</button>';
       if (ui.fold) h += rest.map(shopRow).join('');
     }
+    setHTML('w_shop', wins.shop.body, h);
+  }
+  function renderLegacy(tabs) {
+    var h = '<div class="tabs">' + tabs.map(function (t) {
+      return '<button class="btn' + (ui.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>';
+    }).join('') + '</div>';
+    h += '<div class="line">🧬 보유 레거시 포인트 ' + S.lp + ' · 세대 ' + S.gen + '<br><small>재설치해도 유지되는 영구 업그레이드</small></div>';
+    h += OSD.LEGACY.map(function (d) {
+      var l = OS.lg(S, d.id), maxed = l >= d.max, c = d.cost(l), ok = !maxed && S.lp >= c;
+      return '<div class="item' + (ok || maxed ? '' : ' locked') + '"><div class="ig">' + d.icon + '</div><div><div class="nm">' + esc(d.name) + ' <span class="lv">Lv ' + l + (d.max < 99 ? '/' + d.max : '') + '</span></div>' +
+        '<div class="ds" title="' + esc(d.desc(l)) + '">' + esc(d.desc(l)) + '</div></div><div>' +
+        (maxed ? '<button class="btn" disabled>MAX</button>' : '<button class="btn buy' + (ok ? ' good' : '') + '" data-lgbuy="' + d.id + '"' + (ok ? '' : ' disabled') + '>🧬 ' + c + '</button>') + '</div></div>';
+    }).join('');
     setHTML('w_shop', wins.shop.body, h);
   }
   function shopRow(x) {
@@ -465,8 +482,20 @@
     setHTML('w_sec', wins.sec.body, h);
   }
 
+  function reinstallBlock() {
+    var req = OS.reinstallReq(S), ok = OS.canReinstall(S), gain = OS.reinstallGain(S);
+    if (!S.gen && S.best < req * 0.5) return '';
+    return '<div class="line rein">🔁 <b>커널 재설치</b>' + (S.gen ? ' · 세대 ' + S.gen : '') + ' · 🧬 ' + S.lp + ' LP<br><small>' +
+      (ok ? '지금 재설치하면 레거시 포인트 +' + gain + ' (진행도·업그레이드 초기화, 영구 보너스는 유지)' : '필요 최고 전투력 ' + fmt(req) + ' (현재 ' + fmt(S.best) + ')') + '</small>' +
+      '<div class="rowb"><button class="btn' + (ok ? ' good' : '') + '" data-reinstall="1"' + (ok ? '' : ' disabled') + '>🔁 재설치 (+' + gain + ' LP)</button></div></div>';
+  }
+  function reinstallModal() {
+    Learn.modal('커널을 재설치할까요?', '<p>크레딧·업그레이드·OS 버전이 <b>처음 상태</b>로 돌아갑니다.</p><p>대신 <b>🧬 레거시 포인트 +' + OS.reinstallGain(S) + '</b>를 얻고, 세대가 올라갑니다. 레거시 업그레이드·도감·보안 코어·업적은 그대로 남습니다.</p>' +
+      '<div class="rowb"><button class="btn good" data-reinstall-ok="1">재설치</button><button class="btn" data-mclose="1">취소</button></div>');
+  }
+
   function renderSys() {
-    var m = S.metrics, g = OS.gradeOf(S.power), nv = OSD.VERS[S.ver + 1], th = OS.theory(S);
+    var m = S.metrics, g = OS.gradeOf(S.power), nv = OS.verInfo(S.ver + 1), th = OS.theory(S);
     var bars = [['처리량', m.thr, '코어가 오버헤드 없이 일한 비율'], ['응답성', m.resp, '마감 준수율과 평균 대기시간'], ['메모리', m.mem, '단편화·스왑·메모리 부족'],
       ['안정성', m.stab, '사고·전투 중 패널티'], ['보안', m.sec, '보안 업그레이드 수준'], ['가동률', m.util, '코어가 놀지 않고 일한 비율']];
     var h = '<div class="big" style="color:' + g.c + '"><small>OS 전투력</small><div class="bn"><span>' + fmt(S.power) + '</span><span class="gr">' + g.g + '</span></div>' +
@@ -474,7 +503,8 @@
     h += '<h5>효율 지표 (최근 60초)</h5>' + bars.map(function (b) {
       return '<div class="sbar" data-tip="' + esc(b[2]) + '"><span>' + b[0] + '</span><div class="meter"><i style="width:' + Math.round(b[1] * 100) + '%"></i></div><span class="v">' + Math.round(b[1] * 100) + '</span></div>';
     }).join('');
-    h += '<div class="line">' + esc(OS.verName(S, S.ver)) + (nv ? ' → ' + esc(OS.verName(S, S.ver + 1)) + ': 전투력 ' + fmt(nv.pow) + (nv.boss ? ' + ' + esc(OSD.ENEMIES[nv.boss].name) + ' 처치' : '') + (S.best >= nv.pow ? ' (전투력 달성)' : '') : ' 🏆 최종 버전') + '</div>';
+    h += '<div class="line">' + esc(OS.verName(S, S.ver)) + (nv ? ' → ' + esc(OS.verName(S, S.ver + 1)) + ': 전투력 ' + fmt(nv.pow) + (nv.boss ? ' + ' + esc(OSD.ENEMIES[nv.boss].name) + ' 처치' : '') + (S.best >= nv.pow ? ' (전투력 달성)' : '') : '') + '</div>';
+    h += reinstallBlock();
     h += '<button class="btn fold" data-rec="1">' + (ui.rec ? '▾' : '▸') + ' 기록</button>';
     if (ui.rec) h += '<div class="line">완료 ' + fmt(S.stats.done) + ' · 지각 ' + fmt(S.stats.missed) + ' · 최고 전투력 ' + fmt(S.best) + '<br>악성코드 ' + S.stats.wins + '승 ' + S.stats.losses + '패 · 사고 대처 ' + S.stats.quizOk + '/' + S.stats.quiz +
       '<br>보안 코어 🧿 ' + S.tokens + ' · 읽은 개념 ' + Learn.readCount() + '/' + Object.keys(OSD.CONCEPTS).length + '</div>';
@@ -581,6 +611,13 @@
       if (OS.buy(S, uid)) { if (gain > 0) flash('▲ +' + fmt(gain)); Save.save(S); cache.help = null; }
       renderAll(); return;
     }
+    if ((el = t.closest('[data-lgbuy]'))) { if (OS.lgBuy(S, el.getAttribute('data-lgbuy'))) Save.save(S); renderAll(); return; }
+    if (t.closest('[data-reinstall-ok]')) {
+      Learn.close();
+      if (OS.reinstall(S)) { ui.tab = 'hw'; ui.fold = false; cache.help = null; Save.save(S); }
+      renderAll(); return;
+    }
+    if (t.closest('[data-reinstall]')) { reinstallModal(); return; }
     if ((el = t.closest('[data-skill]'))) { OS.Battle.skill(S, el.getAttribute('data-skill')); renderAll(); return; }
     if ((el = t.closest('[data-ans]'))) { OS.answer(S, +el.getAttribute('data-ans')); Save.save(S); renderAll(); return; }
     if (t.closest('[data-evclose]')) { S.lastEvent = null; renderAll(); return; }

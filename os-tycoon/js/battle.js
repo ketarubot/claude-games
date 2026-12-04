@@ -11,7 +11,7 @@ OS.Battle = (function () {
   function blog(b, msg) { b.log.push(msg); if (b.log.length > 7) b.log.shift(); }
 
   B.needsBoss = function (S) {
-    var nv = OSD.VERS[S.ver + 1];
+    var nv = OS.verInfo(S.ver + 1);
     return nv && nv.boss && S.best >= nv.pow && !S.defeated[nv.boss] ? nv.boss : null;
   };
 
@@ -48,12 +48,12 @@ OS.Battle = (function () {
   function end(S, win) {
     var b = S.battle, e = OSD.ENEMIES[b.key];
     if (win) {
-      S.credits += e.cr; S.tokens += e.tok; S.rep += 5;
+      var cr = Math.round(e.cr * (1 + 0.02 * lvl(S, 'sec_inf'))); S.credits += cr; S.tokens += e.tok; S.rep += 5;
       S.dex[b.key] = (S.dex[b.key] || 0) + 1;
       if (e.boss) S.defeated[b.key] = true;
       S.stats.wins++;
-      S.lastBattle = { win: true, name: e.name, icon: e.icon, cr: e.cr, tok: e.tok };
-      OS.say(S, '✅ ' + e.name + ' 처치! +' + e.cr + ' 크레딧, 보안 코어 +' + e.tok, 'good');
+      S.lastBattle = { win: true, name: e.name, icon: e.icon, cr: cr, tok: e.tok };
+      OS.say(S, '✅ ' + e.name + ' 처치! +' + cr + ' 크레딧, 보안 코어 +' + e.tok, 'good');
       S.btCd = 250 + Math.floor(OS.rnd() * 200);
     } else {
       var loss = Math.floor(S.credits * 0.15);

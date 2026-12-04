@@ -8,7 +8,7 @@ OS.clamp = function (x, a, b) { return x < a ? a : x > b ? b : x; };
 
 OS.newState = function () {
   return {
-    t: 0, credits: 60, rep: 0, tokens: 0, osName: 'TyOS', geo: {}, hints: {}, zoom: 'auto',
+    t: 0, credits: 60, rep: 0, gen: 0, lp: 0, legacy: {}, tokens: 0, osName: 'TyOS', geo: {}, hints: {}, zoom: 'auto',
     best: 0, power: 0, powerInst: 0, ver: 0,
     up: {}, sched: 'fcfs',
     procs: [], seq: 0, nextId: 1,
@@ -23,6 +23,7 @@ OS.newState = function () {
 };
 
 OS.lv = function (S, id) { return S.up[id] || 0; };
+OS.lg = function (S, id) { return (S.legacy && S.legacy[id]) || 0; };
 
 /* OS 이름: 제어문자 제거·공백 정리·최대 12자, 비면 기본값 */
 OS.NAME_MAX = 12;
@@ -31,7 +32,37 @@ OS.cleanName = function (s) {
   s = Array.from(s).slice(0, OS.NAME_MAX).join('').trim();
   return s || 'TyOS';
 };
-OS.verName = function (S, i) { return OSD.VERS[i].name.replace(/^TyOS/, S.osName || 'TyOS'); };
+/* OS 버전 정보: 정의된 7단계 이후는 끝없이 절차 생성 */
+OS.verInfo = function (i) {
+  if (i < OSD.VERS.length) return OSD.VERS[i];
+  var k = i - (OSD.VERS.length - 1), boss = null;
+  if (i >= 9 && i % 4 === 1) boss = OS.ensureBoss(i);
+  return { name: 'TyOS ' + i + '.0', pow: Math.round(25000 * Math.pow(1.45, k)), boss: boss };
+};
+OS.ensureBoss = function (i) {
+  var key = 'boss' + i, n = (i - 9) / 4;
+  if (!OSD.ENEMIES[key]) {
+    var P = OSD.GEN_PREFIX[n % OSD.GEN_PREFIX.length];
+    OSD.ENEMIES[key] = { name: P + ' 변종 (보스)', icon: '👾', rec: Math.round(9000 * Math.pow(1.6, n + 1)), hp: Math.round(3500 * Math.pow(1.7, n + 1)),
+      atk: 18 + 3 * n, sp: n % 2 ? 'minions' : 'zeroday', ver: i - 1, cr: Math.round(5000 * Math.pow(1.7, n + 1)), tok: 8 + 4 * (n + 1), boss: true, concept: 'overflow',
+      desc: '재설치 이후에도 끝없이 진화하는 변종. 더 강하고 더 빠릅니다.' };
+  }
+  return key;
+};
+OS.verName = function (S, i) { return OS.verInfo(i).name.replace(/^TyOS/, S.osName || 'TyOS'); };
+/* 절차 생성 프로세스(버전 7 이후 단계마다 1종) */
+OS.genProc = function (i) {
+  OS._gp = OS._gp || {};
+  if (OS._gp[i]) return OS._gp[i];
+  var t = i - 6, P = OSD.GEN_PREFIX[(t - 1) % OSD.GEN_PREFIX.length], X = OSD.GEN_SUFFIX[(t - 1) % OSD.GEN_SUFFIX.length], cpu = Math.round(300 * Math.pow(1.25, t));
+  return (OS._gp[i] = { name: P + ' ' + X, icon: '🔮', cpu: cpu, mem: Math.min(40, 16 + 2 * t), reward: Math.round(cpu * 3.9), slack: 3.2, prio: 0, ver: i, w: 2, heavy: true });
+};
+OS.procDefs = function (S) {
+  var o = {}, k, i;
+  for (k in OSD.PROCS) o[k] = OSD.PROCS[k];
+  for (i = OSD.VERS.length; i <= S.ver; i++) o['gen' + i] = OS.genProc(i);
+  return o;
+};
 
 OS.say = function (S, msg, kind) {
   S.log.push({ t: S.t, msg: msg, kind: kind || 'info' });
@@ -43,32 +74,37 @@ OS.say = function (S, msg, kind) {
 /* ── 파생 스탯 ── */
 OS.R = function (S) {
   var l = function (id) { return S.up[id] || 0; };
-  var ramBase = 8 + 4 * l('ram');
+  var ramBase = 8 + 4 * l('ram') + 4 * OS.lg(S, 'lg_ram');
   var cache = l('cache');
   return {
-    cores: 1 + l('cores') + l('numa'), ramBase: ramBase,
+    cores: 1 + l('cores') + l('numa') + OS.lg(S, 'lg_core'), ramBase: ramBase,
     ram: Math.max(2, ramBase - (S.mal.ramLoss || 0)),
     speed: (1 + 0.08 * l('clock') + 0.06 * l('cooling')) * (1 + 0.04 * cache),
     csPen: Math.max(0.1, 0.5 - 0.08 * cache),
     swapPen: Math.min(0.95, (l('lru') ? 0.7 : 0.45) + 0.1 * l('nvme')),
     gpu: Math.pow(1.25, l('gpu')), qcap: 24 + 4 * l('ptable'),
-    daemon: l('daemon'), net: 1 + 0.08 * l('net'),
-    rewardMul: (1 + 0.01 * l('kopt')) * (1 + Math.min(0.5, S.rep / 800)),
+    daemon: l('daemon'), net: (1 + 0.08 * l('net') + 0.015 * l('dev')) * (1 + 0.05 * OS.lg(S, 'lg_arrive')),
+    rewardMul: OS.rewardMul(S),
     vmem: !!l('vmem'), paging: !!l('paging')
   };
 };
 
+/* 보상 배율: 모든 보너스를 합산한 뒤 체감 함수로 상한(×3)을 둔다 */
+OS.rewardMul = function (S) {
+  var u = S.up || {}, x = 0.012 * (u.kopt || 0) + 0.015 * (u.coin || 0) + Math.min(0.3, S.rep / 1200) + 0.2 * OS.lg(S, 'lg_income');
+  return 1 + 2 * (1 - Math.exp(-x / 1.5));
+};
 OS.theory = function (S, up, sched) {
   up = up || S.up; sched = sched || S.sched;
   var l = function (id) { return up[id] || 0; };
-  var t = 100 + (1 + l('cores') + l('numa')) * 210 + l('cooling') * 90 + l('gpu') * 120 + l('daemon') * 60 +
-    l('net') * 40 + l('ptable') * 40 + l('nvme') * 60 + (8 + 4 * l('ram')) * 40 + l('cache') * 150 + l('clock') * 90 +
+  var t = 100 + (1 + l('cores') + l('numa') + OS.lg(S, 'lg_core')) * 210 + l('cooling') * 90 + l('gpu') * 120 + l('daemon') * 60 +
+    l('net') * 40 + l('ptable') * 40 + l('nvme') * 60 + (8 + 4 * l('ram') + 4 * OS.lg(S, 'lg_ram')) * 40 + l('cache') * 150 + l('clock') * 90 +
     OSD.SCHEDS[sched].base +
     (l('vmem') ? 120 : 0) + (l('paging') ? 220 : 0) + (l('lru') ? 100 : 0) +
     l('av') * 110 + l('wall') * 100 + (l('sand') ? 150 : 0) + (l('backup') ? 150 : 0) +
     (l('detect') ? 130 : 0) + (l('heap') ? 100 : 0) +
     (l('sync_lib') ? 90 : 0) + (l('dl_avoid') ? 90 : 0) + (l('ipc_bus') ? 90 : 0);
-  return t * (1 + 0.04 * l('tuning')) * (1 + 0.02 * l('kopt'));
+  return t * (1 + 0.04 * l('tuning')) * (1 + 0.012 * l('kopt') + 0.008 * l('sec_inf')) * (1 + 0.08 * OS.lg(S, 'lg_power'));
 };
 
 OS.secScore = function (S) {
@@ -107,14 +143,16 @@ OS.alloc = function (S, p, R) {
 /* ── 프로세스 ── */
 OS.OLD_W = 0.6;   // 해금 후 버전 1단계마다 곱해지는 낮은 단계 프로세스 가중치
 OS.spawn = function (S, R) {
-  var types = Object.keys(OSD.PROCS).filter(function (k) { var d = OSD.PROCS[k]; return d.ver <= S.ver && d.mem <= R.ramBase; });
+  var defs = OS.procDefs(S);
+  var types = Object.keys(defs).filter(function (k) { var d = defs[k]; return d.ver <= S.ver && d.mem <= R.ramBase; });
+  if (!types.length) types = ['notepad'];
   /* 버전이 오를수록 낮은 단계 프로세스는 드물어지고 고보상 작업의 비중이 커진다 */
-  var wt = function (k) { var d = OSD.PROCS[k]; return d.w * Math.pow(OS.OLD_W, Math.max(0, S.ver - d.ver)); };
+  var wt = function (k) { var d = defs[k]; return d.w * Math.pow(OS.OLD_W, Math.max(0, S.ver - d.ver)); };
   var tw = 0;
   types.forEach(function (k) { tw += wt(k); });
   var r = OS.rnd() * tw, key = types[0];
   for (var i = 0; i < types.length; i++) { r -= wt(types[i]); if (r <= 0) { key = types[i]; break; } }
-  var d = OSD.PROCS[key];
+  var d = defs[key];
   var cpu = Math.max(2, Math.round(d.cpu * (0.75 + OS.rnd() * 0.5)));
   var id = S.nextId++;
   return {
@@ -215,7 +253,9 @@ OS.schedGain = function (S, sid) {
 /* ── 구매 ── */
 OS.upDef = function (id) { return OSD.UPS.filter(function (u) { return u.id === id; })[0]; };
 OS.COST_MULT = 2.2;   // 전체 가격 배율 (경제 속도 조절)
-OS.cost = function (S, id) { var u = OS.upDef(id), c = u.cost(OS.lv(S, id)); return u.tok ? c : Math.round(c * OS.COST_MULT); };
+/* 무한 라인 가격은 OS 버전(=기대 수입)에 비례해 올라, 구매 대기 시간이 일정하게 유지된다 */
+OS.econ = function (S) { return Math.pow(1.7, Math.max(0, S.ver - 2)); };
+OS.cost = function (S, id) { var u = OS.upDef(id), c = u.cost(OS.lv(S, id)); return u.tok ? c : Math.round(c * OS.COST_MULT * (u.inf ? OS.econ(S) : 1)); };
 /* 잠금 사유(없으면 null): 선행 업그레이드 또는 OS 버전 */
 OS.lockWhy = function (S, u) {
   if (u.req && !OS.lv(S, u.req)) return '「' + OS.upDef(u.req).name + '」 필요';
@@ -241,6 +281,32 @@ OS.buy = function (S, id) {
   S.metrics = OS.metrics(S);
   return true;
 };
+/* ── 커널 재설치 (프레스티지) ── */
+OS.reinstallReq = function (S) { return Math.round(25000 * Math.pow(1.3, S.gen || 0)); };
+OS.reinstallGain = function (S) { return Math.floor(1.5 * Math.pow(Math.max(0, S.best) / 5000, 1.5)); };
+OS.canReinstall = function (S) { return S.best >= OS.reinstallReq(S) && !S.battle; };
+OS.reinstall = function (S) {
+  if (!OS.canReinstall(S)) return false;
+  var gain = OS.reinstallGain(S), keep = ['osName', 'geo', 'hints', 'zoom', 'tokens', 'dex', 'read', 'defeated', 'stats', 'legacy', 'speed', 'log', 'toasts', 't', 'gen', 'lp'];
+  var N = OS.newState(), tuning = S.up.tuning || 0;
+  Object.keys(N).forEach(function (k) { if (keep.indexOf(k) < 0) S[k] = N[k]; });
+  S.gen = (S.gen || 0) + 1; S.lp = (S.lp || 0) + gain;
+  S.up = tuning ? { tuning: tuning } : {};
+  S.credits = 60 + 300 * OS.lg(S, 'lg_cash');
+  S.ver = Math.min(OS.lg(S, 'lg_head'), OSD.VERS.length - 1);
+  S.metrics = OS.metrics(S);
+  S.power = S.powerInst = OS.theory(S) * (0.5 + S.metrics.eff);
+  OS.say(S, '🔁 커널 재설치 완료! 세대 ' + S.gen + ' · 레거시 포인트 +' + gain, 'good');
+  return true;
+};
+OS.lgCost = function (S, id) { var d = OSD.LEGACY.filter(function (x) { return x.id === id; })[0]; return d.cost(OS.lg(S, id)); };
+OS.lgBuy = function (S, id) {
+  var d = OSD.LEGACY.filter(function (x) { return x.id === id; })[0], l = OS.lg(S, id), c = d.cost(l);
+  if (l >= d.max || S.lp < c) return false;
+  S.lp -= c; S.legacy[id] = l + 1;
+  S.metrics = OS.metrics(S);
+  return true;
+};
 OS.setSched = function (S, sid) {
   if (sid !== 'fcfs' && !S.up['sched_' + sid]) return false;
   if (S.sched === sid) return true;
@@ -261,7 +327,7 @@ OS.kill = function (S, id) {
 OS.spawnEvent = function (S) {
   var sc = OSD.SCEN[Math.floor(OS.rnd() * OSD.SCEN.length)];
   var upId = OSD.EV_UP[sc.kind];
-  var reward = 40 + 30 * (S.ver + 1);
+  var reward = Math.round((40 + 30 * (S.ver + 1)) * (1 + 0.04 * OS.lv(S, 'quiz_inf')));
   if (upId && S.up[upId]) {
     S.credits += Math.round(reward / 2);
     OS.say(S, '「' + sc.title + '」 — 자동으로 해결됨 (+' + Math.round(reward / 2) + ')', 'info');
@@ -382,7 +448,7 @@ OS.tick = function (S) {
   if (S.power > S.best) S.best = S.power;
 
   /* 버전 해금 */
-  var nv = OSD.VERS[S.ver + 1];
+  var nv = OS.verInfo(S.ver + 1);
   if (nv && S.best >= nv.pow && (!nv.boss || S.defeated[nv.boss])) {
     S.ver++;
     OS.say(S, '🎉 ' + OS.verName(S, S.ver) + ' 해금! 새 프로세스가 등장합니다', 'good');
