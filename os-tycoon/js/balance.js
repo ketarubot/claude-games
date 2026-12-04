@@ -27,6 +27,7 @@ OSD.BAL = {
     net: { cost: [80, 1.5] },       daemon: { cost: [300, 1.8] },   ptable: { cost: [500, 1.8] },
     numa: { cost: [5000, 1.38] },   cooling: { cost: [4000, 1.32] }, gpu: { cost: [3000, 1.7] },    nvme: { cost: [1500, 2] },
     kopt: { cost: [3000, 1.08] },   coin: { cost: [3500, 1.08] },   dev: { cost: [4000, 1.08] },    sec_inf: { cost: [5000, 1.08] }, quiz_inf: { cost: [2500, 1.08] },
+    sched_adv: { cost: [6000, 1] },
     tuning: { tok: [1, 1] }          // 보안 코어 가격 = 기본 + 증가량 × 레벨
   },
 
@@ -39,6 +40,21 @@ OSD.BAL = {
     gpuMul: 1.25,                              // GPU 레벨당 무거운 작업 속도 배율
     qcapBase: 24, qcapPerLv: 4,                // 대기열 상한
     netPerLv: 0.08, devPerLv: 0.015            // 도착률 배율(레벨당)
+  },
+
+  /* ── 스케줄러 고급 설정: 기본값과 허용 범위 [최소, 최대] ── */
+  sched: {
+    rr: { q: 3, qR: [1, 8] },                                  // 타임 퀀텀(틱)
+    prio: { preempt: true, aging: 20, agingR: [5, 60] },       // 선점 여부, 대기 N틱마다 우선순위 +1
+    sjf: { preempt: false },                                   // true면 SRTF
+    mlfq: {
+      layers: 3, layersR: [2, 5],
+      q: [1, 2, 4, 8, 8], qR: [1, 8],                          // 층별 타임 퀀텀
+      boost: 60, boostR: [20, 200],                            // N틱마다 전원 최상층으로 승격 (0 = 끔)
+      agePromote: 0, agePromoteR: [10, 120],                   // 한 번도 못 돌고 N틱 기다리면 한 층 승격 (0 = 끔)
+      demote: 'slice',                                         // slice: 퀀텀 소진 즉시 강등 / allot: 층 할당량(퀀텀×allotMul) 누적 시 강등
+      allotMul: 3
+    }
   },
 
   /* ── 이론 전투력 ── */

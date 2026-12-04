@@ -368,7 +368,8 @@
         var d = OSD.SCHEDS[k], cur = S.sched === k;
         return '<button class="dd-opt' + (cur ? ' on' : '') + '" role="option" aria-selected="' + cur + '" data-sched="' + k + '" data-tip="' + esc(d.desc) + '">' +
           '<span>' + (cur ? '✔ ' : '') + d.name + '</span>' + (cur ? '' : '<small>' + sg(OS.schedGain(S, k)) + '</small>') + '</button>';
-      }).join('') + '</div>' : '') + '</div>';
+      }).join('') + '</div>' : '') + '</div>' +
+      '<button class="btn gear" data-schedcfg="1" aria-label="스케줄러 고급 설정"' + (S.up.sched_adv ? ' data-tip="스케줄러 고급 설정 (⚠ 이해도가 높은 사람에게만 권장)"' : ' disabled data-tip="커널 상점 → 스케줄러 → 고급 설정을 구매하면 열립니다"') + '>⚙</button>';
     setHTML('sched', $('#schedSelBox'), sb);
     $('#speedBtn').textContent = '×' + S.speed;
 
@@ -530,6 +531,50 @@
       '<div class="rowb"><button class="btn good" data-reinstall-ok="1">재설치</button><button class="btn" data-mclose="1">취소</button></div>');
   }
 
+  /* ── 스케줄러 고급 설정 ── */
+  var ADV_WARN = '<p>⚠ <b>고급 설정은 필수가 아닙니다.</b></p><p>운영체제와 스케줄링을 <b>깊이 이해하는 사람에게만 권장</b>합니다. 값을 잘못 고르면 응답성·처리량이 오히려 떨어지거나 마감을 놓치는 일이 늘 수 있습니다. 잘 모르겠다면 기본값 그대로 두세요.</p>';
+  function advWarn(act, label) {
+    Learn.modal('고급 설정 — 주의', ADV_WARN + '<div class="rowb"><button class="btn good" data-advok="' + esc(act) + '">' + label + '</button><button class="btn" data-mclose="1">취소</button></div>');
+  }
+  function advRow(name, path, val, hint, lo, hi, unit, zeroOff) {
+    return '<div class="advrow"><span class="an">' + name + '</span><span class="ac"><button class="btn" data-cfgstep="' + path + '|-1"' + (val <= lo ? ' disabled' : '') + '>−</button><b>' +
+      (zeroOff && !val ? '끔' : val + (unit || '')) + '</b><button class="btn" data-cfgstep="' + path + '|1"' + (val >= hi ? ' disabled' : '') + '>＋</button></span><small>' + hint + '</small></div>';
+  }
+  function advToggle(name, path, val, labels, hint) {
+    return '<div class="advrow"><span class="an">' + name + '</span><span class="ac">' + labels.map(function (l, i) {
+      return '<button class="btn' + (val === l[0] ? ' on' : '') + '" data-cfgset="' + path + '|' + l[0] + '">' + l[1] + '</button>';
+    }).join('') + '</span><small>' + hint + '</small></div>';
+  }
+  function openAdvCfg() {
+    var c = S.schedCfg, B = OSD.BAL.sched, mb = document.querySelector('#modalRoot .mbody'), st = mb ? mb.scrollTop : 0, h = '';
+    var owned = Object.keys(OSD.SCHEDS).filter(function (k) { return k === 'fcfs' || S.up['sched_' + k]; });
+    h += '<p><small>⚠ 필수 아님 · 이해도가 높은 사람에게만 권장</small></p><h4>스케줄링 알고리즘</h4><div class="rowb">' + owned.map(function (k) {
+      return '<button class="btn' + (S.sched === k ? ' on' : '') + '" data-advalg="' + k + '">' + (S.sched === k ? '✔ ' : '') + OSD.SCHEDS[k].name + '</button>';
+    }).join('') + '</div>';
+    var sec = function (k, title, body) { return '<h4>' + title + (S.sched === k ? ' <small>(사용 중)</small>' : '') + '</h4>' + body; };
+    if (S.up.sched_sjf) h += sec('sjf', 'SJF', advToggle('선점', 'sjf.preempt', c.sjf.preempt, [[false, 'SJF (비선점)'], [true, 'SRTF (선점)']], '선점하면 더 짧은 작업이 오는 즉시 갈아타 대기시간↓, 컨텍스트 스위칭 손실↑'));
+    if (S.up.sched_rr) h += sec('rr', '라운드 로빈', advRow('타임 퀀텀', 'rr.q', c.rr.q, '작으면 응답성↑·전환 손실↑, 크면 FCFS에 가까워짐', B.rr.qR[0], B.rr.qR[1], '틱'));
+    if (S.up.sched_prio) h += sec('prio', '우선순위',
+      advToggle('선점', 'prio.preempt', c.prio.preempt, [[true, '선점'], [false, '비선점']], '선점: 급한 작업이 즉시 CPU를 가져감 / 비선점: 실행 중인 작업이 끝나거나 양보할 때까지 유지') +
+      advRow('에이징 간격', 'prio.aging', c.prio.aging, '대기 N틱마다 우선순위 +1. 짧을수록 기아는 줄지만 우선순위 의미가 약해짐', B.prio.agingR[0], B.prio.agingR[1], '틱'));
+    var m = c.mlfq, qs = '';
+    for (var i = 0; i < m.layers; i++) qs += advRow('층 ' + (i + 1) + ' 퀀텀', 'mlfq.q.' + i, m.q[i], i === 0 ? '최상층 — 짧은 작업이 먼저 끝나는 곳' : '', B.mlfq.qR[0], B.mlfq.qR[1], '틱');
+    h += sec('mlfq', 'MLFQ',
+      advRow('레이어 수', 'mlfq.layers', m.layers, '층이 많을수록 세밀하게 분류하지만 긴 작업이 맨 아래로 밀림', B.mlfq.layersR[0], B.mlfq.layersR[1], '개') + qs +
+      advRow('주기적 승격', 'mlfq.boost', m.boost, '이 간격마다 모든 작업을 최상층으로 되돌림(기아 방지). 끄면 아래층 작업이 굶을 수 있음', 0, B.mlfq.boostR[1], '틱', true) +
+      advRow('대기 승격', 'mlfq.agePromote', m.agePromote, '한 번도 CPU를 못 받고 N틱 기다리면 한 층 승격', 0, B.mlfq.agePromoteR[1], '틱', true) +
+      advToggle('강등 규칙', 'mlfq.demote', m.demote, [['slice', '퀀텀 소진 즉시'], ['allot', '층 할당량 누적']], '즉시: 한 퀀텀 다 쓰면 강등 / 누적: 층 퀀텀×' + B.mlfq.allotMul + '만큼 쌓여야 강등 (잘게 쪼개 쓰는 작업도 결국 강등)'));
+    h += '<div class="rowb"><button class="btn" data-cfgreset="1">기본값으로 되돌리기</button><button class="btn" data-mclose="1">닫기</button></div>';
+    Learn.modal('스케줄러 고급 설정', h);
+    var nb = document.querySelector('#modalRoot .mbody'); if (nb) nb.scrollTop = st;
+  }
+  function cfgPatch(path, fn) {
+    var p = path.split('.'), c = S.schedCfg, patch = {};
+    if (p[0] === 'mlfq' && p[1] === 'q') { var q = c.mlfq.q.slice(); q[+p[2]] = fn(q[+p[2]]); patch.mlfq = { q: q }; }
+    else { patch[p[0]] = {}; patch[p[0]][p[1]] = fn(c[p[0]][p[1]]); }
+    return patch;
+  }
+
   function renderSys() {
     var m = S.metrics, g = OS.gradeOf(S.power), nv = OS.verInfo(S.ver + 1), th = OS.theory(S);
     var bars = [['처리량', m.thr, '코어가 오버헤드 없이 일한 비율'], ['응답성', m.resp, '마감 준수율과 평균 대기시간'], ['메모리', m.mem, '단편화·스왑·메모리 부족'],
@@ -652,7 +697,11 @@
   document.addEventListener('click', function (e) {
     var t = e.target, el;
     if (t.closest('[data-dd]')) { ui.dd = !ui.dd; renderAll(); return; }
-    if ((el = t.closest('[data-sched]'))) { OS.setSched(S, el.getAttribute('data-sched')); ui.dd = false; renderAll(); return; }
+    if ((el = t.closest('[data-sched]'))) {
+      var sk = el.getAttribute('data-sched'); ui.dd = false;
+      if (S.up.sched_adv) { ui.advFrom = null; advWarn('alg:' + sk, '이해했습니다 · 알고리즘 변경'); renderAll(); return; }
+      OS.setSched(S, sk); renderAll(); return;
+    }
     if (ui.dd) { ui.dd = false; renderAll(); }
     if (t.closest('#startBtn')) { menu($('#startMenu').hidden); return; }
     var wasMenu = !$('#startMenu').hidden;
@@ -680,6 +729,38 @@
     if (t.closest('[data-dex]')) { ui.dex = !ui.dex; renderAll(); return; }
     if (t.closest('[data-achb]')) { ui.ach = !ui.ach; renderAll(); return; }
     if (t.closest('[data-rec]')) { ui.rec = !ui.rec; renderAll(); return; }
+    if (t.closest('[data-schedcfg]')) { advWarn('open', '이해했습니다 · 설정 열기'); return; }
+    if ((el = t.closest('[data-advalg]'))) { var ak = el.getAttribute('data-advalg'); if (ak === S.sched) return; ui.advFrom = 'cfg'; advWarn('alg:' + ak, '이해했습니다 · 알고리즘 변경'); return; }
+    if ((el = t.closest('[data-advok]'))) {
+      var aa = el.getAttribute('data-advok').split(':');
+      if (aa[0] === 'open') { openAdvCfg(); return; }
+      if (aa[0] === 'buy') {
+        var ag = OS.previewGain(S, 'sched_adv'); Learn.close();
+        if (OS.buy(S, 'sched_adv')) { if (ag > 0) flash('▲ +' + fmt(ag)); Save.save(S); cache.help = null; }
+        renderAll(); return;
+      }
+      if (aa[0] === 'alg') { OS.setSched(S, aa[1]); Save.save(S); renderAll(); if (ui.advFrom === 'cfg') openAdvCfg(); else Learn.close(); ui.advFrom = null; return; }
+      return;
+    }
+    if ((el = t.closest('[data-cfgstep]'))) {
+      var cs = el.getAttribute('data-cfgstep').split('|'), cd = +cs[1], cpath = cs[0];
+      var lim = cpath === 'mlfq.boost' ? [0, OSD.BAL.sched.mlfq.boostR] : cpath === 'mlfq.agePromote' ? [0, OSD.BAL.sched.mlfq.agePromoteR] : null;
+      OS.setSchedCfg(S, cfgPatch(cpath, function (v) {
+        if (!lim) return v + cd;
+        var R0 = lim[1];                                   // 0(끔) ↔ 최소값 ↔ 최대값, 10틱 단위로 이동
+        if (v === 0) return cd > 0 ? R0[0] : 0;
+        if (cd < 0 && v <= R0[0]) return 0;
+        return v + cd * 10;
+      }));
+      Save.save(S); openAdvCfg(); renderAll(); return;
+    }
+    if ((el = t.closest('[data-cfgset]'))) {
+      var cv = el.getAttribute('data-cfgset').split('|'), val = cv[1] === 'true' ? true : cv[1] === 'false' ? false : cv[1];
+      OS.setSchedCfg(S, cfgPatch(cv[0], function () { return val; }));
+      Save.save(S); openAdvCfg(); renderAll(); return;
+    }
+    if (t.closest('[data-cfgreset]')) { OS.setSchedCfg(S, OS.schedDefaults()); Save.save(S); openAdvCfg(); renderAll(); return; }
+    if ((el = t.closest('[data-buy]')) && el.getAttribute('data-buy') === 'sched_adv') { advWarn('buy', '이해했습니다 · 구매'); return; }
     if ((el = t.closest('[data-buy]'))) {
       var uid = el.getAttribute('data-buy'), gain = OS.previewGain(S, uid);
       if (OS.buy(S, uid)) { if (gain > 0) flash('▲ +' + fmt(gain)); Save.save(S); cache.help = null; }

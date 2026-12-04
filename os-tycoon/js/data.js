@@ -57,6 +57,7 @@ OSD.UPS = [
   { id: 'sched_sjf',  grp: '스케줄러', name: 'SJF 스케줄러',     icon: '⏱️', max: 1, cost: upCost('sched_sjf'),  concept: 'sjf',  sched: 'sjf',  desc: function () { return '짧은 작업을 먼저 처리해 평균 대기시간↓'; } },
   { id: 'sched_rr',   grp: '스케줄러', name: '라운드 로빈',      icon: '🔄', max: 1, cost: upCost('sched_rr'),  concept: 'rr',   sched: 'rr',   desc: function () { return '시분할로 모두에게 공평하게, 응답성↑ (스위칭 비용 발생)'; } },
   { id: 'sched_prio', grp: '스케줄러', name: '우선순위 스케줄러', icon: '⭐', max: 1, cost: upCost('sched_prio'),  concept: 'prio', sched: 'prio', desc: function () { return '★ 우선순위로 급한 작업 먼저. 에이징으로 기아 방지'; } },
+  { id: 'sched_adv',  grp: '스케줄러', name: '고급 설정',        icon: '⚙️', max: 1, cost: upCost('sched_adv'), concept: 'mlfq', req: 'sched_mlfq', desc: function () { return '⚠ 필수 아님 · 운영체제를 깊이 이해하는 사람에게만 권장. 퀀텀·선점·MLFQ 규칙을 직접 조정 (작업 관리자 ⚙ 버튼)'; } },
   { id: 'sched_mlfq', grp: '스케줄러', name: 'MLFQ',            icon: '🪜', max: 1, cost: upCost('sched_mlfq'), concept: 'mlfq', sched: 'mlfq', desc: function () { return '짧은 작업은 빠르게, 긴 작업은 강등. 가장 균형 잡힌 방식'; } },
 
   { id: 'vmem',    grp: '메모리', name: '가상 메모리(스왑)', icon: '💿', max: 1, cost: upCost('vmem'), concept: 'vmem',

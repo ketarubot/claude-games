@@ -7,11 +7,44 @@ var BAL = OSD.BAL;       // 밸런스 숫자(balance.js)  // 테스트에서 교
 
 OS.clamp = function (x, a, b) { return x < a ? a : x > b ? b : x; };
 
+/* 스케줄러 고급 설정 (기본값 = 고급 설정 없이 쓰던 동작) */
+OS.schedDefaults = function () {
+  var D = BAL.sched;
+  return { rr: { q: D.rr.q }, prio: { preempt: D.prio.preempt, aging: D.prio.aging }, sjf: { preempt: D.sjf.preempt },
+    mlfq: { layers: D.mlfq.layers, q: D.mlfq.q.slice(), boost: D.mlfq.boost, agePromote: D.mlfq.agePromote, demote: D.mlfq.demote } };
+};
+/* 임의의 객체를 허용 범위로 보정해 새 설정 반환 */
+OS.cleanSchedCfg = function (raw) {
+  var D = BAL.sched, c = OS.schedDefaults(), r = raw && typeof raw === 'object' ? raw : {};
+  var n = function (v, rg, d) { v = Math.round(+v); return isFinite(v) ? OS.clamp(v, rg[0], rg[1]) : d; };
+  var o = function (k) { return r[k] && typeof r[k] === 'object' ? r[k] : {}; };
+  c.rr.q = n(o('rr').q, D.rr.qR, c.rr.q);
+  c.prio.preempt = o('prio').preempt === undefined ? c.prio.preempt : !!o('prio').preempt;
+  c.prio.aging = n(o('prio').aging, D.prio.agingR, c.prio.aging);
+  c.sjf.preempt = o('sjf').preempt === undefined ? c.sjf.preempt : !!o('sjf').preempt;
+  var m = o('mlfq');
+  c.mlfq.layers = n(m.layers, D.mlfq.layersR, c.mlfq.layers);
+  if (Array.isArray(m.q)) c.mlfq.q = c.mlfq.q.map(function (d, i) { return n(m.q[i], D.mlfq.qR, d); });
+  c.mlfq.boost = m.boost === 0 ? 0 : n(m.boost, D.mlfq.boostR, c.mlfq.boost);
+  c.mlfq.agePromote = m.agePromote === 0 ? 0 : n(m.agePromote, D.mlfq.agePromoteR, c.mlfq.agePromote);
+  c.mlfq.demote = m.demote === 'allot' ? 'allot' : 'slice';
+  return c;
+};
+OS.setSchedCfg = function (S, patch) {
+  if (!S.up.sched_adv) return false;
+  var cur = S.schedCfg, next = {};
+  Object.keys(cur).forEach(function (k) { next[k] = Object.assign({}, cur[k]); });
+  Object.keys(patch).forEach(function (k) { next[k] = Object.assign(next[k] || {}, patch[k]); });
+  S.schedCfg = OS.cleanSchedCfg(next);
+  S.procs.forEach(function (p) { p.lvl = Math.min(p.lvl, S.schedCfg.mlfq.layers - 1); p.slice = 0; p.used = 0; p.running = false; });
+  return true;
+};
+
 OS.newState = function () {
   return {
     t: 0, credits: 60, rep: 0, gen: 0, lp: 0, legacy: {}, tokens: 0, osName: 'TyOS', geo: {}, hints: {}, zoom: 'auto',
     best: 0, power: 0, powerInst: 0, ver: 0,
-    up: {}, sched: 'fcfs',
+    up: {}, sched: 'fcfs', schedCfg: OS.schedDefaults(),
     procs: [], seq: 0, nextId: 1,
     hist: [], stabHit: 0, inc: 0, cps: 0,
     event: null, lastEvent: null, evCd: 150,
@@ -157,7 +190,7 @@ OS.spawn = function (S, R) {
     id: id, type: key, name: d.name, icon: d.icon, cpu: cpu, rem: cpu, mem: d.mem,
     heavy: !!d.heavy,
     reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul * (d.heavy && OS.Goals ? OS.Goals.mk(S, 'heavy') : 1)), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + BAL.proc.dlPad),
-    prio: d.prio, lvl: 0, slice: 0, seq: ++S.seq, slots: null, swapped: false, blocked: false,
+    prio: d.prio, lvl: 0, slice: 0, used: 0, lw: 0, seq: ++S.seq, slots: null, swapped: false, blocked: false,
     running: false, cs: true, late: false, wait: 0
   };
 };
@@ -180,22 +213,32 @@ OS.pick = function (S, R, cand) {
     while (run.length < n && rest.length) run.push(rest.shift());
     return run;
   };
+  var cfg = S.schedCfg || OS.schedDefaults();
   if (s === 'fcfs') return fill(function (p) { return p.arrive; });
-  if (s === 'sjf') return fill(function (p) { return p.rem; });
+  if (s === 'sjf') {
+    if (cfg.sjf.preempt) return cand.slice().sort(byKey(function (p) { return p.rem; })).slice(0, n);
+    return fill(function (p) { return p.rem; });
+  }
   if (s === 'rr') {
-    cand.forEach(function (p) { if (p.running && p.slice >= 3) { p.running = false; p.slice = 0; p.seq = ++S.seq; } });
+    cand.forEach(function (p) { if (p.running && p.slice >= cfg.rr.q) { p.running = false; p.slice = 0; p.seq = ++S.seq; } });
     return fill(function (p) { return p.seq; });
   }
   if (s === 'prio') {
-    key = function (p) { return -(p.prio + Math.floor(p.wait / 20)); };
+    key = function (p) { return -(p.prio + Math.floor(p.wait / cfg.prio.aging)); };
+    if (!cfg.prio.preempt) return fill(key);
     return cand.slice().sort(function (a, b) { return key(a) - key(b) || a.dl - b.dl; }).slice(0, n);
   }
   /* mlfq */
-  var Q = [1, 2, 4];
+  var M = cfg.mlfq, L = M.layers, Q = M.q;
   cand.forEach(function (p) {
-    if (p.running && p.slice >= Q[p.lvl]) { p.lvl = Math.min(2, p.lvl + 1); p.slice = 0; p.seq = ++S.seq; p.running = false; }
+    if (p.lvl > L - 1) p.lvl = L - 1;
+    if (p.running && p.slice >= Q[p.lvl]) {
+      p.used += p.slice; p.slice = 0; p.seq = ++S.seq; p.running = false;
+      if (M.demote === 'slice' || p.used >= Q[p.lvl] * BAL.sched.mlfq.allotMul) { p.lvl = Math.min(L - 1, p.lvl + 1); p.used = 0; }
+    }
+    if (M.agePromote && !p.running && p.lvl > 0 && p.lw >= M.agePromote) { p.lvl--; p.lw = 0; p.used = 0; }
   });
-  if (S.t % 60 === 0) cand.forEach(function (p) { p.lvl = 0; });
+  if (M.boost && S.t % M.boost === 0) cand.forEach(function (p) { p.lvl = 0; p.used = 0; });
   return cand.slice().sort(function (a, b) { return a.lvl - b.lvl || a.seq - b.seq; }).slice(0, n);
 };
 
@@ -310,7 +353,7 @@ OS.setSched = function (S, sid) {
   if (sid !== 'fcfs' && !S.up['sched_' + sid]) return false;
   if (S.sched === sid) return true;
   S.sched = sid;
-  S.procs.forEach(function (p) { p.running = false; p.slice = 0; p.lvl = 0; });
+  S.procs.forEach(function (p) { p.running = false; p.slice = 0; p.lvl = 0; p.used = 0; });
   return true;
 };
 OS.boost = function (S, id) {
@@ -441,7 +484,7 @@ OS.tick = function (S) {
 
   /* 대기 시간 */
   var qs = 0, qn = 0;
-  S.procs.forEach(function (q) { if (!q.running) { q.wait++; qs += q.wait; qn++; } });
+  S.procs.forEach(function (q) { if (!q.running) { q.wait++; q.lw = (q.lw || 0) + 1; qs += q.wait; qn++; } else q.lw = 0; });
   rec.qw = qn ? qs / qn : 0;
 
   S.hist.push(rec);
