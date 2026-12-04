@@ -2,7 +2,7 @@
 /* 운영체제 타이쿤 — localStorage 저장/불러오기, 오프라인 보정 */
 var Save = (function () {
   var KEY = 'os-tycoon-v1';
-  var FIELDS = ['t', 'credits', 'rep', 'tokens', 'best', 'power', 'ver', 'up', 'sched', 'defeated', 'dex', 'read', 'stats', 'cps', 'speed', 'stabHit', 'osName', 'geo', 'hints'];
+  var FIELDS = ['t', 'credits', 'rep', 'tokens', 'best', 'power', 'ver', 'up', 'sched', 'defeated', 'dex', 'read', 'stats', 'cps', 'speed', 'stabHit', 'osName', 'geo', 'hints', 'zoom'];
   var SV = {};
 
   SV.save = function (S) {
@@ -25,6 +25,7 @@ var Save = (function () {
     });
     if (!OSD.SCHEDS[S.sched] || (S.sched !== 'fcfs' && !S.up['sched_' + S.sched])) S.sched = 'fcfs';
     S.osName = OS.cleanName(S.osName);
+    if (['auto', 1, 1.25, 1.5].indexOf(S.zoom) < 0) S.zoom = 'auto';
     S.speed = [1, 2, 4].indexOf(S.speed) >= 0 ? S.speed : 1;
     S.evCd = 120; S.btCd = 200;
     S.metrics = OS.metrics(S);

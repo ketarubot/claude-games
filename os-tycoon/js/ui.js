@@ -37,7 +37,7 @@
     WINS.forEach(function (d) {
       var el = document.createElement('div');
       el.className = 'win'; el.id = 'w-' + d.id; el.hidden = !d.open;
-      el.style.left = d.x + 'px'; el.style.top = d.y + 'px'; el.style.width = d.w + 'px'; el.style.height = d.h + 'px';
+      applyGeo(el, d);
       if (S.geo && S.geo[d.id]) applyGeo(el, S.geo[d.id]);
       el.innerHTML = '<div class="tb"><span class="ti">' + d.icon + ' ' + d.title + '</span><span class="tbtn">' +
         (d.q ? '<button data-learn="' + d.q + '" title="개념 설명">?</button>' : '') +
@@ -54,7 +54,7 @@
 
       el.addEventListener('pointerdown', function () { raise(d.id); }, true);
       var g = S.geo && S.geo[d.id];
-      if (g && g.snap && SNAP_NEXT[g.snap]) { wins[d.id].snap = g.snap; wins[d.id].prev = g.prev || null; setRect(wins[d.id], snapRect(g.snap)); el.classList.add('snapped'); }
+      if (g && g.snap && SNAP_NEXT[g.snap]) { wins[d.id].snap = g.snap; wins[d.id].prev = g.prev ? { x: g.prev.x * Z, y: g.prev.y * Z, w: g.prev.w * Z, h: g.prev.h * Z } : null; setRect(wins[d.id], snapRect(g.snap)); markSnap(wins[d.id]); }
       initDrag(d.id);
       initResize(d.id);
     });
@@ -102,9 +102,38 @@
     renderTaskbar();
   }
   /* ── 창 크기·위치 (저장됨) ── */
-  var MIN_W = 260, MIN_H = 160;
+  var MIN_W = 260, MIN_H = 160;   // 현재 배율이 곱해진 px (applyZoom에서 갱신)
+  /* ── 화면 배율 (최대 1.5배): 자동 = 화면 너비에 비례, 직접 선택도 가능 ── */
+  var Z = 1;
+  function curZ() {
+    if (isMobile()) return 1;
+    return S.zoom === 'auto' ? Math.min(1.5, Math.max(1, Math.round(innerWidth / 800 * 20) / 20)) : +S.zoom;
+  }
+  function applyZoom(z, rescale) {
+    var ratio = z / Z;
+    Z = z; MIN_W = 260 * Z; MIN_H = 160 * Z; SNAP_T = 8 * Z; SNAP_CORNER = 70 * Z;
+    document.documentElement.style.setProperty('--z', Z);
+    if (!rescale) return;
+    Object.keys(wins).forEach(function (id) {
+      var w = wins[id];
+      if (w.snap) setRect(w, snapRect(w.snap));
+      else { var r = rectOf(w); applyGeoPx(w.el, { x: r.x * ratio, y: r.y * ratio, w: r.w * ratio, h: r.h * ratio }); }
+      if (w.prev) w.prev = { x: w.prev.x * ratio, y: w.prev.y * ratio, w: w.prev.w * ratio, h: w.prev.h * ratio };
+      saveGeo(id);
+    });
+    cache.w_sys = null; renderAll();
+  }
+  var zt = null;
+  window.addEventListener('resize', function () {
+    clearTimeout(zt);
+    zt = setTimeout(function () { var z = curZ(); if (z !== Z) applyZoom(z, true); }, 150);
+  });
   function deskSize() { var d = $('#desk'); return { w: d.clientWidth, h: d.clientHeight }; }
+  /* 저장·기본 지오메트리는 배율 1 기준 단위. 화면에 적용할 때 Z를 곱한다 */
   function applyGeo(el, g) {
+    applyGeoPx(el, { x: g.x * Z, y: g.y * Z, w: g.w * Z, h: g.h * Z });
+  }
+  function applyGeoPx(el, g) {
     var D = deskSize(), n = function (v, f) { return typeof v === 'number' && isFinite(v) ? v : f; };
     var w = Math.min(D.w, Math.max(MIN_W, n(g.w, 400))), h = Math.min(D.h, Math.max(MIN_H, n(g.h, 400)));
     var x = Math.min(D.w - w, Math.max(0, n(g.x, 0))), y = Math.min(D.h - h, Math.max(0, n(g.y, 0)));
@@ -113,7 +142,8 @@
   function saveGeo(id) {
     var el = wins[id].el;
     var w = wins[id];
-    S.geo[id] = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, snap: w.snap || null, prev: w.prev || null };
+    var u = function (r) { return r ? { x: r.x / Z, y: r.y / Z, w: r.w / Z, h: r.h / Z } : null; };
+    S.geo[id] = { x: el.offsetLeft / Z, y: el.offsetTop / Z, w: el.offsetWidth / Z, h: el.offsetHeight / Z, snap: w.snap || null, prev: u(w.prev) };
     Save.save(S);
   }
   function initResize(id) {
@@ -122,7 +152,7 @@
       h.addEventListener('pointerdown', function (e) {
         if (isMobile()) return;
         e.preventDefault(); e.stopPropagation(); raise(id);
-        w.snap = null; w.prev = null; w.el.classList.remove('snapped');
+        w.snap = null; w.prev = null; markSnap(w);
         st = { dir: h.getAttribute('data-dir'), sx: e.clientX, sy: e.clientY, x: w.el.offsetLeft, y: w.el.offsetTop, w: w.el.offsetWidth, h: w.el.offsetHeight };
         h.setPointerCapture(e.pointerId); pressing = true;
       });
@@ -143,7 +173,7 @@
   function unpressSoon() { setTimeout(function () { pressing = false; }, 40); }
 
   /* ── 창 정렬(스냅): Win/⌘/Ctrl+Alt + 방향키, 화면 가장자리로 끌기, 제목줄 더블클릭 ── */
-  var SNAP_T = 8, SNAP_CORNER = 70;
+  var SNAP_T = 8, SNAP_CORNER = 70;   // 배율 적용값
   function snapRect(st) {
     var D = deskSize(), hw = Math.floor(D.w / 2), hh = Math.floor(D.h / 2);
     return {
@@ -159,10 +189,14 @@
   function applySnap(id, st) {
     var w = wins[id];
     if (!w || w.el.hidden) return;
-    if (st === null) { if (w.prev) applyGeo(w.el, w.prev); w.snap = null; w.prev = null; }
+    if (st === null) { if (w.prev) applyGeoPx(w.el, w.prev); w.snap = null; w.prev = null; }
     else { if (!w.snap) w.prev = rectOf(w); setRect(w, snapRect(st)); w.snap = st; }
-    w.el.classList.toggle('snapped', !!w.snap);
+    markSnap(w);
     saveGeo(id); renderAll();
+  }
+  function markSnap(w) {   // 오른쪽 위를 차지하는 정렬 창은 제목줄 버튼이 전투력 배지에 가리지 않게 비움
+    w.el.classList.toggle('snapped', !!w.snap);
+    w.el.classList.toggle('snap-tr', ['r', 'tr', 'max'].indexOf(w.snap) >= 0);
   }
   var SNAP_NEXT = {   // [현재 상태][키] → 다음 상태 (윈도우 11 방식)
     '': { Left: 'l', Right: 'r', Up: 'max', Down: '' },
@@ -236,7 +270,7 @@
       var D = deskSize();
       if (w.snap) {          // 정렬된 창을 끌면 원래 크기로 복원하며 포인터를 따라감
         var pr = w.prev || { w: 420, h: 380 }, fx = (e.clientX - w.el.offsetLeft) / w.el.offsetWidth;
-        w.snap = null; w.prev = null; w.el.classList.remove('snapped');
+        w.snap = null; w.prev = null; markSnap(w);
         setRect(w, { x: Math.round(e.clientX - pr.w * fx), y: 0, w: pr.w, h: pr.h });
         ox = w.el.offsetLeft; oy = 0; sx = e.clientX; sy = e.clientY;
       }
@@ -444,7 +478,7 @@
     h += '<button class="btn fold" data-rec="1">' + (ui.rec ? '▾' : '▸') + ' 기록</button>';
     if (ui.rec) h += '<div class="line">완료 ' + fmt(S.stats.done) + ' · 지각 ' + fmt(S.stats.missed) + ' · 최고 전투력 ' + fmt(S.best) + '<br>악성코드 ' + S.stats.wins + '승 ' + S.stats.losses + '패 · 사고 대처 ' + S.stats.quizOk + '/' + S.stats.quiz +
       '<br>보안 코어 🧿 ' + S.tokens + ' · 읽은 개념 ' + Learn.readCount() + '/' + Object.keys(OSD.CONCEPTS).length + '</div>';
-    h += '<div class="small-links"><button data-act2="rename">OS 이름 변경</button><button data-act2="save">저장</button><button data-act2="reset">초기화</button></div>';
+    h += '<div class="small-links"><button data-act2="zoom" data-tip="화면 요소 크기 (최대 1.5배). 클릭할 때마다 자동 → 100% → 125% → 150%">화면 크기: ' + (S.zoom === 'auto' ? '자동 ×' + Z : Math.round(S.zoom * 100) + '%') + '</button><button data-act2="rename">OS 이름 변경</button><button data-act2="save">저장</button><button data-act2="reset">초기화</button></div>';
     setHTML('w_sys', wins.sys.body, h);
   }
 
@@ -552,6 +586,10 @@
     if (t.closest('[data-evclose]')) { S.lastEvent = null; renderAll(); return; }
     if ((el = t.closest('[data-act2]'))) {
       if (el.getAttribute('data-act2') === 'rename') { nameModal(false); return; }
+      if (el.getAttribute('data-act2') === 'zoom') {
+        var cyc = ['auto', 1, 1.25, 1.5]; S.zoom = cyc[(cyc.indexOf(S.zoom) + 1) % cyc.length];
+        applyZoom(curZ(), true); Save.save(S); return;
+      }
       if (el.getAttribute('data-act2') === 'save') { Save.save(S); el.textContent = '저장됨 ✔'; setTimeout(function () { el.textContent = '저장'; }, 1500); }
       else if (confirm('정말 모든 진행 상황을 초기화할까요?')) { Save.reset(); window.removeEventListener('beforeunload', persist); location.reload(); }
     }
@@ -593,6 +631,7 @@
   window.addEventListener('beforeunload', persist);
   document.addEventListener('visibilitychange', function () { if (document.hidden) persist(); });
 
+  applyZoom(curZ(), false);
   buildWins();
   applyName();
   raise('task');
