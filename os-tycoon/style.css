@@ -319,3 +319,10 @@ body.ev #desk::after { content: ''; position: absolute; inset: 0; background: rg
 .rz-se::after { content: ''; position: absolute; right: 4px; bottom: 4px; width: 8px; height: 8px;
   background: linear-gradient(135deg, transparent 50%, #7d7a72 50%, #7d7a72 60%, transparent 60%, transparent 72%, #7d7a72 72%, #7d7a72 82%, transparent 82%); }
 @media (max-width: 760px) { .rz { display: none; } }
+
+/* ── 창 정렬(스냅) ── */
+#snapPrev { position: fixed; z-index: 1300; pointer-events: none; background: rgba(120, 180, 255, .28); border: 3px solid rgba(190, 225, 255, .9);
+  box-shadow: inset 0 0 0 2px rgba(20, 60, 140, .4); transition: left .08s, top .08s, width .08s, height .08s; }
+#snapPrev[hidden] { display: none; }
+.win.snapped { box-shadow: none; max-width: none; }
+@media (max-width: 760px) { [data-wmax] { display: none; } }

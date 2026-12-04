@@ -40,6 +40,7 @@
       if (S.geo && S.geo[d.id]) applyGeo(el, S.geo[d.id]);
       el.innerHTML = '<div class="tb"><span class="ti">' + d.icon + ' ' + d.title + '</span><span class="tbtn">' +
         (d.q ? '<button data-learn="' + d.q + '" title="개념 설명">?</button>' : '') +
+        '<button data-wmax="' + d.id + '" title="최대화/복원 (⌘·Win+↑ / ↓)" aria-label="최대화">▢</button>' +
         '<button data-wclose="' + d.id + '" aria-label="닫기">✕</button></span></div><div class="wbody"></div>' +
         ['n', 's', 'e', 'w', 'ne', 'nw', 'se', 'sw'].map(function (k) { return '<i class="rz rz-' + k + '" data-dir="' + k + '"></i>'; }).join('');
       host.appendChild(el);
@@ -51,6 +52,8 @@
       tbw.appendChild(tw);
 
       el.addEventListener('pointerdown', function () { raise(d.id); }, true);
+      var g = S.geo && S.geo[d.id];
+      if (g && g.snap && SNAP_NEXT[g.snap]) { wins[d.id].snap = g.snap; wins[d.id].prev = g.prev || null; setRect(wins[d.id], snapRect(g.snap)); el.classList.add('snapped'); }
       initDrag(d.id);
       initResize(d.id);
     });
@@ -108,7 +111,8 @@
   }
   function saveGeo(id) {
     var el = wins[id].el;
-    S.geo[id] = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight };
+    var w = wins[id];
+    S.geo[id] = { x: el.offsetLeft, y: el.offsetTop, w: el.offsetWidth, h: el.offsetHeight, snap: w.snap || null, prev: w.prev || null };
     Save.save(S);
   }
   function initResize(id) {
@@ -117,6 +121,7 @@
       h.addEventListener('pointerdown', function (e) {
         if (isMobile()) return;
         e.preventDefault(); e.stopPropagation(); raise(id);
+        w.snap = null; w.prev = null; w.el.classList.remove('snapped');
         st = { dir: h.getAttribute('data-dir'), sx: e.clientX, sy: e.clientY, x: w.el.offsetLeft, y: w.el.offsetTop, w: w.el.offsetWidth, h: w.el.offsetHeight };
         h.setPointerCapture(e.pointerId); pressing = true;
       });
@@ -136,22 +141,97 @@
   }
   function unpressSoon() { setTimeout(function () { pressing = false; }, 40); }
 
+  /* ── 창 정렬(스냅): Win/⌘/Ctrl+Alt + 방향키, 화면 가장자리로 끌기, 제목줄 더블클릭 ── */
+  var SNAP_T = 8, SNAP_CORNER = 70;
+  function snapRect(st) {
+    var D = deskSize(), hw = Math.floor(D.w / 2), hh = Math.floor(D.h / 2);
+    return {
+      l: { x: 0, y: 0, w: hw, h: D.h }, r: { x: hw, y: 0, w: D.w - hw, h: D.h }, max: { x: 0, y: 0, w: D.w, h: D.h },
+      tl: { x: 0, y: 0, w: hw, h: hh }, tr: { x: hw, y: 0, w: D.w - hw, h: hh },
+      bl: { x: 0, y: hh, w: hw, h: D.h - hh }, br: { x: hw, y: hh, w: D.w - hw, h: D.h - hh }
+    }[st];
+  }
+  function rectOf(w) { return { x: w.el.offsetLeft, y: w.el.offsetTop, w: w.el.offsetWidth, h: w.el.offsetHeight }; }
+  function setRect(w, r) {
+    w.el.style.left = r.x + 'px'; w.el.style.top = r.y + 'px'; w.el.style.width = r.w + 'px'; w.el.style.height = r.h + 'px';
+  }
+  function applySnap(id, st) {
+    var w = wins[id];
+    if (!w || w.el.hidden) return;
+    if (st === null) { if (w.prev) applyGeo(w.el, w.prev); w.snap = null; w.prev = null; }
+    else { if (!w.snap) w.prev = rectOf(w); setRect(w, snapRect(st)); w.snap = st; }
+    w.el.classList.toggle('snapped', !!w.snap);
+    saveGeo(id); renderAll();
+  }
+  var SNAP_NEXT = {   // [현재 상태][키] → 다음 상태 (윈도우 11 방식)
+    '': { Left: 'l', Right: 'r', Up: 'max', Down: '' },
+    l: { Left: 'l', Right: '', Up: 'tl', Down: 'bl' }, r: { Left: '', Right: 'r', Up: 'tr', Down: 'br' },
+    max: { Left: 'l', Right: 'r', Up: 'max', Down: '' },
+    tl: { Left: 'tl', Right: 'tr', Up: 'max', Down: 'l' }, tr: { Left: 'tl', Right: 'tr', Up: 'max', Down: 'r' },
+    bl: { Left: 'bl', Right: 'br', Up: 'l', Down: 'bl' }, br: { Left: 'bl', Right: 'br', Up: 'r', Down: 'br' }
+  };
+  function snapKey(dir) {
+    var id = frontId, w = id && wins[id];
+    if (!w || w.el.hidden || isMobile()) return false;
+    var nx = SNAP_NEXT[w.snap || ''][dir];
+    applySnap(id, nx === '' ? null : nx);
+    return true;
+  }
+  document.addEventListener('keydown', function (e) {
+    var dir = { ArrowLeft: 'Left', ArrowRight: 'Right', ArrowUp: 'Up', ArrowDown: 'Down' }[e.key];
+    if (!dir || !(e.metaKey || (e.ctrlKey && e.altKey)) || e.shiftKey) return;
+    if (e.target.closest && e.target.closest('input, textarea, select, [contenteditable]')) return;
+    if (!$('#modalRoot').hidden) return;
+    if (snapKey(dir)) e.preventDefault();
+  });
+  function toggleMax(id) { applySnap(id, wins[id].snap === 'max' ? null : 'max'); }
+
+  function snapZone(x, y) {      // 끌고 있는 포인터 위치 → 스냅 상태
+    var D = deskSize();
+    if (x <= SNAP_T) return y <= SNAP_CORNER ? 'tl' : y >= D.h - SNAP_CORNER ? 'bl' : 'l';
+    if (x >= D.w - SNAP_T) return y <= SNAP_CORNER ? 'tr' : y >= D.h - SNAP_CORNER ? 'br' : 'r';
+    if (y <= SNAP_T) return 'max';
+    return null;
+  }
+  function showPreview(st) {
+    var pv = $('#snapPrev');
+    if (!st) { pv.hidden = true; return; }
+    var r = snapRect(st);
+    pv.style.left = r.x + 'px'; pv.style.top = r.y + 'px'; pv.style.width = r.w + 'px'; pv.style.height = r.h + 'px'; pv.hidden = false;
+  }
+
   function initDrag(id) {
-    var w = wins[id], sx, sy, ox, oy, on = false;
+    var w = wins[id], sx, sy, ox, oy, on = false, zone = null, moved = false;
+    w.snap = w.snap || null; w.prev = w.prev || null;
     w.tb.addEventListener('pointerdown', function (e) {
       if (isMobile() || e.target.closest('button')) return;
-      on = true; sx = e.clientX; sy = e.clientY; ox = w.el.offsetLeft; oy = w.el.offsetTop;
+      on = true; moved = false; zone = null; sx = e.clientX; sy = e.clientY; ox = w.el.offsetLeft; oy = w.el.offsetTop;
       w.tb.setPointerCapture(e.pointerId);
     });
     w.tb.addEventListener('pointermove', function (e) {
       if (!on) return;
-      var desk = $('#desk');
-      var nx = Math.max(-w.el.offsetWidth + 80, Math.min(desk.clientWidth - 80, ox + e.clientX - sx));
-      var ny = Math.max(0, Math.min(desk.clientHeight - 30, oy + e.clientY - sy));
+      if (!moved && Math.abs(e.clientX - sx) + Math.abs(e.clientY - sy) < 4) return;
+      moved = true;
+      var D = deskSize();
+      if (w.snap) {          // 정렬된 창을 끌면 원래 크기로 복원하며 포인터를 따라감
+        var pr = w.prev || { w: 420, h: 380 }, fx = (e.clientX - w.el.offsetLeft) / w.el.offsetWidth;
+        w.snap = null; w.prev = null; w.el.classList.remove('snapped');
+        setRect(w, { x: Math.round(e.clientX - pr.w * fx), y: 0, w: pr.w, h: pr.h });
+        ox = w.el.offsetLeft; oy = 0; sx = e.clientX; sy = e.clientY;
+      }
+      var nx = Math.max(-w.el.offsetWidth + 80, Math.min(D.w - 80, ox + e.clientX - sx));
+      var ny = Math.max(0, Math.min(D.h - 30, oy + e.clientY - sy));
       w.el.style.left = nx + 'px'; w.el.style.top = ny + 'px';
+      zone = snapZone(e.clientX, e.clientY); showPreview(zone);
     });
-    var end = function () { if (on) { on = false; saveGeo(id); } };
+    var end = function () {
+      if (!on) return;
+      on = false; showPreview(null);
+      if (moved && zone) applySnap(id, zone); else if (moved) saveGeo(id);
+      zone = null;
+    };
     w.tb.addEventListener('pointerup', end); w.tb.addEventListener('pointercancel', end);
+    w.tb.addEventListener('dblclick', function (e) { if (!isMobile() && !e.target.closest('button')) toggleMax(id); });
   }
 
   /* ═══ 렌더러 ═══ */
@@ -424,6 +504,7 @@
       if (w.el.hidden) openWin(id); else if (frontId === id && !isMobile()) closeWin(id); else raise(id);
       renderAll(); return;
     }
+    if ((el = t.closest('[data-wmax]'))) { toggleMax(el.getAttribute('data-wmax')); return; }
     if ((el = t.closest('[data-wclose]'))) { closeWin(el.getAttribute('data-wclose')); return; }
     if (t.closest('#speedBtn')) { S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 4 : 1; renderAll(); return; }
     if ((el = t.closest('[data-act]'))) {
