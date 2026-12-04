@@ -1,0 +1,43 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>운영체제 타이쿤</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<div id="desk">
+  <div id="icons"></div>
+  <div id="badge" aria-live="off">
+    <div class="bl">OS 전투력</div>
+    <div class="bn"><span id="bPow">0</span><span id="bGrade">F</span></div>
+    <div class="bd"><span id="bDelta"></span><span id="bVer"></span></div>
+    <div id="bFlash"></div>
+  </div>
+  <div id="wins"></div>
+  <div id="evbox"></div>
+  <div id="toasts"></div>
+</div>
+<div id="taskbar">
+  <button id="startBtn" data-learn="process" title="OS 기초 개념">TyOS</button>
+  <div id="tbWins"></div>
+  <div id="tray">
+    <span class="tp" id="trPow" data-tip="OS 전투력 — 이론 성능 × 실측 효율">⚔ 0</span>
+    <span id="trCr" data-tip="크레딧">💰 0</span>
+    <span id="trRep" data-tip="평판 (마감 내 완료 +1, 지각 -2)">★ 0</span>
+    <span id="trTime" data-tip="플레이 시간">0:00</span>
+  </div>
+</div>
+<div id="modalRoot" hidden></div>
+<div id="tip" hidden></div>
+<script src="js/data.js"></script>
+<script src="js/sim.js"></script>
+<script src="js/battle.js"></script>
+<script src="js/learn.js"></script>
+<script src="js/save.js"></script>
+<script src="js/ui.js"></script>
+</body>
+</html>
