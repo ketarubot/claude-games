@@ -57,14 +57,14 @@ OS.Battle = (function () {
       S.dex[b.key] = (S.dex[b.key] || 0) + 1;
       if (e.boss) S.defeated[b.key] = true;
       S.stats.wins++; if (OS.Goals) OS.Goals.onKill(S);
-      S.lastBattle = { win: true, name: e.name, icon: e.icon, cr: cr, tok: e.tok + Math.floor(lv0 / BT.tokPerFiveThreat) };
+      S.lastBattle = { t: S.t, win: true, name: e.name, icon: e.icon, cr: cr, tok: e.tok + Math.floor(lv0 / BT.tokPerFiveThreat) };
       OS.say(S, '✅ ' + e.name + ' 처치! +' + cr + ' 크레딧, 보안 코어 +' + (e.tok + Math.floor(lv0 / BT.tokPerFiveThreat)), 'good');
       S.btCd = BT.cdWin[0] + Math.floor(OS.rnd() * BT.cdWin[1]);
     } else {
       var loss = Math.floor(S.credits * BT.lossCr);
       S.threat = Math.max(0, (S.threat || 0) - BT.lossThreat);
       S.credits -= loss; S.rep = Math.max(0, S.rep - OSD.BAL.rep.battleLoss); S.stabHit += BT.lossStab; S.stats.losses++;
-      S.lastBattle = { win: false, name: e.name, icon: e.icon, loss: loss };
+      S.lastBattle = { t: S.t, win: false, name: e.name, icon: e.icon, loss: loss };
       OS.say(S, '💥 ' + e.name + '에게 패배… -' + loss + ' 크레딧', 'bad');
       S.btCd = BT.cdLoss[0] + Math.floor(OS.rnd() * BT.cdLoss[1]);
     }

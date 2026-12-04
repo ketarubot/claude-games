@@ -121,7 +121,7 @@ OSD.BAL = {
 
   /* ── 전투 ── */
   battle: {
-    firstSpawn: 120, bossPick: 0.6, recMargin: 1.1, cdWin: [250, 200], cdLoss: [320, 200],   // [최소, 변동폭] 틱
+    resultShow: 20, firstSpawn: 120, bossPick: 0.6, recMargin: 1.1, cdWin: [250, 200], cdLoss: [320, 200],   // [최소, 변동폭] 틱
     threatPerLv: 0.06, atkScalePow: 0.25, bossThreatMul: 0.4,   // 보스는 위협 레벨 영향 40%만 받음 (버전 관문이 막히지 않게)
     verScale: 0.2, verScaleFrom: 2,        // 적 강도 = (1 + 0.1×위협) × (1 + 0.2×(버전−2))
     crPerThreat: 0.10, tokPerFiveThreat: 5, lossThreat: 3, lossCr: 0.10, lossStab: 1,

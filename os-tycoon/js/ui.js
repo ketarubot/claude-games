@@ -467,8 +467,9 @@
 
   function renderSec() {
     var h = '', b = S.battle, lb = S.lastBattle;
+    if (lb && !b && (lb.t == null || S.t - lb.t >= OSD.BAL.battle.resultShow / OSD.TICK)) { S.lastBattle = lb = null; }   // 결과 알림은 일정 시간 뒤 사라짐
     if (lb && !b) {
-      h += '<div class="res ' + (lb.win ? 'win' : 'lose') + '">' + lb.icon + ' ' + esc(lb.name) + (lb.win ? ' 처치! +' + fmt(lb.cr) + '💰 🧿' + lb.tok : ' 패배… -' + fmt(lb.loss) + '💰') + '</div>';
+      h += '<div class="res ' + (lb.win ? 'win' : 'lose') + '">' + lb.icon + ' ' + esc(lb.name) + (lb.win ? ' 처치! +' + fmt(lb.cr) + '💰 🧿' + lb.tok : ' 패배… -' + fmt(lb.loss) + '💰') + ' <button class="btn" data-lbclose="1" aria-label="닫기" style="float:right;padding:0 0.375rem">✕</button></div>';
     }
     if (b) {
       var e = OSD.ENEMIES[b.key], P = Math.round(S.power), ratio = P / (b.rec || e.rec);
@@ -789,6 +790,7 @@
     if (t.closest('[data-reinstall]')) { reinstallModal(); return; }
     if ((el = t.closest('[data-skill]'))) { OS.Battle.skill(S, el.getAttribute('data-skill')); renderAll(); return; }
     if ((el = t.closest('[data-ans]'))) { OS.answer(S, +el.getAttribute('data-ans')); Save.save(S); renderAll(); return; }
+    if (t.closest('[data-lbclose]')) { S.lastBattle = null; renderAll(); return; }
     if (t.closest('[data-evclose]')) { S.lastEvent = null; renderAll(); return; }
     if ((el = t.closest('[data-act2]'))) {
       if (el.getAttribute('data-act2') === 'rename') { nameModal(false); return; }
