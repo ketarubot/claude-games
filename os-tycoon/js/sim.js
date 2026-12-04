@@ -57,6 +57,7 @@ OS.newState = function () {
 };
 
 OS.lv = function (S, id) { return S.up[id] || 0; };
+OS.maxSpeed = function (S) { return OSD.BAL.legacyFx.speeds[Math.min(OS.lg(S, 'lg_speed'), OSD.BAL.legacyFx.speeds.length - 1)]; };
 OS.lg = function (S, id) { return (S.legacy && S.legacy[id]) || 0; };
 
 /* OS 이름: 제어문자 제거·공백 정리·최대 12자, 비면 기본값 */

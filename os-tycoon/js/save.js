@@ -28,7 +28,7 @@ var Save = (function () {
     S.osName = OS.cleanName(S.osName);
     if (['auto', 1, 1.25, 1.5].indexOf(S.zoom) < 0) S.zoom = 'auto';
     S.gen = Math.max(0, Math.floor(+S.gen || 0)); S.lp = Math.max(0, Math.floor(+S.lp || 0));
-    S.speed = [1, 2, 4].indexOf(S.speed) >= 0 ? S.speed : 1;
+    S.speed = OSD.BAL.legacyFx.speeds.indexOf(S.speed) >= 0 && S.speed <= OS.maxSpeed(S) ? S.speed : 1;
     S.evCd = 120; S.btCd = 200;
     S.metrics = OS.metrics(S);
     var sec = Math.max(0, Math.min(8 * 3600, (Date.now() - (raw.savedAt || Date.now())) / 1000));

@@ -111,9 +111,10 @@ OSD.BAL = {
   legacy: {
     lg_income: { geo: [2, 1.3] },  lg_power: { geo: [2, 1.35] }, lg_arrive: { lin: [3, 2] }, lg_cash: { lin: [1, 1] },
     lg_core: { geo: [6, 2] },      lg_ram: { lin: [3, 2] },      lg_autoq: { lin: [6, 4] },   lg_autosk: { lin: [12, 0] },
-    lg_head: { geo: [10, 2] }
+    lg_head: { geo: [10, 2] },
+    lg_speed: { lin: [60, 540] }                       // Lv1 ×2 = 60 LP, Lv2 ×4 = 600 LP (첫 재설치 보상은 약 15 LP)
   },
-  legacyFx: { income: 0.2, power: 0.08, arrive: 0.05, cash: 300, ram: 4, autoq: 0.15 },
+  legacyFx: { speeds: [1, 2, 4], income: 0.2, power: 0.08, arrive: 0.05, cash: 300, ram: 4, autoq: 0.15 },
 
   /* ── 전투 ── */
   battle: {

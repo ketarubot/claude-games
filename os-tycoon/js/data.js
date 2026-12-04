@@ -154,7 +154,9 @@ OSD.LEGACY = [
   { id: 'lg_autosk', name: '자동 방어 시스템', icon: '🛡️', max: 1, cost: lgCost('lg_autosk'),
     desc: function () { return '전투 중 방화벽·백신 스캔을 쿨다운마다 자동 사용 (백업 모듈이 있으면 무결성이 낮을 때 자동 복구)'; } },
   { id: 'lg_head', name: '숙련 부팅', icon: '🚀', max: 4, cost: lgCost('lg_head'),
-    desc: function (l) { return '재설치 후 OS 버전 +1단계에서 시작 (현재 +' + l + ')'; } }
+    desc: function (l) { return '재설치 후 OS 버전 +1단계에서 시작 (현재 +' + l + ')'; } },
+  { id: 'lg_speed', name: '시간 가속', icon: '⏩', max: 2, cost: lgCost('lg_speed'),
+    desc: function (l) { var s = OSD.BAL.legacyFx.speeds; return '게임 속도 버튼 해금: 최대 ×' + s[l] + (l < 2 ? ' → ×' + s[l + 1] : '') + ' (매우 비쌈)'; } }
 ];
 OSD.GEN_PREFIX = ['홀로그램', '뉴럴', '포톤', '다차원', '엔트로피', '시공간', '오메가', '프랙탈', '양자 얽힘', '초끈', '심연', '특이점'];
 OSD.GEN_SUFFIX = ['시뮬레이션', '렌더링', '추론', '컴파일', '동기화', '분석', '합성', '인덱싱'];

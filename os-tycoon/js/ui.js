@@ -370,7 +370,10 @@
       }).join('') + '</div>' : '') + '</div>' +
       '<button class="btn gear" data-schedcfg="1" aria-label="스케줄러 고급 설정"' + (S.up.sched_adv ? ' data-tip="스케줄러 고급 설정 (⚠ 이해도가 높은 사람에게만 권장)"' : ' disabled data-tip="커널 상점 → 스케줄러 → 고급 설정을 구매하면 열립니다"') + '>⚙</button>';
     setHTML('sched', $('#schedSelBox'), sb);
-    $('#speedBtn').textContent = '×' + S.speed;
+    var sbtn = $('#speedBtn'), locked = OS.maxSpeed(S) <= 1;
+    if (locked && S.speed !== 1) S.speed = 1;
+    sbtn.textContent = '×' + S.speed; sbtn.disabled = locked;
+    sbtn.setAttribute('data-tip', locked ? '게임 속도 — 커널 재설치 후 레거시 상점의 「시간 가속」으로 해금' : '게임 속도 (최대 ×' + OS.maxSpeed(S) + ')');
 
     /* 프로세스: 마감 임박 순 최대 8행 */
     var sorted = S.procs.slice().sort(function (a, b) { return a.dl - b.dl; });
@@ -721,7 +724,10 @@
     if (t.closest('[data-keys]')) { keysModal(); return; }
     if ((el = t.closest('[data-wmax]'))) { toggleMax(el.getAttribute('data-wmax')); return; }
     if ((el = t.closest('[data-wclose]'))) { closeWin(el.getAttribute('data-wclose')); return; }
-    if (t.closest('#speedBtn')) { S.speed = S.speed === 1 ? 2 : S.speed === 2 ? 4 : 1; renderAll(); return; }
+    if (t.closest('#speedBtn')) {
+      var sp = OSD.BAL.legacyFx.speeds, mx = OS.maxSpeed(S), ni = sp.indexOf(S.speed) + 1;
+      S.speed = ni < sp.length && sp[ni] <= mx ? sp[ni] : 1; renderAll(); return;
+    }
     if ((el = t.closest('[data-act]'))) {
       var pid = +el.getAttribute('data-pid');
       if (el.getAttribute('data-act') === 'boost') OS.boost(S, pid); else { OS.kill(S, pid); delete ui.open[pid]; }
