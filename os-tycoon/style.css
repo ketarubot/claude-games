@@ -219,3 +219,39 @@ h5 { margin: 10px 0 4px; font-size: 12px; color: var(--nav); }
   #toasts { top: 4px; }
 }
 @media (prefers-reduced-motion: reduce) { * { animation: none !important; transition: none !important; } }
+
+/* ── 단순화 (v2) ── */
+#startMenu { position: fixed; left: 4px; bottom: 40px; z-index: 1100; min-width: 170px; background: var(--face); padding: 3px;
+  border: 2px solid; border-color: var(--hi) var(--dk) var(--dk) var(--hi); box-shadow: 4px 4px 0 rgba(0,0,0,.4); }
+#startMenu[hidden] { display: none; }
+#startMenu button { display: block; width: 100%; text-align: left; padding: 7px 10px; background: transparent; border: 0; font-size: 13px; }
+#startMenu button:hover, #startMenu button:focus-visible { background: var(--nav); color: #fff; outline: none; }
+#startMenu hr { margin: 3px 0; border: 0; border-top: 1px solid var(--lo); }
+.tw[hidden] { display: none; }
+#badge { min-width: 0; padding: 4px 12px; }
+#badge .bn { font-size: 26px; }
+.tool select { font: inherit; padding: 3px 4px; min-height: 28px; background: #fff; border: 2px solid; border-color: var(--dk) var(--hi) var(--hi) var(--dk); }
+.ph, .prow { grid-template-columns: 1fr 96px 46px 24px; }
+.prow { cursor: pointer; padding: 5px 4px; }
+.prow .pd { text-align: right; }
+.prow .more { color: #6a675f; text-align: center; }
+.pex { grid-column: 1 / -1; display: flex; gap: 6px; align-items: center; font-size: 11px; padding-top: 4px; color: #4a4843; }
+.pex button { height: 24px; padding: 0 8px; min-width: 0; }
+.prow.x { grid-template-rows: auto auto; }
+.more-line { text-align: center; padding: 5px; font-size: 11px; color: #6a675f; background: #f6f4ec; }
+.tabs { display: flex; gap: 2px; margin-bottom: 6px; flex-wrap: wrap; }
+.tabs .btn { flex: 1; min-width: 0; padding: 3px 4px; font-size: 12px; position: relative; }
+.tabs .btn i { position: absolute; top: -4px; right: -3px; width: 9px; height: 9px; border-radius: 50%; background: var(--ok); border: 1px solid #fff; }
+.item { grid-template-columns: 26px 1fr auto; }
+.item .ds { white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 100%; }
+.item > div:nth-child(2) { min-width: 0; }
+.item .lv { font-weight: normal; font-size: 11px; color: #6a675f; }
+.fold { width: 100%; margin-top: 8px; font-size: 12px; text-align: left; }
+.small-links { margin-top: 10px; display: flex; gap: 12px; font-size: 11px; }
+.small-links button { background: none; border: 0; padding: 2px 0; color: #4a4843; text-decoration: underline; }
+.line { padding: 6px 8px; margin: 6px 0; background: #fff; border: 1px solid #aaa79d; font-size: 12px; line-height: 1.5; }
+.line.warn { background: #fbf0c4; border-color: var(--warn); }
+@media (max-width: 760px) {
+  .ph, .prow { grid-template-columns: 1fr 70px 44px 26px; }
+  #startMenu { bottom: 44px; }
+}
