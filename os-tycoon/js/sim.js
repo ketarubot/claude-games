@@ -191,7 +191,7 @@ OS.spawn = function (S, R) {
     id: id, type: key, name: d.name, icon: d.icon, cpu: cpu, rem: cpu, mem: d.mem,
     heavy: !!d.heavy,
     reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul * (d.heavy && OS.Goals ? OS.Goals.mk(S, 'heavy') : 1)), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + BAL.proc.dlPad),
-    prio: d.prio, lvl: 0, slice: 0, used: 0, lw: 0, seq: ++S.seq, slots: null, swapped: false, blocked: false,
+    prio: d.prio, lvl: 0, slice: 0, used: 0, lw: 0, ran: 0, core: null, seq: ++S.seq, slots: null, swapped: false, blocked: false,
     running: false, cs: true, late: false, wait: 0
   };
 };
@@ -466,7 +466,14 @@ OS.tick = function (S) {
   /* 스케줄링 */
   var cand = S.procs.filter(function (q) { return q.slots || q.swapped; });
   var run = OS.pick(S, R, cand);
-  cand.forEach(function (q) { if (run.indexOf(q) < 0) q.running = false; });
+  cand.forEach(function (q) { if (run.indexOf(q) < 0) { q.running = false; q.core = null; } });
+  /* 코어·스레드 칸 배정: 계속 실행 중인 프로세스는 같은 칸을 유지, 새로 시작하면 빈 칸에 (표시용, 계산에는 영향 없음) */
+  var taken = [];
+  run.forEach(function (q) { if (q.running && q.core != null && q.core < R.slots && !taken[q.core]) taken[q.core] = true; else q.core = null; });
+  run.forEach(function (q) { if (q.core == null) { var ci = 0; while (taken[ci]) ci++; q.core = ci; taken[ci] = true; } });
+  var cu = S.coreUse || (S.coreUse = []);
+  for (var ck = 0; ck < R.slots; ck++) cu[ck] = (cu[ck] || 0) * 0.95 + (taken[ck] ? 0.05 : 0);
+  cu.length = R.slots;
   var drag = Math.min(0.7, (S.mal.cpuTax || 0) + (S.mal.scan > 0 ? 0.25 : 0));
   /* SMT: 실행 중인 수가 물리 코어 수를 넘으면, 넘은 만큼의 코어에서 두 스레드가 함께 돌아 각각 느려진다 */
   var smtN = 2 * Math.max(0, run.length - R.cores);
@@ -474,7 +481,7 @@ OS.tick = function (S) {
     if (!q.running) { q.running = true; q.cs = true; q.slice = 0; }
     var f = qi < smtN ? R.smtMul : 1;
     var eff = f * R.speed * (1 - drag) * (q.swapped ? R.swapPen : 1) * (q.cs ? 1 - R.csPen : 1) * (q.heavy ? R.gpu : 1);
-    q.cs = false; q.slice++;
+    q.cs = false; q.slice++; q.ran++;
     q.rem -= eff;
     rec.busy++; rec.cap += R.speed * f; rec.work += eff;
   });

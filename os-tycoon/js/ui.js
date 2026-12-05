@@ -16,7 +16,7 @@
     { id: 'shop', title: '커널 상점', icon: '🛒', q: 'critical', x: 330, y: 40, w: 440, h: 500, open: false },
     { id: 'sec', title: '보안 센터', icon: '🛡️', q: 'malware', x: 180, y: 30, w: 400, h: 480, open: false },
     { id: 'ctr', title: '계약', icon: '📜', q: null, x: 200, y: 50, w: 400, h: 460, open: false },
-    { id: 'mem', title: '메모리', icon: '🧱', q: 'paging', x: 520, y: 70, w: 340, h: 300, open: false },
+    { id: 'mem', title: '리소스 모니터', icon: '📈', q: 'paging', x: 500, y: 60, w: 400, h: 440, open: false },
     { id: 'sys', title: '시스템 정보', icon: '⚔️', q: null, x: 250, y: 30, w: 380, h: 440, open: false },
     { id: 'help', title: '도움말', icon: '❓', q: null, x: 140, y: 40, w: 420, h: 460, open: false }
   ];
@@ -26,7 +26,7 @@
   var MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Win';
 
   var wins = {}, cache = {}, zTop = 10, frontId = null, press = null;   // press: 지금 누르고 있는 요소 { el, t }
-  var ui = { seen: {}, tab: 'hw', fold: false, dex: false, rec: false, open: {}, dd: false };
+  var ui = { seen: {}, rtab: 'mem', tab: 'hw', fold: false, dex: false, rec: false, open: {}, dd: false };
 
   /* 누르고 있는 요소가 들어 있는 컨테이너만 교체를 미룬다(교체되면 click이 유실됨). 나머지 화면은 계속 갱신 */
   function setHTML(key, el, html) {
@@ -351,8 +351,10 @@
 
   function renderTask() {
     var r = R(), run = S.procs.filter(function (p) { return p.running; }), h = '', i;
+    var byCore = {};
+    run.forEach(function (q) { if (q.core != null) byCore[q.core] = q; });
     for (i = 0; i < r.slots; i++) {
-      var p = run[i], th = i >= r.cores, lb = th ? '스레드 ' + (i - r.cores + 1) : 'CPU ' + (i + 1);
+      var p = byCore[i], th = i >= r.cores, lb = th ? '스레드 ' + (i - r.cores + 1) : 'CPU ' + (i + 1);
       h += p ? '<div class="core on' + (th ? ' thr' : '') + (p.swapped ? ' sw' : '') + '"><span class="cn">' + p.icon + ' ' + esc(p.name) + '</span><span class="cn">' + lb + (p.swapped ? ' · 스왑' : '') + '</span><i style="width:' + Math.round((1 - p.rem / p.cpu) * 100) + '%"></i></div>'
               : '<div class="core' + (th ? ' thr' : '') + '"><span class="cn">💤 유휴</span><span class="cn">' + lb + '</span></div>';
     }
@@ -393,8 +395,15 @@
     setHTML('plist', $('#plist'), ph);
   }
 
-  function renderMem() {
-    var r = R(), ms = OS.memStat(S, r), o = ms.occ, byId = {}, h = '', i;
+  /* ── 리소스 모니터: 자원별로 어떤 프로세스가 얼마나 쓰는지 ── */
+  function pstate(p) { return p.running ? '실행' : p.blocked ? '메모리 대기' : p.swapped ? '스왑' : p.late ? '지각' : '대기'; }
+  function pcls(p) { return p.running ? 'ok' : (p.blocked || p.late) ? 'bad' : p.swapped ? 'warn' : ''; }
+  function pname(p) { return p.icon + ' ' + esc(p.name); }
+  function prow(p, right, bar) {
+    return '<div class="rrow"><span class="rn">' + pname(p) + '</span>' + (bar != null ? '<div class="meter"><i style="width:' + Math.round(bar * 100) + '%"></i></div>' : '<span></span>') + '<b class="' + pcls(p) + '">' + right + '</b></div>';
+  }
+  function renderMemTab(r) {
+    var ms = OS.memStat(S, r), o = ms.occ, byId = {}, h = '', i;
     S.procs.forEach(function (p) { byId[p.id] = p; });
     for (i = 0; i < r.ramBase; i++) {
       if (i >= r.ram && !o[i]) { h += '<div class="mc lock" data-tip="웜이 점유한 RAM">✖</div>'; continue; }
@@ -404,11 +413,69 @@
     var used = r.ram - ms.free;
     var warn = ms.blocked ? '⚠ RAM이 모자라 대기 중인 프로세스가 있습니다. RAM 증설이나 가상 메모리를 고려하세요.' :
       ms.frag > 0.3 ? '⚠ 빈 칸이 조각났습니다. 페이징을 도입하면 해결됩니다.' : '✔ 메모리 상태가 양호합니다.';
-    var html = '<div class="memgrid">' + h + '</div>' +
+    var list = S.procs.filter(function (q) { return q.slots || q.swapped || q.blocked; }).sort(function (a, b) { return b.mem - a.mem; }).slice(0, 10);
+    return '<div class="memgrid">' + h + '</div>' +
       '<div class="line' + (ms.blocked || ms.frag > 0.3 ? ' warn' : '') + '">' + warn + '</div>' +
       stat('RAM 사용', used + ' / ' + r.ram + '칸') +
       stat('<span data-tipc="frag">단편화</span>', r.paging ? '없음 (페이징)' : Math.round(ms.frag * 100) + '%', ms.frag > 0.3 ? 'bad' : 'ok') +
-      (r.vmem ? stat('<span data-tipc="vmem">스왑 중</span>', ms.swapped + '개', ms.swapped ? 'bad' : '') : stat('대기', ms.blocked + '개', ms.blocked ? 'bad' : 'ok'));
+      (r.vmem ? stat('<span data-tipc="vmem">스왑 중</span>', ms.swapped + '개', ms.swapped ? 'bad' : '') : stat('대기', ms.blocked + '개', ms.blocked ? 'bad' : 'ok')) +
+      '<h5>RAM 점유 프로세스</h5>' + (list.length ? list.map(function (q) { return prow(q, q.slots ? q.mem + '칸' : q.swapped ? '스왑 ' + q.mem + '칸' : '대기 ' + q.mem + '칸', q.mem / Math.max(1, r.ram)); }).join('') : '<div class="empty">메모리를 쓰는 프로세스가 없습니다</div>');
+  }
+  function renderCpuTab(r) {
+    var run = S.procs.filter(function (q) { return q.running; }), byCore = {}, cu = S.coreUse || [], h = '', i;
+    run.forEach(function (q) { if (q.core != null) byCore[q.core] = q; });
+    for (i = 0; i < r.slots; i++) {
+      var q = byCore[i], th = i >= r.cores, use = cu[i] || 0;
+      h += '<div class="rrow"><span class="rn">' + (th ? '스레드 ' + (i - r.cores + 1) : 'CPU ' + (i + 1)) + ' <small>' + (q ? pname(q) : '💤 유휴') + '</small></span><div class="meter"><i style="width:' + Math.round(use * 100) + '%"></i></div><b>' + Math.round(use * 100) + '%</b></div>';
+    }
+    var share = S.procs.filter(function (q) { return q.ran > 0; }).map(function (q) { return { q: q, v: Math.min(1, q.ran / Math.max(1, S.t - q.arrive)) }; })
+      .sort(function (a, b) { return b.v - a.v; }).slice(0, 8);
+    var m = S.metrics || OS.metrics(S);
+    return '<h5>코어·스레드별 사용률 <small>(최근 10초)</small></h5>' + h +
+      stat('<span data-tipc="ctxswitch">컨텍스트 스위칭 손실</span>', Math.round(r.csPen * 100) + '%', r.csPen > 0.3 ? 'bad' : '') +
+      stat('가동률', Math.round(m.util * 100) + '%', m.util < 0.4 ? 'bad' : 'ok') +
+      (r.threads ? stat('<span data-tipc="smt">SMT 스레드</span>', r.threads + '개 (함께 돌면 ×' + r.smtMul + ')') : '') +
+      '<h5>프로세스별 CPU 점유율 <small>(도착 이후 실행 시간 비율)</small></h5>' +
+      (share.length ? share.map(function (x) { return prow(x.q, Math.round(x.v * 100) + '%', x.v); }).join('') : '<div class="empty">아직 CPU를 쓴 프로세스가 없습니다</div>');
+  }
+  function renderDiskTab(r) {
+    var sw = S.procs.filter(function (q) { return q.swapped; }).sort(function (a, b) { return b.wait - a.wait; }).slice(0, 10), live = S.procs.length || 1;
+    var warn = sw.length / live > 0.4 ? '⚠ 스왑 중인 프로세스가 많아요 (스래싱). RAM 증설이나 NVMe를 고려하세요.' : sw.length ? '디스크로 밀려난 프로세스가 있어요. 스왑 중에는 느리게 실행됩니다.' : '✔ 스왑이 필요 없을 만큼 RAM이 충분합니다.';
+    return '<div class="line' + (sw.length / live > 0.4 ? ' warn' : '') + '">' + warn + '</div>' +
+      stat('스왑 중 프로세스', sw.length + '개', sw.length ? 'bad' : 'ok') +
+      stat('스왑 중 실행 속도', '×' + r.swapPen.toFixed(2)) +
+      stat('<span data-tipc="replace">페이지 교체</span>', S.up.lru ? 'LRU' : '기본 (FIFO)') +
+      stat('NVMe 스토리지', (S.up.nvme || 0) + ' / 3단계') +
+      '<h5>스왑 중인 프로세스</h5>' + (sw.length ? sw.map(function (q) { return prow(q, q.mem + '칸 · 대기 ' + Math.round(q.wait * OSD.TICK) + '초'); }).join('') : '<div class="empty">없음</div>');
+  }
+  function renderGpuTab(r) {
+    var heavy = S.procs.filter(function (q) { return q.heavy; }).sort(function (a, b) { return (b.running - a.running) || a.arrive - b.arrive; }).slice(0, 10), onGpu = heavy.filter(function (q) { return q.running; }).length;
+    return '<div class="line">무거운 작업(렌더링·AI·VM 등)만 GPU의 가속을 받습니다. 일반 작업은 CPU로만 처리돼요.</div>' +
+      stat('GPU 가속기', 'Lv ' + (S.up.gpu || 0) + ' / ' + OSD.UPS.filter(function (u) { return u.id === 'gpu'; })[0].max) +
+      stat('가속 배율', '×' + r.gpu.toFixed(2), 'ok') +
+      stat('GPU 사용 중', onGpu + '개 / 무거운 작업 ' + heavy.length + '개') +
+      '<h5>무거운 프로세스</h5>' + (heavy.length ? heavy.map(function (q) { return prow(q, (q.running ? 'GPU 가속 ×' + r.gpu.toFixed(2) : pstate(q)), 1 - q.rem / q.cpu); }).join('') : '<div class="empty">무거운 작업이 없습니다</div>');
+  }
+  function renderTblTab(r) {
+    var list = S.procs.slice().sort(function (a, b) { return a.dl - b.dl; }).slice(0, 12), n = S.procs.length;
+    var warn = n >= r.qcap ? '⚠ 프로세스 테이블이 가득 찼어요. 새 요청은 버려지고 평판이 떨어집니다.' : n / r.qcap > 0.8 ? '⚠ 테이블이 거의 찼어요.' : '✔ 여유가 있습니다.';
+    var cnt = { run: 0, wait: 0, swap: 0, blk: 0, late: 0 };
+    S.procs.forEach(function (q) { if (q.running) cnt.run++; else if (q.blocked) cnt.blk++; else if (q.swapped) cnt.swap++; else cnt.wait++; if (q.late) cnt.late++; });
+    return '<div class="line' + (n / r.qcap > 0.8 ? ' warn' : '') + '">' + warn + '</div>' +
+      '<div class="rrow"><span class="rn">테이블 사용</span><div class="meter"><i style="width:' + Math.round(Math.min(1, n / r.qcap) * 100) + '%"></i></div><b>' + n + ' / ' + r.qcap + '</b></div>' +
+      stat('실행 · 대기', cnt.run + ' · ' + cnt.wait) + stat('스왑 · 메모리 대기', cnt.swap + ' · ' + cnt.blk, cnt.blk ? 'bad' : '') + stat('마감 지남', cnt.late + '개', cnt.late ? 'bad' : 'ok') +
+      '<h5>마감 임박 순</h5>' + (list.length ? list.map(function (q) { var left = Math.round((q.dl - S.t) * OSD.TICK); return prow(q, pstate(q) + ' · ' + (left >= 0 ? left + '초 남음' : '지각 ' + (-left) + '초')); }).join('') : '<div class="empty">프로세스가 없습니다</div>');
+  }
+  function renderMem() {
+    var r = R(), tabs = [['mem', '메모리', 'paging'], ['cpu', 'CPU', r.threads ? 'smt' : 'ctxswitch']];
+    if (r.vmem) tabs.push(['dsk', '스왑·디스크', 'vmem']);
+    if (S.up.gpu) tabs.push(['gpu', 'GPU', 'cache']);
+    tabs.push(['tbl', '프로세스', 'process']);
+    if (!tabs.some(function (t) { return t[0] === ui.rtab; })) ui.rtab = 'mem';
+    var cur = tabs.filter(function (t) { return t[0] === ui.rtab; })[0];
+    var body = ui.rtab === 'cpu' ? renderCpuTab(r) : ui.rtab === 'dsk' ? renderDiskTab(r) : ui.rtab === 'gpu' ? renderGpuTab(r) : ui.rtab === 'tbl' ? renderTblTab(r) : renderMemTab(r);
+    var html = '<div class="tabs">' + tabs.map(function (t) { return '<button class="btn' + (ui.rtab === t[0] ? ' on' : '') + '" data-rtab="' + t[0] + '">' + t[1] + '</button>'; }).join('') + '</div>' +
+      '<div class="rhead"><span>' + cur[1] + '</span>' + Learn.qbtn(cur[2]) + '</div>' + body;
     setHTML('w_mem', wins.mem.body, html);
   }
   function stat(a, b, cls) { return '<div class="stat"><span>' + a + '</span><b' + (cls ? ' class="' + cls + '"' : '') + '>' + b + '</b></div>'; }
@@ -790,6 +857,7 @@
     if (t.closest('[data-reinstall]')) { reinstallModal(); return; }
     if ((el = t.closest('[data-skill]'))) { OS.Battle.skill(S, el.getAttribute('data-skill')); renderAll(); return; }
     if ((el = t.closest('[data-ans]'))) { OS.answer(S, +el.getAttribute('data-ans')); Save.save(S); renderAll(); return; }
+    if ((el = t.closest('[data-rtab]'))) { ui.rtab = el.getAttribute('data-rtab'); renderAll(); return; }
     if (t.closest('[data-lbclose]')) { S.lastBattle = null; renderAll(); return; }
     if (t.closest('[data-evclose]')) { S.lastEvent = null; renderAll(); return; }
     if ((el = t.closest('[data-act2]'))) {
