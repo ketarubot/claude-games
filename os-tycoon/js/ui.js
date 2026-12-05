@@ -20,8 +20,8 @@
     { id: 'sys', title: '시스템 정보', icon: '⚔️', q: null, x: 250, y: 30, w: 380, h: 440, open: false },
     { id: 'help', title: '도움말', icon: '❓', q: null, x: 140, y: 40, w: 420, h: 460, open: false }
   ];
-  var TABS = [['hw', '하드웨어'], ['sch', '스케줄러'], ['mem', '메모리'], ['sec', '보안'], ['ext', '확장'], ['etc', '기타']];
-  var TAB_OF = { '하드웨어': 'hw', '스케줄러': 'sch', '메모리': 'mem', '보안': 'sec', '확장': 'ext', '동기화·IPC': 'etc', '영구 (보안 코어)': 'etc' };
+  var TABS = [['hw', '하드웨어'], ['sch', '스케줄러'], ['mem', '메모리'], ['sec', '보안'], ['ext', '운영'], ['etc', '기타']];
+  var TAB_OF = { '하드웨어': 'hw', '스케줄러': 'sch', '메모리': 'mem', '보안': 'sec', '운영': 'ext', '동기화·IPC': 'etc', '영구 (보안 코어)': 'etc' };
   var MAX_ROWS = 8;
   var MOD = /Mac|iPhone|iPad/.test(navigator.platform || navigator.userAgent) ? '⌘' : 'Win';
 
