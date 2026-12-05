@@ -111,6 +111,8 @@ OSD.UPS = [
   /* ── 무한 라인: 레벨 제한 없음, 가격 완만한 지수 ── */
   { id: 'kopt', inf: true,    grp: '확장', name: '커널 최적화',     icon: '🛠️', max: 9999, minVer: 2, cost: upCost('kopt'), concept: 'ctxswitch',
     desc: function (l) { return '이론 전투력 +' + pc(OSD.BAL.theory.mul.kopt) + '%, 보상 보너스 +' + OSD.BAL.reward.kopt + ' (현재 전투력 +' + pc(l * OSD.BAL.theory.mul.kopt) + '%) — 끝없이 투자 가능'; } },
+  { id: 'batch',   grp: '확장', name: '일괄 정산 (배치 커밋)', icon: '🧾', max: 8, minVer: 1, cost: upCost('batch'), concept: 'process',
+    desc: function (l) { return '프로세스 완료 보상 +' + pc(OSD.BAL.reward.batchPerLv) + '% (현재 +' + pc(l * OSD.BAL.reward.batchPerLv) + '%) — 보상 체감 상한과 별개로 곱해집니다'; } },
   { id: 'coin', inf: true,    grp: '확장', name: '크레딧 압축',     icon: '🪙', max: 9999, minVer: 2, cost: upCost('coin'), concept: 'frag',
     desc: function (l) { return '프로세스 보상 보너스 +' + OSD.BAL.reward.coin + ' (Lv ' + l + ', 합산 후 체감 적용)'; } },
   { id: 'dev', inf: true,     grp: '확장', name: '수요 확장',       icon: '🌍', max: 9999, minVer: 3, cost: upCost('dev'), concept: 'socket',

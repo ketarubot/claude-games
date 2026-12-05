@@ -119,7 +119,7 @@ OS.R = function (S) {
     swapPen: Math.min(H.swapMax, (l('lru') ? H.swapLru : H.swapBase) + H.swapNvme * l('nvme')),
     gpu: Math.pow(H.gpuMul, l('gpu')), qcap: H.qcapBase + H.qcapPerLv * l('ptable'),
     daemon: l('daemon'), net: (1 + H.netPerLv * l('net') + H.devPerLv * l('dev')) * (1 + BAL.legacyFx.arrive * OS.lg(S, 'lg_arrive')),
-    rewardMul: OS.rewardMul(S),
+    rewardMul: OS.rewardMul(S), doneMul: 1 + BAL.reward.batchPerLv * l('batch'),
     vmem: !!l('vmem'), paging: !!l('paging')
   };
 };
@@ -190,7 +190,7 @@ OS.spawn = function (S, R) {
   return {
     id: id, type: key, name: d.name, icon: d.icon, cpu: cpu, rem: cpu, mem: d.mem,
     heavy: !!d.heavy,
-    reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul * (d.heavy && OS.Goals ? OS.Goals.mk(S, 'heavy') : 1)), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + BAL.proc.dlPad),
+    reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul * R.doneMul * (d.heavy && OS.Goals ? OS.Goals.mk(S, 'heavy') : 1)), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + BAL.proc.dlPad),
     prio: d.prio, lvl: 0, slice: 0, used: 0, lw: 0, ran: 0, core: null, seq: ++S.seq, slots: null, swapped: false, blocked: false,
     running: false, cs: true, late: false, wait: 0
   };

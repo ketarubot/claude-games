@@ -26,6 +26,7 @@ OSD.BAL = {
     sync_lib: { cost: [500, 1] },   dl_avoid: { cost: [1100, 1] }, ipc_bus: { cost: [700, 1] },
     net: { cost: [80, 1.5] },       daemon: { cost: [300, 1.8] },   ptable: { cost: [500, 1.8] },
     smt: { cost: [1500, 2.2] },
+    batch: { cost: [3500, 1.5] },
     oc2: { cost: [12000, 1.32] },
     numa: { cost: [5000, 1.38] },   cooling: { cost: [4000, 1.32] }, gpu: { cost: [3000, 1.7] },    nvme: { cost: [1500, 2] },
     kopt: { cost: [3000, 1.08] },   coin: { cost: [3500, 1.08] },   dev: { cost: [4000, 1.08] },    sec_inf: { cost: [5000, 1.08] }, quiz_inf: { cost: [2500, 1.08] },
@@ -84,6 +85,7 @@ OSD.BAL = {
   proc: { cpuVarLo: 0.75, cpuVarSpan: 0.5, dlPad: 14, lateReward: 0.5 },
   reward: {                                    // 보상 배율 = 1 + cap × (1 − e^(−x/soft)),  x = 아래 보너스의 합
     cap: 2, soft: 1.5,
+    batchPerLv: 0.05,                          // 일괄 정산: 프로세스 완료 보상 레벨당 +5% (체감 함수 밖, 곱셈)
     kopt: 0.012, coin: 0.015, ach: 0.01, legacy: 0.2, repCap: 0.3, repDiv: 1200
   },
   daemon: { perCore: 0.1, perVer: 0.25 },       // 유휴 코어 수익
