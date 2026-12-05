@@ -483,8 +483,7 @@
   function renderShop() {
     var byTab = {}, buyable = {};
     var tabs = TABS.slice();
-    if (S.gen || S.lp) tabs.push(['lg', '레거시']);
-    if (ui.tab === 'lg' && !(S.gen || S.lp)) ui.tab = 'hw';
+    tabs.push(['lg', '🔁 재설치']);
     tabs.forEach(function (t) { byTab[t[0]] = []; buyable[t[0]] = 0; });
     OSD.UPS.forEach(function (u) {
       var tab = TAB_OF[u.grp], l = OS.lv(S, u.id), maxed = l >= u.max, c = OS.canBuy(S, u.id);
@@ -493,6 +492,7 @@
       byTab[tab].push(it);
       if (c.ok) buyable[tab]++;
     });
+    if (OS.canReinstall(S)) buyable.lg = 1;
     if (ui.tab === 'lg') { renderLegacy(tabs, buyable); return; }
     var h = '<div class="tabs">' + tabs.map(function (t) {
       return '<button class="btn' + (ui.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + (buyable[t[0]] ? '<i></i>' : '') + '</button>';
@@ -509,10 +509,11 @@
     }
     setHTML('w_shop', wins.shop.body, h);
   }
-  function renderLegacy(tabs) {
+  function renderLegacy(tabs, buyable) {
     var h = '<div class="tabs">' + tabs.map(function (t) {
-      return '<button class="btn' + (ui.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + '</button>';
+      return '<button class="btn' + (ui.tab === t[0] ? ' on' : '') + '" data-tab="' + t[0] + '">' + t[1] + (buyable && buyable[t[0]] ? '<i></i>' : '') + '</button>';
     }).join('') + '</div>';
+    h += reinstallBlock();
     h += '<div class="line">🧬 보유 레거시 포인트 ' + S.lp + ' · 세대 ' + S.gen + '<br><small>재설치해도 유지되는 영구 업그레이드</small></div>';
     h += OSD.LEGACY.map(function (d) {
       var l = OS.lg(S, d.id), maxed = l >= d.max, c = d.cost(l), ok = !maxed && S.lp >= c;
@@ -591,7 +592,6 @@
 
   function reinstallBlock() {
     var req = OS.reinstallReq(S), ok = OS.canReinstall(S), gain = OS.reinstallGain(S);
-    if (!S.gen && S.best < req * 0.5) return '';
     return '<div class="line rein">🔁 <b>커널 재설치</b>' + (S.gen ? ' · 세대 ' + S.gen : '') + ' · 🧬 ' + S.lp + ' LP<br><small>' +
       (ok ? '지금 재설치하면 레거시 포인트 +' + gain + ' (진행도·업그레이드 초기화, 영구 보너스는 유지)' : '필요 최고 전투력 ' + fmt(req) + ' (현재 ' + fmt(S.best) + ')') + '</small>' +
       '<div class="rowb"><button class="btn' + (ok ? ' good' : '') + '" data-reinstall="1"' + (ok ? '' : ' disabled') + '>🔁 재설치 (+' + gain + ' LP)</button></div></div>';
@@ -662,7 +662,6 @@
       '<div class="sbar"><span>보상</span><div class="meter"><i style="width:' + Math.round(Math.min(1, S.rep / needW) * 100) + '%"></i></div><span class="v">+' + (rW * 100).toFixed(0) + '%p</span></div>' +
       '<div class="line"><small>도착률은 평판 ' + needA + ', 보상은 ' + needW + '에서 최대. 마감 내 완료 +' + RP.ontime + ' · 처치 +' + RP.battleWin + ' / 지각·드롭 −' + RP.late + ' · 전투 패배 −' + RP.battleLoss + '</small></div>';
     h += '<div class="line">' + esc(OS.verName(S, S.ver)) + (nv ? ' → ' + esc(OS.verName(S, S.ver + 1)) + ': 전투력 ' + fmt(nv.pow) + (nv.boss ? ' + ' + esc(OSD.ENEMIES[nv.boss].name) + ' 처치' : '') + (S.best >= nv.pow ? ' (전투력 달성)' : '') : '') + '</div>';
-    h += reinstallBlock();
     h += '<button class="btn fold" data-rec="1">' + (ui.rec ? '▾' : '▸') + ' 기록</button>';
     if (ui.rec) h += '<div class="line">완료 ' + fmt(S.stats.done) + ' · 지각 ' + fmt(S.stats.missed) + ' · 최고 전투력 ' + fmt(S.best) + '<br>악성코드 ' + S.stats.wins + '승 ' + S.stats.losses + '패 · 사고 대처 ' + S.stats.quizOk + '/' + S.stats.quiz +
       '<br>보안 코어 🧿 ' + S.tokens + ' · 읽은 개념 ' + Learn.readCount() + '/' + Object.keys(OSD.CONCEPTS).length + '</div>';
@@ -740,7 +739,7 @@
     var gg = S.goals, trig = {
       ctr: !!(gg && gg.offers && gg.offers.length && !gg.active),
       sec: !!S.battle,
-      sys: OS.canReinstall(S)
+      shop: OS.canReinstall(S)
     };
     var fire = null;
     Object.keys(trig).forEach(function (id) {
