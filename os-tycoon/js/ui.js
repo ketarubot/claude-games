@@ -379,7 +379,7 @@
 
     /* 프로세스: 마감 임박 순 최대 8행 */
     var sorted = S.procs.slice().sort(function (a, b) { return a.dl - b.dl; });
-    var show = sorted.slice(0, MAX_ROWS), hidden = sorted.length - show.length, ph = '';
+    var show = ui.plAll ? sorted : sorted.slice(0, MAX_ROWS), hidden = sorted.length - show.length, ph = '';
     show.forEach(function (p) {
       var state = p.blocked ? '메모리 부족' : p.swapped ? '스왑' : p.running ? '실행' : '대기';
       var cls = 'prow' + (p.running ? ' run' : '') + (p.swapped ? ' swap' : '') + (p.late ? ' late' : '') + (p.blocked ? ' blk' : '') + (ui.open[p.id] ? ' x' : '');
@@ -390,7 +390,8 @@
         (ui.open[p.id] ? '<div class="pex">RAM ' + p.mem + '칸<button class="btn" data-act="boost" data-pid="' + p.id + '">' + (p.prio ? '★'.repeat(p.prio) : '☆') + ' 우선순위</button><button class="btn" data-act="kill" data-pid="' + p.id + '">종료</button></div>' : '') +
         '</div>';
     });
-    if (hidden > 0) ph += '<div class="more-line">외 ' + hidden + '개 대기 중</div>';
+    if (hidden > 0) ph += '<button class="btn more-line" data-plall="1">▸ 외 ' + hidden + '개 대기 중 — 모두 보기</button>';
+    else if (ui.plAll && sorted.length > MAX_ROWS) ph += '<button class="btn more-line" data-plall="1">▾ 접기 (' + MAX_ROWS + '개만 보기)</button>';
     if (!show.length) ph = '<div class="empty">실행 중인 프로세스가 없습니다…</div>';
     setHTML('plist', $('#plist'), ph);
   }
@@ -804,6 +805,7 @@
       var rid = el.getAttribute('data-prow'); ui.open[rid] = !ui.open[rid]; renderAll(); return;
     }
     if ((el = t.closest('[data-tab]'))) { ui.tab = el.getAttribute('data-tab'); ui.fold = false; renderAll(); return; }
+    if (t.closest('[data-plall]')) { ui.plAll = !ui.plAll; renderAll(); return; }
     if (t.closest('[data-fold]')) { ui.fold = !ui.fold; renderAll(); return; }
     if (t.closest('[data-dex]')) { ui.dex = !ui.dex; renderAll(); return; }
     if (t.closest('[data-achb]')) { ui.ach = !ui.ach; renderAll(); return; }

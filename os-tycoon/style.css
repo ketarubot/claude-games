@@ -240,6 +240,7 @@ h5 { margin: 0.625rem 0 0.25rem; font-size: 0.75rem; color: var(--nav); }
 .pex button { height: 1.5rem; padding: 0 0.5rem; min-width: 0; }
 .prow.x { grid-template-rows: auto auto; }
 .more-line { text-align: center; padding: 0.3125rem; font-size: 0.6875rem; color: #6a675f; background: #f6f4ec; }
+button.more-line { display: block; width: 100%; border: 1px solid #b9b5a8; cursor: pointer; }
 .tabs { display: flex; gap: 0.125rem; margin-bottom: 0.375rem; flex-wrap: wrap; }
 .tabs .btn { flex: 1; min-width: 0; padding: 0.1875rem 0.25rem; font-size: 0.75rem; position: relative; }
 .tabs .btn i { position: absolute; top: -0.25rem; right: -0.1875rem; width: 0.5625rem; height: 0.5625rem; border-radius: 50%; background: var(--ok); border: 0.0625rem solid #fff; }
