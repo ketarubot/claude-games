@@ -551,7 +551,7 @@
       var sk = [['scan', '💉 백신 스캔', '큰 피해·정체 노출 (CPU 점유)', true], ['wall', '🧱 방화벽', '6초간 피해 감소', true],
         ['sand', '📦 샌드박스', '특수능력 봉쇄', !!S.up.sand], ['backup', '🗄️ 백업 복구', '무결성 회복', !!S.up.backup]].filter(function (s) { return s[3]; });
       h += '<div class="skills">' + sk.map(function (s) {
-        var cd = b.cd[s[0]], max = OS.Battle.CD[s[0]];
+        var cd = b.cd[s[0]], max = OS.Battle.cdOf(S, s[0]);
         return '<button class="btn skill" data-skill="' + s[0] + '"' + (cd > 0 ? ' disabled' : '') + '><b>' + s[1] + '</b><small>' + s[2] + '</small>' +
           (cd > 0 ? '<span class="cdv" style="width:' + (cd / max * 100) + '%"></span>' : '') + '</button>';
       }).join('') + '</div>';

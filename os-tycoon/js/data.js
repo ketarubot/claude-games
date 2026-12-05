@@ -79,6 +79,8 @@ OSD.UPS = [
     desc: function () { return '「샌드박스」 스킬 해금: 적의 특수능력을 격리'; } },
   { id: 'backup',  grp: '보안', name: '백업 모듈',       icon: '🗄️', max: 1, cost: upCost('backup'),  concept: 'backup',
     desc: function () { return '「백업 복구」 스킬 해금, 랜섬웨어 피해 대폭 감소'; } },
+  { id: 'soar',    grp: '보안', name: '보안 자동화 (SOAR)', icon: '⏱️', max: 5, minVer: 2, cost: upCost('soar'), concept: 'malware',
+    desc: function (l) { var C = OSD.BAL.battle.combat; return '보안 센터 스킬 쿨타임 -' + pc(C.cdPerSoar) + '% (현재 -' + pc(Math.min(1 - C.cdMin, l * C.cdPerSoar)) + '%) — 스캔·방화벽·샌드박스·백업을 더 자주 씁니다'; } },
   { id: 'detect',  grp: '보안', name: '탐지 엔진',       icon: '🔍', max: 1, cost: upCost('detect'), concept: 'malware',
     desc: function () { return '루트킷·트로이목마의 은신을 간파'; } },
   { id: 'heap',    grp: '보안', name: '스택/힙 보호',     icon: '🛡️', max: 1, cost: upCost('heap'),  concept: 'overflow',

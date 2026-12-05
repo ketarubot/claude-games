@@ -6,6 +6,7 @@ OS.Battle = (function () {
   var BT = OSD.BAL.battle, C = BT.combat;
   var CD = C.cd;   // 쿨다운(틱)
   B.CD = CD;
+  B.cdOf = function (S, name) { return Math.max(1, Math.round(CD[name] * Math.max(C.cdMin, 1 - C.cdPerSoar * lvl(S, 'soar')))); };
 
   function powerNow(S) { return Math.max(C.powFloor, S.power || OS.theory(S)); }
   function dmgMul(S) { return Math.pow(powerNow(S) / C.dmgPowDiv, C.dmgPowExp); }
@@ -79,7 +80,7 @@ OS.Battle = (function () {
     var e = OSD.ENEMIES[b.key];
     if (name === 'sand' && !lvl(S, 'sand')) return { ok: false, why: '샌드박스 미보유' };
     if (name === 'backup' && !lvl(S, 'backup')) return { ok: false, why: '백업 모듈 미보유' };
-    b.cd[name] = CD[name];
+    b.cd[name] = B.cdOf(S, name);
     if (name === 'scan') {
       var hidden = e.sp === 'hide' && !lvl(S, 'detect');
       var d = C.scanDmg * dmgMul(S) * (1 + C.scanPerAv * lvl(S, 'av')) * (hidden ? C.scanHiddenMul : 1);

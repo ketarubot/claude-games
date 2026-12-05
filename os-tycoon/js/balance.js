@@ -27,6 +27,7 @@ OSD.BAL = {
     net: { cost: [80, 1.5] },       daemon: { cost: [300, 1.8] },   ptable: { cost: [500, 1.8] },
     smt: { cost: [1500, 2.2] },
     batch: { cost: [3500, 1.5] },
+    soar: { cost: [2000, 1.9] },
     oc2: { cost: [12000, 1.32] },
     numa: { cost: [5000, 1.38] },   cooling: { cost: [4000, 1.32] }, gpu: { cost: [3000, 1.7] },    nvme: { cost: [1500, 2] },
     kopt: { cost: [3000, 1.08] },   coin: { cost: [3500, 1.08] },   dev: { cost: [4000, 1.08] },    sec_inf: { cost: [5000, 1.08] }, quiz_inf: { cost: [2500, 1.08] },
@@ -130,6 +131,7 @@ OSD.BAL = {
     secInfCr: 0.02,
     combat: {                                  // 전투 공식 계수
       cd: { scan: 20, wall: 30, sand: 40, backup: 60 },          // 스킬 쿨다운(틱)
+      cdPerSoar: 0.08, cdMin: 0.5,                                // 보안 자동화: 레벨당 쿨다운 -8% (최대 5레벨), 기본의 50% 아래로는 안 내려감
       dmgPowDiv: 1000, dmgPowExp: 0.7, powFloor: 200,            // 아군 피해 = (전투력/1000)^0.7
       scanDmg: 30, scanPerAv: 0.3, scanHiddenMul: 0.15, scanDrag: 10,
       autoDmg: 1.1, autoPerAv: 0.1, autoHiddenMul: 0.1, autoDisguiseMul: 0.3,
