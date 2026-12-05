@@ -399,3 +399,8 @@ kbd { display: inline-block; min-width: 1.375rem; padding: 0.0625rem 0.375rem; m
   .rrow { grid-template-columns: minmax(0, 1fr) minmax(0, 1fr) 6rem; }
   .sbar { grid-template-columns: 5rem 1fr 3rem; }
 }
+/* 클라우드 접속 화면 */
+#boot { position: fixed; inset: 0; z-index: 9500; display: flex; align-items: center; justify-content: center; background: #1f3b57; color: #fff; text-align: center; line-height: 1.6; }
+#boot .bt { padding: 1rem 1.5rem; max-width: 22rem; }
+#boot .rowb { justify-content: center; }
+.line.cloud small { color: #555; }

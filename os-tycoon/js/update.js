@@ -22,8 +22,8 @@
     var b = e.target.closest('[data-upd]');
     if (!b) return;
     if (b.getAttribute('data-upd') === 'now') {
-      try { if (window.Save && window.__os) Save.save(window.__os.S); } catch (err) {}
-      location.reload();
+      try { if (window.Save && window.__os) { Save.save(window.__os.S); Save.flushNow(); } } catch (err) {}
+      setTimeout(function () { location.reload(); }, 150);
     } else { snoozeUntil = Date.now() + SNOOZE; hide(); }
   });
 
