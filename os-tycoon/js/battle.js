@@ -6,7 +6,7 @@ OS.Battle = (function () {
   var BT = OSD.BAL.battle, C = BT.combat;
   var CD = C.cd;   // 쿨다운(틱)
   B.CD = CD;
-  B.cdOf = function (S, name) { return Math.max(1, Math.round(CD[name] * Math.max(C.cdMin, 1 - C.cdPerSoar * lvl(S, 'soar')))); };
+  B.cdOf = function (S, name) { return Math.max(1, Math.round(CD[name] * Math.max(C.cdMin, 1 - C.cdPerSoar * lvl(S, 'soar')) * (name === 'backup' && lvl(S, 'snapshot') ? C.snapCdMul : 1))); };
 
   function powerNow(S) { return Math.max(C.powFloor, S.power || OS.theory(S)); }
   function dmgMul(S) { return Math.pow(powerNow(S) / C.dmgPowDiv, C.dmgPowExp); }
@@ -23,7 +23,7 @@ OS.Battle = (function () {
     var P = powerNow(S);
     var keys = Object.keys(OSD.ENEMIES).filter(function (k) {
       var e = OSD.ENEMIES[k];
-      return !e.boss && e.ver <= S.ver && e.rec <= P * BT.recMargin;
+      return !e.boss && e.ver <= S.ver && e.rec <= P * BT.recMargin && (!e.needUp || S.up[e.needUp]);
     });
     return keys.length ? keys[Math.floor(OS.rnd() * keys.length)] : 'virus';
   };
@@ -70,7 +70,7 @@ OS.Battle = (function () {
       S.btCd = BT.cdLoss[0] + Math.floor(OS.rnd() * BT.cdLoss[1]);
     }
     S.battle = null;
-    S.mal.cpuTax = 0; S.mal.ramLoss = 0;
+    S.mal.cpuTax = 0; S.mal.ramLoss = 0; S.mal.diskLoss = 0; S.mal.diskLock = 0;
   }
 
   B.skill = function (S, name) {
@@ -93,7 +93,8 @@ OS.Battle = (function () {
       b.buf.sand = C.sandBuf; blog(b, '📦 샌드박스 격리 (' + C.sandBuf * OSD.TICK + '초)');
     } else if (name === 'backup') {
       b.integ = Math.min(b.maxInteg, b.integ + b.maxInteg * C.backupHeal);
-      if (e.sp === 'encrypt') b.timer = -1;
+      if (lvl(S, 'snapshot')) { S.mal.diskLoss = 0; S.mal.diskLock = 0; }
+      if (e.sp === 'encrypt') { b.timer = -1; S.mal.diskLock = 0; }
       blog(b, '🗄️ 백업 복구! 무결성 회복');
     }
     return { ok: true };
@@ -101,7 +102,7 @@ OS.Battle = (function () {
 
   B.tick = function (S) {
     var b = S.battle;
-    if (!b) { S.mal.cpuTax = Math.max(0, S.mal.cpuTax - 0.01); S.mal.ramLoss = 0; return; }
+    if (!b) { S.mal.cpuTax = Math.max(0, S.mal.cpuTax - 0.01); S.mal.ramLoss = 0; S.mal.diskLoss = 0; S.mal.diskLock = 0; return; }
     var e = OSD.ENEMIES[b.key], k;
     for (k in b.cd) if (b.cd[k] > 0) b.cd[k]--;
     for (k in b.buf) if (b.buf[k] > 0) b.buf[k]--;
@@ -127,12 +128,14 @@ OS.Battle = (function () {
     if (e.sp === 'replicate' && !sand) S.mal.cpuTax = Math.min(C.replicateCap, S.mal.cpuTax + C.replicateStep);
     else if (e.sp === 'ramdrain' && !sand && age % C.ramdrainEvery === 0) S.mal.ramLoss = Math.min(C.ramdrainCap, S.mal.ramLoss + 1);
     else if (e.sp === 'steal' && !sand && age % C.stealEvery === 0) S.credits = Math.max(0, S.credits - Math.max(1, S.credits * C.stealRate));
+    else if (e.sp === 'wipe' && !sand && age % C.wipeEvery === 0) S.mal.diskLoss = Math.min(C.wipeCap, S.mal.diskLoss + 1);
     else if (e.sp === 'minions' && !sand && age % C.minionEvery === 0 && b.minion < 1) { b.minion += C.minionStep; blog(b, '🕸️ 좀비 PC 합류! 공격 강화'); }
     else if (e.sp === 'encrypt' && b.timer > 0) {
       b.timer--;
+      if (S.up.fs_fat && !lvl(S, 'snapshot') && !sand) S.mal.diskLock = C.lockFrac;
       if (b.timer === 0 && !b.paid) {
         b.paid = true;
-        var loss = Math.floor(S.credits * (lvl(S, 'backup') ? C.encryptLossBackup : C.encryptLoss));
+        var loss = lvl(S, 'snapshot') ? 0 : Math.floor(S.credits * (lvl(S, 'backup') ? C.encryptLossBackup : C.encryptLoss));
         S.credits -= loss; blog(b, '🔒 파일 암호화 완료! -' + loss + ' 크레딧');
         OS.say(S, '🔒 랜섬웨어에 ' + loss + ' 크레딧 몰수', 'bad');
       }

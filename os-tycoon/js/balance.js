@@ -28,6 +28,7 @@ OSD.BAL = {
     smt: { cost: [1500, 2.2] },
     batch: { cost: [3500, 1.5] },
     soar: { cost: [2000, 1.9] },
+    fs_fat: { cost: [1800, 1] },    disk: { cost: [900, 1.5] },     fs_inode: { cost: [5000, 1] }, defrag: { cost: [3500, 1.6] }, journal: { cost: [6500, 1] }, snapshot: { cost: [14000, 1] },
     oc2: { cost: [12000, 1.32] },
     numa: { cost: [5000, 1.38] },   cooling: { cost: [4000, 1.32] }, gpu: { cost: [3000, 1.7] },    nvme: { cost: [1500, 2] },
     kopt: { cost: [3000, 1.08] },   coin: { cost: [3500, 1.08] },   dev: { cost: [4000, 1.08] },    sec_inf: { cost: [5000, 1.08] }, quiz_inf: { cost: [2500, 1.08] },
@@ -89,6 +90,15 @@ OSD.BAL = {
     batchPerLv: 0.05,                          // 일괄 정산: 프로세스 완료 보상 레벨당 +5% (체감 함수 밖, 곱셈)
     kopt: 0.012, coin: 0.015, ach: 0.01, legacy: 0.2, repCap: 0.3, repDiv: 1200
   },
+  /* ── 파일 시스템(저장공간): 「FAT 파일 시스템」을 사기 전에는 디스크가 무제한이라 기존과 완전히 같다 ── */
+  fs: {
+    baseDisk: 24, diskPerLv: 8,            // 디스크 용량(칸) = 기본 + 증설 레벨 × 8
+    fragFat: 0.0035, fragInode: 0.0013,      // 프로세스가 끝날 때 반환하는 칸당 조각화 증가
+    penFat: 0.35, penInode: 0.15,           // 조각화 100%일 때 디스크 작업 속도 감소율
+    defragRate: 0.0006, manualDefrag: 0.5, manualCd: 240,   // 자동(틱·레벨당) / 수동 조각 모음(감소량, 쿨다운 틱)
+    rewardMul: 1.3,                        // 디스크를 쓰는 작업의 보상 배율 (파일 시스템 도입의 이득)
+    outageVer: 2, outageP: 1 / 2400, outageLose: 0.3, outageFrag: 0.15   // 정전: 저널링 없으면 진행도 30% 손실
+  },
   daemon: { perCore: 0.1, perVer: 0.25 },       // 유휴 코어 수익
 
   /* ── 평판 ── */
@@ -141,6 +151,7 @@ OSD.BAL = {
       replicateStep: 0.006, replicateCap: 0.4, ramdrainEvery: 20, ramdrainCap: 3,
       stealEvery: 2, stealRate: 0.003, minionEvery: 20, minionStep: 0.1,
       encryptTimer: 90, encryptLoss: 0.3, encryptLossBackup: 0.08,
+      wipeEvery: 20, wipeCap: 6, lockFrac: 0.3, snapCdMul: 0.6,     // 와이퍼: 20틱마다 디스크 1칸 파괴(최대 6) / 랜섬: 디스크 30% 잠김 / 스냅샷: 백업 스킬 쿨타임 ×0.6
       autoSkillIntegBelow: 0.5, baseIntegPow: 0.05, baseInteg: 100
     }
   },
