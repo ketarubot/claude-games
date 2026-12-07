@@ -9,6 +9,7 @@ var Save = (function () {
   var LEGACY = 'os-tycoon-v1';
   var GAP = 5000;                      // 저장 요청 최소 간격(ms)
   var FIELDS = ['t', 'credits', 'rep', 'tokens', 'best', 'power', 'ver', 'up', 'sched', 'defeated', 'dex', 'read', 'stats', 'cps', 'speed', 'stabHit', 'osName', 'geo', 'hints', 'zoom', 'gen', 'lp', 'legacy', 'goals', 'ach', 'bestAll', 'verMax', 'threat', 'threatBest', 'combo', 'schedCfg'];
+  var LEGAL = '<small class="lg">접속하면 <a href="../privacy.html" target="_blank" rel="noopener">개인정보처리방침</a>과 <a href="../terms.html" target="_blank" rel="noopener">서비스 약관</a>에 동의한 것으로 봅니다.</small>';
   var SV = {}, sb = null, hooked = false, token = null, rev = 0, curS = null;
   var dirty = false, inflight = null, timer = null, lastSent = 0, failN = 0, halted = false;
   var writer = (window.crypto && crypto.randomUUID) ? crypto.randomUUID() : 'xxxxxxxx-xxxx-4xxx-yxxx-xxxxxxxxxxxx'.replace(/[xy]/g, function (c) { var r = Math.random() * 16 | 0; return (c === 'x' ? r : (r & 3 | 8)).toString(16); });
@@ -60,11 +61,14 @@ var Save = (function () {
   function readLegacy() {
     try { var r = JSON.parse(localStorage.getItem(LEGACY) || 'null'); return r && typeof r === 'object' ? r : null; } catch (e) { return null; }
   }
-  function cleanUrl() {                // 로그인 연동 뒤 주소에 남는 ?code= 제거
+  function cleanUrl() {                // 로그인 연동 뒤 주소에 남는 ?code= 제거 (실패했으면 이유를 먼저 알려준다)
     try {
       var u = new URL(location.href), had = false;
+      var hp = new URLSearchParams(location.hash.replace(/^#/, ''));
+      var why = u.searchParams.get('error_description') || hp.get('error_description');
+      if (why) { info.authError = why; setTimeout(function () { alert('Google 연결에 실패했어요: ' + why); }, 800); }
       ['code', 'error', 'error_code', 'error_description'].forEach(function (k) { if (u.searchParams.has(k)) { u.searchParams.delete(k); had = true; } });
-      if (had) history.replaceState(null, '', u.pathname + u.search + u.hash);
+      if (had || why) history.replaceState(null, '', u.pathname + u.search);
     } catch (e) { /* noop */ }
   }
 
@@ -72,12 +76,12 @@ var Save = (function () {
     if (!window.supabase || !window.supabase.createClient) throw new Error('supabase sdk unavailable');
     sb = sb || window.supabase.createClient(SB_URL, SB_KEY);
     if (!hooked) { hooked = true; sb.auth.onAuthStateChange(function (ev, session) { token = session ? session.access_token : null; }); }
-    var session = (await sb.auth.getSession()).data.session;
+    var session = (await sb.auth.getSession()).data.session, fresh = null;
     if (session) {                     // 서버에 이 계정이 아직 있는지 확인 (지워졌으면 새 계정, 네트워크 오류면 예외)
       var u = await sb.auth.getUser();
       if (u.error || !u.data || !u.data.user) {
         if (authGone(u.error)) session = null; else throw u.error || new Error('auth check failed');
-      }
+      } else fresh = u.data.user;      // 연동 직후 세션에 저장된 사용자 정보는 낡을 수 있어 서버 값을 쓴다
     }
     if (!session) {
       try { await sb.auth.signOut({ scope: 'local' }); } catch (e) { /* noop */ }
@@ -86,7 +90,8 @@ var Save = (function () {
       session = r.data.session;
     }
     token = session.access_token;
-    info.anon = !!session.user.is_anonymous; info.email = session.user.email || '';
+    var who = fresh || session.user;
+    info.anon = !!who.is_anonymous; info.email = who.email || (who.identities && who.identities[0] && who.identities[0].identity_data && who.identities[0].identity_data.email) || '';
     cleanUrl();
 
     var ld = await sb.rpc('os_load');
@@ -107,12 +112,12 @@ var Save = (function () {
   SV.boot = function () {
     var el = document.createElement('div'); el.id = 'boot'; document.body.appendChild(el);
     function attempt() {
-      el.innerHTML = '<div class="bt">☁ 클라우드에 접속하는 중…</div>';
+      el.innerHTML = '<div class="bt">☁ 클라우드에 접속하는 중…<br>' + LEGAL + '</div>';
       return timeout(connect(), 15000).then(function (res) { el.remove(); return res; }, function (err) {
         if (window.console) console.warn('cloud boot failed', err);
         return new Promise(function (resolve) {
           el.innerHTML = '<div class="bt">☁ 클라우드에 연결할 수 없어요<br><small>인터넷 연결을 확인해 주세요. 저장 없이 시작하면 진행 정보가 저장되지 않아요.</small>' +
-            '<div class="rowb"><button class="btn good" id="bRetry">다시 시도</button><button class="btn" id="bOff">저장 없이 시작</button></div></div>';
+            '<div class="rowb"><button class="btn good" id="bRetry">다시 시도</button><button class="btn" id="bOff">저장 없이 시작</button></div>' + LEGAL + '</div>';
           el.querySelector('#bRetry').onclick = function () { resolve(attempt()); };
           el.querySelector('#bOff').onclick = function () { sb = null; setState('offline'); el.remove(); resolve(restore(null)); };
         });

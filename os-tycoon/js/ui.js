@@ -679,6 +679,16 @@ Save.boot().then(function (loaded) {
 
   /* ── 클라우드 저장 상태·계정 ── */
   function hm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  var LEGAL = '<a href="../privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="../terms.html" target="_blank" rel="noopener">서비스 약관</a>';
+  function googleModal(kind) {
+    var link = kind === 'link';
+    Learn.modal(link ? 'Google 계정 연결' : '다른 기기에서 이어하기',
+      '<p>' + (link ? 'Google 계정을 연결하면 <b>이메일 주소와 프로필 이름</b>이 저장되고, 다른 기기에서도 같은 진행을 이어할 수 있어요.' :
+        'Google 계정에 연결된 진행을 불러옵니다. <b>이 기기의 현재 진행은 사라져요.</b> 로그인 시 이메일 주소와 프로필 이름이 사용돼요.') + '</p>' +
+      '<p>계속하기 전에 아래 내용을 읽어 주세요.</p><p>' + LEGAL + '</p>' +
+      '<p><small>[동의하고 계속]을 누르면 위 개인정보처리방침과 서비스 약관에 동의한 것으로 봅니다.</small></p>' +
+      '<div class="rowb"><button class="btn good" data-cloud="' + kind + 'ok">동의하고 계속</button><button class="btn" data-cloud="cancel">취소</button></div>');
+  }
   function cloudBlock() {
     var i = Save.info, h = '<h5>☁ 클라우드 저장</h5><div class="line cloud">';
     if (i.state === 'offline') return h + '저장 없이 플레이 중이에요. 새로고침하면 진행이 사라집니다.<div class="rowb"><button class="btn" data-cloud="reload">다시 접속</button></div></div>';
@@ -687,7 +697,7 @@ Save.boot().then(function (loaded) {
     if (i.anon) h += '<small>익명 계정이에요. Google 계정을 연결하면 다른 기기에서도 이어할 수 있고, 브라우저 데이터를 지워도 진행이 남아요.</small>' +
       '<div class="rowb"><button class="btn good" data-cloud="link">Google 계정 연결</button><button class="btn" data-cloud="signin" data-tip="이미 Google 계정을 연결한 진행을 불러옵니다 (이 기기의 현재 진행은 사라져요)">다른 기기에서 이어하기</button></div>';
     else h += '<small>Google 계정 연결됨' + (i.email ? ' · ' + esc(i.email) : '') + '</small><div class="rowb"><button class="btn" data-cloud="signout">로그아웃</button></div>';
-    return h + '</div>';
+    return h + '<div class="legal"><small>' + LEGAL + '</small></div></div>';
   }
   Save.onStatus(function (i) {
     if (i.state === 'conflict') {
@@ -920,8 +930,10 @@ Save.boot().then(function (loaded) {
           /provider|not enabled|manual/i.test(m) ? 'Google 로그인이 아직 설정되지 않았어요. 잠시 후 다시 시도해 주세요.' : 'Google 연결에 실패했어요: ' + m);
       };
       if (ca === 'reload') location.reload();
-      else if (ca === 'link') Save.linkGoogle().catch(cerr);
-      else if (ca === 'signin') { if (confirm('Google 계정에 연결된 진행을 불러옵니다. 이 기기의 현재 진행은 사라져요. 계속할까요?')) Save.signInGoogle().catch(cerr); }
+      else if (ca === 'link' || ca === 'signin') googleModal(ca);
+      else if (ca === 'linkok') { Learn.close(); Save.linkGoogle().catch(cerr); }
+      else if (ca === 'signinok') { Learn.close(); Save.signInGoogle().catch(cerr); }
+      else if (ca === 'cancel') Learn.close();
       else if (ca === 'signout') { if (confirm('이 기기에서 로그아웃할까요? 다음 접속은 새 익명 계정으로 시작됩니다. (진행은 Google 계정으로 다시 로그인하면 불러올 수 있어요)')) Save.signOut(); }
       return;
     }
