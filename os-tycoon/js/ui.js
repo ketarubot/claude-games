@@ -1,12 +1,11 @@
 'use strict';
 /* 운영체제 타이쿤 — 데스크톱 UI (창·작업표시줄·이벤트·루프) — 단순화판 */
-(function () {
+Save.boot().then(function (loaded) {
   var esc = Learn.esc;
   var $ = function (s, r) { return (r || document).querySelector(s); };
   var fmt = function (n) { return Math.round(n).toLocaleString('ko-KR'); };
   var mobileMQ = window.matchMedia('(max-width: 760px)');
 
-  var loaded = Save.load();
   var S = loaded.S;
   Learn.init(S, function () { cache.help = null; });
 
@@ -678,6 +677,36 @@
     return patch;
   }
 
+  /* ── 클라우드 저장 상태·계정 ── */
+  function hm(t) { var d = new Date(t); return ('0' + d.getHours()).slice(-2) + ':' + ('0' + d.getMinutes()).slice(-2); }
+  var LEGAL = '<a href="../privacy.html" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="../terms.html" target="_blank" rel="noopener">서비스 약관</a>';
+  function googleModal(kind) {
+    var link = kind === 'link';
+    Learn.modal(link ? 'Google 계정 연결' : '다른 기기에서 이어하기',
+      '<p>' + (link ? 'Google 계정을 연결하면 <b>이메일 주소와 프로필 이름</b>이 저장되고, 다른 기기에서도 같은 진행을 이어할 수 있어요.' :
+        'Google 계정에 연결된 진행을 불러옵니다. <b>이 기기의 현재 진행은 사라져요.</b> 로그인 시 이메일 주소와 프로필 이름이 사용돼요.') + '</p>' +
+      '<p>계속하기 전에 아래 내용을 읽어 주세요.</p><p>' + LEGAL + '</p>' +
+      '<p><small>[동의하고 계속]을 누르면 위 개인정보처리방침과 서비스 약관에 동의한 것으로 봅니다.</small></p>' +
+      '<div class="rowb"><button class="btn good" data-cloud="' + kind + 'ok">동의하고 계속</button><button class="btn" data-cloud="cancel">취소</button></div>');
+  }
+  function cloudBlock() {
+    var i = Save.info, h = '<h5>☁ 클라우드 저장</h5><div class="line cloud">';
+    if (i.state === 'offline') return h + '저장 없이 플레이 중이에요. 새로고침하면 진행이 사라집니다.<div class="rowb"><button class="btn" data-cloud="reload">다시 접속</button></div></div>';
+    if (i.state === 'conflict') return h + '<b>⚠ 다른 기기·탭에서 먼저 저장했어요.</b> 저장이 멈춰 있습니다.<div class="rowb"><button class="btn good" data-cloudres="force">이 화면 진행으로 덮어쓰기</button><button class="btn" data-cloudres="reload">서버 진행 불러오기</button></div></div>';
+    h += (i.state === 'error' ? '⚠ 저장에 실패했어요. 자동으로 다시 시도합니다.' : '자동 저장 중' + (i.at ? ' · 마지막 ' + hm(i.at) : '')) + '<br>';
+    if (i.anon) h += '<small>익명 계정이에요. Google 계정을 연결하면 다른 기기에서도 이어할 수 있고, 브라우저 데이터를 지워도 진행이 남아요.</small>' +
+      '<div class="rowb"><button class="btn good" data-cloud="link">Google 계정 연결</button><button class="btn" data-cloud="signin" data-tip="이미 Google 계정을 연결한 진행을 불러옵니다 (이 기기의 현재 진행은 사라져요)">다른 기기에서 이어하기</button></div>';
+    else h += '<small>Google 계정 연결됨' + (i.email ? ' · ' + esc(i.email) : '') + '</small><div class="rowb"><button class="btn" data-cloud="signout">로그아웃</button></div>';
+    return h + '<div class="legal"><small>' + LEGAL + '</small></div></div>';
+  }
+  Save.onStatus(function (i) {
+    if (i.state === 'conflict') {
+      Learn.modal('다른 곳에서 저장했어요', '<p>같은 계정으로 <b>다른 기기나 탭</b>에서 이 게임을 이어서 플레이한 기록이 있어요. 그래서 저장을 잠시 멈췄습니다.</p><p>어느 진행을 쓸까요?</p>' +
+        '<div class="rowb"><button class="btn good" data-cloudres="force">이 화면 진행으로 덮어쓰기</button><button class="btn" data-cloudres="reload">서버 진행 불러오기</button></div>');
+    } else if (i.state === 'error') OS.say(S, '☁ 클라우드 저장에 실패했어요. 자동으로 다시 시도합니다', 'bad');
+    cache.w_sys = null;
+  });
+
   function renderSys() {
     var m = S.metrics, g = OS.gradeOf(S.power), nv = OS.verInfo(S.ver + 1), th = OS.theory(S);
     var bars = [['처리량', m.thr, '코어가 오버헤드 없이 일한 비율'], ['응답성', m.resp, '마감 준수율과 평균 대기시간'], ['메모리', m.mem, '단편화·스왑·메모리 부족'],
@@ -703,6 +732,7 @@
       var got = S.ach && S.ach[a.id];
       return '<div style="opacity:' + (got ? 1 : 0.5) + '">' + (got ? '🏆' : '🔒') + ' ' + esc(a.text) + (got ? '' : ' <small>(' + fmt(Math.min(a.f(S), a.n)) + '/' + fmt(a.n) + ')</small>') + '</div>';
     }).join('') + '<small>업적 1개당 보상 +1%·전투력 +0.3% (합산)</small></div>';
+    h += cloudBlock();
     h += '<div class="small-links"><button data-act2="zoom" data-tip="화면 요소 크기 (최대 1.5배). 클릭할 때마다 자동 → 100% → 125% → 150%">화면 크기: ' + (S.zoom === 'auto' ? '자동 ×' + Z : Math.round(S.zoom * 100) + '%') + '</button><button data-act2="rename">OS 이름 변경</button><button data-act2="save">저장</button><button data-act2="reset">초기화</button></div>';
     setHTML('w_sys', wins.sys.body, h);
   }
@@ -892,6 +922,21 @@
     if ((el = t.closest('[data-skill]'))) { OS.Battle.skill(S, el.getAttribute('data-skill')); renderAll(); return; }
     if ((el = t.closest('[data-ans]'))) { OS.answer(S, +el.getAttribute('data-ans')); Save.save(S); renderAll(); return; }
     if ((el = t.closest('[data-rtab]'))) { ui.rtab = el.getAttribute('data-rtab'); renderAll(); return; }
+    if ((el = t.closest('[data-cloudres]'))) { Learn.close(); Save.resolve(el.getAttribute('data-cloudres')).then(function () { cache.w_sys = null; renderAll(); }); return; }
+    if ((el = t.closest('[data-cloud]'))) {
+      var ca = el.getAttribute('data-cloud'), cerr = function (e) {
+        var m = (e && e.message) || '';
+        alert(/already|exist/i.test(m) ? '이미 다른 진행과 연결된 Google 계정이에요. "다른 기기에서 이어하기"를 사용해 주세요.' :
+          /provider|not enabled|manual/i.test(m) ? 'Google 로그인이 아직 설정되지 않았어요. 잠시 후 다시 시도해 주세요.' : 'Google 연결에 실패했어요: ' + m);
+      };
+      if (ca === 'reload') location.reload();
+      else if (ca === 'link' || ca === 'signin') googleModal(ca);
+      else if (ca === 'linkok') { Learn.close(); Save.linkGoogle().catch(cerr); }
+      else if (ca === 'signinok') { Learn.close(); Save.signInGoogle().catch(cerr); }
+      else if (ca === 'cancel') Learn.close();
+      else if (ca === 'signout') { if (confirm('이 기기에서 로그아웃할까요? 다음 접속은 새 익명 계정으로 시작됩니다. (진행은 Google 계정으로 다시 로그인하면 불러올 수 있어요)')) Save.signOut(); }
+      return;
+    }
     if (t.closest('[data-lbclose]')) { S.lastBattle = null; renderAll(); return; }
     if (t.closest('[data-evclose]')) { S.lastEvent = null; renderAll(); return; }
     if ((el = t.closest('[data-act2]'))) {
@@ -900,8 +945,16 @@
         var cyc = ['auto', 1, 1.25, 1.5]; S.zoom = cyc[(cyc.indexOf(S.zoom) + 1) % cyc.length];
         applyZoom(curZ(), true); Save.save(S); return;
       }
-      if (el.getAttribute('data-act2') === 'save') { Save.save(S); el.textContent = '저장됨 ✔'; setTimeout(function () { el.textContent = '저장'; }, 1500); }
-      else if (confirm('정말 모든 진행 상황을 초기화할까요?')) { Save.reset(); window.removeEventListener('beforeunload', persist); location.reload(); }
+      if (el.getAttribute('data-act2') === 'save') {
+        el.textContent = '저장 중…';
+        Save.saveNow(S).then(function () { el.textContent = Save.info.state === 'ok' ? '저장됨 ✔' : Save.info.state === 'offline' ? '저장 안 됨' : '저장 실패'; setTimeout(function () { el.textContent = '저장'; }, 1500); });
+      }
+      else if (confirm('정말 모든 진행 상황을 초기화할까요? (클라우드에 저장된 진행도 삭제됩니다)')) {
+        Save.reset().then(function (ok) {
+          if (!ok) { alert('초기화하지 못했어요. 인터넷 연결을 확인하고 다시 시도해 주세요.'); return; }
+          window.removeEventListener('beforeunload', persistNow); document.removeEventListener('pagehide', persistNow); location.reload();
+        });
+      }
     }
   });
 
@@ -938,8 +991,10 @@
   }
 
   function persist() { Save.save(S); }
-  window.addEventListener('beforeunload', persist);
-  document.addEventListener('visibilitychange', function () { if (document.hidden) { press = null; persist(); } });
+  function persistNow() { Save.save(S); Save.flushNow(); }      // 창을 닫거나 숨길 때: 기다리지 않고 바로 전송
+  window.addEventListener('beforeunload', persistNow);
+  document.addEventListener('pagehide', persistNow);
+  document.addEventListener('visibilitychange', function () { if (document.hidden) { press = null; persistNow(); } });
 
   applyZoom(curZ(), false);
   buildWins();
@@ -964,4 +1019,4 @@
   renderAll();
 
   window.__os = { S: S, OS: OS, Learn: Learn };   // 디버깅용
-})();
+});
