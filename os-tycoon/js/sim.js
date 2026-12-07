@@ -49,7 +49,7 @@ OS.newState = function () {
     hist: [], stabHit: 0, inc: 0, cps: 0,
     event: null, lastEvent: null, evCd: 150,
     battle: null, btCd: 200, defeated: {}, dex: {},
-    mal: { cpuTax: 0, ramLoss: 0, scan: 0 },
+    mal: { cpuTax: 0, ramLoss: 0, scan: 0, diskLoss: 0, diskLock: 0 }, fsFrag: 0, fsCd: 0,
     read: {}, speed: 1,
     stats: { done: 0, missed: 0, kills: 0, dropped: 0, quiz: 0, quizOk: 0, wins: 0, losses: 0 },
     log: [], toasts: [], metrics: null, delta: 0, goals: {}, combo: 0, recentQ: [], ach: {}, bestAll: 0, verMax: 0, threat: 0, threatBest: 0
@@ -120,7 +120,11 @@ OS.R = function (S) {
     gpu: Math.pow(H.gpuMul, l('gpu')), qcap: H.qcapBase + H.qcapPerLv * l('ptable'),
     daemon: l('daemon'), net: (1 + H.netPerLv * l('net') + H.devPerLv * l('dev')) * (1 + BAL.legacyFx.arrive * OS.lg(S, 'lg_arrive')),
     rewardMul: OS.rewardMul(S), doneMul: 1 + BAL.reward.batchPerLv * l('batch'),
-    vmem: !!l('vmem'), paging: !!l('paging')
+    vmem: !!l('vmem'), paging: !!l('paging'),
+    fs: !!l('fs_fat'), inode: !!l('fs_inode'), journal: !!l('journal'), snap: !!l('snapshot'), defrag: l('defrag'),
+    disk: l('fs_fat') ? Math.max(2, Math.floor((BAL.fs.baseDisk + BAL.fs.diskPerLv * l('disk')) * (1 - (S.mal.diskLock || 0))) - (S.mal.diskLoss || 0)) : 1e9,
+    diskCap: BAL.fs.baseDisk + BAL.fs.diskPerLv * l('disk'),
+    fsPen: l('fs_inode') ? BAL.fs.penInode : BAL.fs.penFat
   };
 };
 
@@ -190,13 +194,16 @@ OS.spawn = function (S, R) {
   return {
     id: id, type: key, name: d.name, icon: d.icon, cpu: cpu, rem: cpu, mem: d.mem,
     heavy: !!d.heavy,
-    reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul * R.doneMul * (d.heavy && OS.Goals ? OS.Goals.mk(S, 'heavy') : 1)), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + BAL.proc.dlPad),
+    reward: Math.round(d.reward * (cpu / d.cpu) * R.rewardMul * R.doneMul * (R.fs && d.disk ? BAL.fs.rewardMul : 1) * (d.heavy && OS.Goals ? OS.Goals.mk(S, 'heavy') : 1)), arrive: S.t, dl: S.t + Math.ceil(cpu * d.slack + BAL.proc.dlPad),
+    disk: d.disk || 0, dsk: false, dblk: false,
     prio: d.prio, lvl: 0, slice: 0, used: 0, lw: 0, ran: 0, core: null, seq: ++S.seq, slots: null, swapped: false, blocked: false,
     running: false, cs: true, late: false, wait: 0
   };
 };
 
-OS.freeProc = function (S, p) { S.procs = S.procs.filter(function (x) { return x !== p; }); };
+OS.freeProc = function (S, p) {
+  if (p.dsk) S.fsFrag = Math.min(1, (S.fsFrag || 0) + p.disk * (S.up.fs_inode ? BAL.fs.fragInode : BAL.fs.fragFat));
+  S.procs = S.procs.filter(function (x) { return x !== p; }); };
 
 /* 대기열이 길어지면 사용자가 요청을 줄인다 (과부하 악순환 방지) */
 OS.backoff = function (S, R) { return OS.clamp(BAL.arrival.backoffTop - S.procs.length / R.qcap, BAL.arrival.backoffMin, 1); };
@@ -302,6 +309,7 @@ OS.cost = function (S, id) { var u = OS.upDef(id), c = u.cost(OS.lv(S, id)); ret
 /* 잠금 사유(없으면 null): 선행 업그레이드 또는 OS 버전 */
 OS.lockWhy = function (S, u) {
   if (u.req && !OS.lv(S, u.req)) return '「' + OS.upDef(u.req).name + '」 필요';
+  if (u.req2 && !OS.lv(S, u.req2)) return '「' + OS.upDef(u.req2).name + '」 필요';
   if (u.minVer && S.ver < u.minVer) return OS.verName(S, u.minVer) + ' 해금 필요';
   return null;
 };
@@ -366,12 +374,19 @@ OS.kill = function (S, id) {
   if (p) { OS.freeProc(S, p); S.stats.kills++; }
 };
 
+/* 수동 조각 모음 */
+OS.defragNow = function (S) {
+  if (!S.up.fs_fat || S.fsCd > 0 || !(S.fsFrag > 0.001)) return false;
+  S.fsFrag = Math.max(0, S.fsFrag - BAL.fs.manualDefrag); S.fsCd = BAL.fs.manualCd;
+  return true;
+};
+
 /* ── 퀴즈 이벤트 ── */
 OS.spawnEvent = function (S) {
   /* 최근 8문항은 피해서 출제 */
   S.recentQ = S.recentQ || [];
-  var pool = OSD.SCEN.filter(function (q) { return S.recentQ.indexOf(q.id) < 0; });
-  if (!pool.length) pool = OSD.SCEN;
+  var pool = OSD.SCEN.filter(function (q) { return S.recentQ.indexOf(q.id) < 0 && (!q.needUp || S.up[q.needUp]); });
+  if (!pool.length) pool = OSD.SCEN.filter(function (q) { return !q.needUp || S.up[q.needUp]; });
   var sc = pool[Math.floor(OS.rnd() * pool.length)];
   S.recentQ.push(sc.id); if (S.recentQ.length > BAL.quiz.recent) S.recentQ.shift();
   var upId = OSD.EV_UP[sc.kind];
@@ -454,6 +469,22 @@ OS.tick = function (S) {
     else q.blocked = true;
   });
 
+  /* 파일 시스템 유지보수: 자동 조각 모음·정전 (디스크 칸은 처음 실행될 때 잡는다 — 아래 스케줄링) */
+  if (R.fs) {
+    var F = BAL.fs;
+    if (R.defrag) S.fsFrag = Math.max(0, (S.fsFrag || 0) - F.defragRate * R.defrag);
+    if (S.fsCd > 0) S.fsCd--;
+    if (S.ver >= F.outageVer && OS.rnd() < F.outageP) {   /* 정전 */
+      var hit = S.procs.filter(function (q) { return q.running && q.dsk; });
+      if (R.journal) OS.say(S, '⚡ 정전 발생 — 저널을 재생해 작업을 복구했습니다', 'info');
+      else {
+        hit.forEach(function (q) { q.rem = Math.min(q.cpu, q.rem + q.cpu * F.outageLose); });
+        S.fsFrag = Math.min(1, (S.fsFrag || 0) + F.outageFrag);
+        OS.say(S, '⚡ 정전! 저널링이 없어 ' + hit.length + '개 작업의 진행도를 잃었습니다', 'bad');
+      }
+    }
+  }
+
   /* 마감 처리 */
   S.procs.slice().forEach(function (q) {
     if (!q.late && S.t > q.dl) {
@@ -465,7 +496,18 @@ OS.tick = function (S) {
 
   /* 스케줄링 */
   var cand = S.procs.filter(function (q) { return q.slots || q.swapped; });
+  if (R.fs) {   /* 디스크 작업은 처음 실행될 때 디스크 칸을 잡는다. 남은 용량 안에서만 후보가 된다 */
+    var du = 0;
+    S.procs.forEach(function (q) { if (q.dsk) du += q.disk; });
+    cand = cand.filter(function (q) {
+      if (!q.disk || q.dsk) return true;
+      q.dblk = du + q.disk > R.disk;
+      if (!q.dblk) du += q.disk;
+      return !q.dblk;
+    });
+  }
   var run = OS.pick(S, R, cand);
+  if (R.fs) run.forEach(function (q) { if (q.disk) { q.dsk = true; q.dblk = false; } });
   cand.forEach(function (q) { if (run.indexOf(q) < 0) { q.running = false; q.core = null; } });
   /* 코어·스레드 칸 배정: 계속 실행 중인 프로세스는 같은 칸을 유지, 새로 시작하면 빈 칸에 (표시용, 계산에는 영향 없음) */
   var taken = [];
@@ -480,7 +522,7 @@ OS.tick = function (S) {
   run.forEach(function (q, qi) {
     if (!q.running) { q.running = true; q.cs = true; q.slice = 0; }
     var f = qi < smtN ? R.smtMul : 1;
-    var eff = f * R.speed * (1 - drag) * (q.swapped ? R.swapPen : 1) * (q.cs ? 1 - R.csPen : 1) * (q.heavy ? R.gpu : 1);
+    var eff = f * R.speed * (1 - drag) * (q.swapped ? R.swapPen : 1) * (q.cs ? 1 - R.csPen : 1) * (q.heavy ? R.gpu : 1) * (R.fs && q.disk ? 1 - R.fsPen * (S.fsFrag || 0) : 1);
     q.cs = false; q.slice++; q.ran++;
     q.rem -= eff;
     rec.busy++; rec.cap += R.speed * f; rec.work += eff;

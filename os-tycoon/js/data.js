@@ -9,19 +9,19 @@ OSD.PROCS = {
   notepad: { name: '메모장',       icon: '📝', cpu: 4,  mem: 1, reward: 6,   slack: 2.0, prio: 0, ver: 0, w: 5 },
   music:   { name: '음악 플레이어', icon: '🎵', cpu: 8,  mem: 2, reward: 12,  slack: 2.0, prio: 1, ver: 0, w: 3 },
   browser: { name: '브라우저',     icon: '🌐', cpu: 12, mem: 3, reward: 20,  slack: 2.2, prio: 1, ver: 0, w: 4 },
-  zip:     { name: '압축 프로그램', icon: '🗜️', cpu: 18, mem: 2, reward: 30,  slack: 2.4, prio: 0, ver: 1, w: 3 },
+  zip:     { name: '압축 프로그램', icon: '🗜️', cpu: 18, mem: 2, reward: 30,  slack: 2.4, prio: 0, ver: 1, w: 3, disk: 1 },
   game:    { name: '게임',         icon: '🎮', cpu: 26, mem: 4, reward: 48,  slack: 2.2, prio: 2, ver: 1, w: 3 },
-  compile: { name: '컴파일러',     icon: '🔨', cpu: 36, mem: 4, reward: 75,  slack: 2.5, prio: 0, ver: 2, w: 3 },
-  render:  { name: '영상 렌더링',   icon: '🎬', cpu: 55, mem: 6, reward: 125, slack: 2.8, prio: 0, ver: 2, w: 2 },
-  ai:      { name: 'AI 학습',      icon: '🧠', cpu: 90, mem: 8, reward: 230, slack: 3.0, prio: 0, ver: 3, w: 2 },
+  compile: { name: '컴파일러',     icon: '🔨', cpu: 36, mem: 4, reward: 75,  slack: 2.5, prio: 0, ver: 2, w: 3, disk: 1 },
+  render:  { name: '영상 렌더링',   icon: '🎬', cpu: 55, mem: 6, reward: 125, slack: 2.8, prio: 0, ver: 2, w: 2, disk: 2 },
+  ai:      { name: 'AI 학습',      icon: '🧠', cpu: 90, mem: 8, reward: 230, slack: 3.0, prio: 0, ver: 3, w: 2, disk: 2 },
   /* 후반 단계 (heavy: GPU 가속기 대상) */
   web:     { name: '웹 서버 요청',  icon: '🛰️', cpu: 14, mem: 2, reward: 26,  slack: 2.3, prio: 1, ver: 1, w: 3 },
   db:      { name: 'DB 쿼리',      icon: '🗃️', cpu: 28, mem: 3, reward: 62,  slack: 2.4, prio: 1, ver: 2, w: 3 },
-  backupj: { name: '야간 백업',     icon: '📼', cpu: 45, mem: 4, reward: 108, slack: 2.8, prio: 0, ver: 2, w: 2 },
-  vm:      { name: '가상 머신',     icon: '🖥️', cpu: 120, mem: 10, reward: 330, slack: 3.0, prio: 0, ver: 3, w: 2, heavy: true },
-  bigdata: { name: '빅데이터 분석', icon: '📊', cpu: 160, mem: 12, reward: 500, slack: 3.0, prio: 0, ver: 4, w: 2, heavy: true },
-  cluster: { name: '클러스터 학습', icon: '🌌', cpu: 220, mem: 14, reward: 760, slack: 3.2, prio: 0, ver: 5, w: 2, heavy: true },
-  quantum: { name: '양자 시뮬레이션', icon: '⚛️', cpu: 300, mem: 16, reward: 1150, slack: 3.2, prio: 0, ver: 6, w: 2, heavy: true }
+  backupj: { name: '야간 백업',     icon: '📼', cpu: 45, mem: 4, reward: 108, slack: 2.8, prio: 0, ver: 2, w: 2, disk: 3 },
+  vm:      { name: '가상 머신',     icon: '🖥️', cpu: 120, mem: 10, reward: 330, slack: 3.0, prio: 0, ver: 3, w: 2, heavy: true, disk: 2 },
+  bigdata: { name: '빅데이터 분석', icon: '📊', cpu: 160, mem: 12, reward: 500, slack: 3.0, prio: 0, ver: 4, w: 2, heavy: true, disk: 3 },
+  cluster: { name: '클러스터 학습', icon: '🌌', cpu: 220, mem: 14, reward: 760, slack: 3.2, prio: 0, ver: 5, w: 2, heavy: true, disk: 3 },
+  quantum: { name: '양자 시뮬레이션', icon: '⚛️', cpu: 300, mem: 16, reward: 1150, slack: 3.2, prio: 0, ver: 6, w: 2, heavy: true, disk: 4 }
 };
 ['render', 'compile', 'ai'].forEach(function (k) { OSD.PROCS[k].heavy = true; });
 
@@ -110,6 +110,19 @@ OSD.UPS = [
     desc: function (l) { return '무거운 작업(렌더링·AI·VM 등) 처리 속도 ×' + OSD.BAL.hw.gpuMul + ' (현재 ×' + Math.pow(OSD.BAL.hw.gpuMul, l).toFixed(2) + ')'; } },
   { id: 'nvme',    grp: '메모리', name: 'NVMe 스토리지',   icon: '⚡', max: 3, req: 'vmem', cost: upCost('nvme'), concept: 'vmem',
     desc: function (l) { return '스왑 속도 손실 감소 (+' + pc(l * OSD.BAL.hw.swapNvme) + '%p)'; } },
+  /* ── 저장소 (파일 시스템): 「FAT 파일 시스템」을 사면 디스크 용량이 생기고, 일부 작업이 디스크 칸을 점유합니다 ── */
+  { id: 'fs_fat',   grp: '저장소', name: 'FAT 파일 시스템', icon: '🗄️', max: 1, minVer: 2, cost: upCost('fs_fat'), concept: 'fat',
+    desc: function () { var F = OSD.BAL.fs; return '디스크 용량 ' + F.baseDisk + '칸 도입 — 압축·컴파일·렌더링 같은 디스크 작업의 보상 ×' + F.rewardMul + ' (대신 디스크를 점유하고, 파일이 쌓이면 조각화로 느려집니다)'; } },
+  { id: 'disk',     grp: '저장소', name: '디스크 증설', icon: '💽', max: 8, req: 'fs_fat', cost: upCost('disk'), concept: 'fs_basic',
+    desc: function (l) { var F = OSD.BAL.fs; return '디스크 용량 +' + F.diskPerLv + '칸 (현재 ' + (F.baseDisk + F.diskPerLv * l) + '칸) — 모자라면 디스크 작업이 대기합니다'; } },
+  { id: 'fs_inode', grp: '저장소', name: 'inode·인덱스 할당 (ext)', icon: '🧮', max: 1, req: 'fs_fat', minVer: 2, cost: upCost('fs_inode'), concept: 'inode',
+    desc: function () { var F = OSD.BAL.fs; return '조각화가 덜 쌓이고(×' + Math.round(F.fragInode / F.fragFat * 100) / 100 + ') 조각난 디스크의 속도 손실도 ' + pc(F.penFat) + '% → ' + pc(F.penInode) + '%로 줄어듭니다'; } },
+  { id: 'defrag',   grp: '저장소', name: '자동 조각 모음', icon: '🧹', max: 5, req: 'fs_fat', cost: upCost('defrag'), concept: 'defrag',
+    desc: function (l) { return '쌓인 조각화를 자동으로 정리합니다 (Lv ' + l + ') — 저장소 탭에서 수동 조각 모음도 가능'; } },
+  { id: 'journal',  grp: '저장소', name: '저널링', icon: '📓', max: 1, req: 'fs_fat', minVer: 2, cost: upCost('journal'), concept: 'journal',
+    desc: function () { return '정전·크래시가 나도 저널로 일관성을 복구 — 진행 중이던 디스크 작업이 날아가지 않습니다'; } },
+  { id: 'snapshot', grp: '저장소', name: '스냅샷 (CoW)', icon: '📸', max: 1, req: 'fs_inode', req2: 'backup', minVer: 3, cost: upCost('snapshot'), concept: 'snapshot',
+    desc: function () { var C = OSD.BAL.battle.combat; return '백업 모듈 확장: 랜섬웨어 몰수 피해 0, 「백업 복구」 쿨타임 -' + pc(1 - C.snapCdMul) + '%, 와이퍼·랜섬웨어가 망친 디스크도 복구'; } },
   /* ── 무한 라인: 레벨 제한 없음, 가격 완만한 지수 ── */
   { id: 'kopt', inf: true,    grp: '운영', name: '커널 최적화',     icon: '🛠️', max: 9999, minVer: 2, cost: upCost('kopt'), concept: 'ctxswitch',
     desc: function (l) { return '이론 전투력 +' + pc(OSD.BAL.theory.mul.kopt) + '%, 보상 보너스 +' + OSD.BAL.reward.kopt + ' (현재 전투력 +' + pc(l * OSD.BAL.theory.mul.kopt) + '%) — 끝없이 투자 가능'; } },
@@ -189,6 +202,8 @@ OSD.ENEMIES = {
              desc: '크레딧을 계속 빼돌립니다. 빨리 처치하세요.' },
   ransom:  { name: '랜섬웨어',   icon: '🔒', rec: 2600, hp: 600,  atk: 8,  sp: 'encrypt',   ver: 2, cr: 520,  tok: 2, concept: 'backup',
              desc: '제한시간 안에 막지 못하면 크레딧을 몰수합니다. 백업이 특효약!' },
+  wiper:   { name: '와이퍼',     icon: '🧨', rec: 3000, hp: 650,  atk: 9,  sp: 'wipe',      ver: 3, cr: 700,  tok: 2, concept: 'snapshot', needUp: 'fs_fat',
+             desc: '디스크를 덮어써서 저장 공간을 파괴합니다. 샌드박스로 막거나 스냅샷으로 되돌리세요.' },
   rootkit: { name: '루트킷',     icon: '👻', rec: 3500, hp: 700,  atk: 9,  sp: 'hide',      ver: 2, cr: 760,  tok: 2, concept: 'malware',
              desc: '커널 깊숙이 숨어 있어 탐지 엔진 없이는 거의 피해를 못 줍니다.' },
   botnet:  { name: '봇넷 (보스)', icon: '🕸️', rec: 3200, hp: 1200, atk: 7, sp: 'minions',   ver: 2, cr: 1500, tok: 4, boss: true, concept: 'overflow',
@@ -358,9 +373,29 @@ OSD.SCEN = [
     text: '랜섬웨어로 파일이 암호화되어도 돈을 내지 않고 복구하려면 평소에 무엇을 해야 할까요?',
     opts: [['오프라인/분리 보관된 정기 백업', 1, '감염되지 않은 백업이 있으면 복원할 수 있습니다.'],
            ['모든 파일을 한 폴더에 모아 둔다', 0, '한 번에 모두 암호화됩니다.'],
-           ['백신 알림을 무시한다', 0, '피해를 키웁니다.']] }
+           ['백신 알림을 무시한다', 0, '피해를 키웁니다.']] },
+  { id: 'f1', kind: 'fs', learn: 'journal', needUp: 'fs_fat', title: '갑작스러운 정전!',
+    text: '파일을 쓰던 도중 전원이 나갔습니다. 재부팅하니 파일 시스템 메타데이터가 어긋나 있습니다. 이런 상황을 빠르게 복구하도록 설계된 기능은?',
+    opts: [['저널링 (쓰기 의도를 먼저 로그에 기록)', 1, '저널을 다시 재생(redo)하면 fsck 전체 검사 없이 일관성을 되찾습니다.'],
+           ['디스크를 더 크게 산다', 0, '용량은 크래시 일관성과 무관합니다.'],
+           ['캐시를 끈다', 0, '성능만 떨어지고 일관성 문제는 그대로입니다.']] },
+  { id: 'f2', kind: 'fs', learn: 'inode', needUp: 'fs_fat', title: '큰 파일 임의 접근 지연',
+    text: 'FAT처럼 블록이 연결 리스트로 이어진 파일 시스템에서 큰 파일의 한가운데를 읽으니 느립니다. 임의 접근이 빠른 할당 방식은?',
+    opts: [['inode의 인덱스(포인터) 블록', 1, 'inode는 블록 번호를 직접 가리켜 어느 위치든 몇 번의 읽기로 찾습니다.'],
+           ['더 긴 연결 리스트', 0, '앞에서부터 따라가야 해서 더 느립니다.'],
+           ['파일 이름을 짧게 한다', 0, '이름 길이는 블록 탐색과 무관합니다.']] },
+  { id: 'f3', kind: 'fs', learn: 'defrag', needUp: 'fs_fat', title: '디스크가 점점 느려져요',
+    text: '파일을 만들고 지우기를 반복했더니 한 파일이 디스크 여러 곳에 흩어져 읽기가 느려졌습니다. 이 현상과 해결책은?',
+    opts: [['조각화 — 조각 모음으로 연속 배치', 1, '조각 모음은 흩어진 블록을 모아 탐색 시간을 줄입니다 (SSD는 TRIM·마모 분산을 함께 고려).'],
+           ['스래싱 — RAM을 늘린다', 0, '스래싱은 메모리 부족으로 스왑이 폭주하는 현상입니다.'],
+           ['데드락 — 락 순서를 통일한다', 0, '락 문제가 아니라 블록 배치 문제입니다.']] },
+  { id: 'f4', kind: 'fs', learn: 'snapshot', needUp: 'fs_fat', title: '랜섬웨어 이후 복구',
+    text: '파일이 암호화됐지만 어제 찍어 둔 읽기 전용 시점 복사본이 있습니다. 변경된 블록만 따로 저장해 순식간에 되돌릴 수 있는 방식은?',
+    opts: [['스냅샷 (Copy-on-Write)', 1, 'CoW는 변경 시 새 블록에 쓰고 옛 블록을 보존해 시점 복원이 거의 즉시 됩니다.'],
+           ['디스크 포맷', 0, '모든 데이터가 사라집니다.'],
+           ['휴지통 비우기', 0, '복구 수단이 아니라 삭제입니다.']] }
 ];
-OSD.EV_NAME = { race: '경쟁 상태', dead: '교착상태', ipc: 'IPC', mem: '메모리', sched: '스케줄링', sec: '보안' };
+OSD.EV_NAME = { race: '경쟁 상태', dead: '교착상태', ipc: 'IPC', mem: '메모리', sched: '스케줄링', sec: '보안', fs: '파일 시스템' };
 OSD.EV_UP = { race: 'sync_lib', dead: 'dl_avoid', ipc: 'ipc_bus' };
 
 /* ── 학습 개념 도감 ──
@@ -673,4 +708,58 @@ OSD.CONCEPTS = {
     diagram: '운영 데이터 ──복사──▶ 백업 저장소\n    ✗ 감염                ✓ 복원',
     rel: ['malware', 'sandbox'] }
 };
-OSD.CATS = ['기본', '스케줄링', '동기화', 'IPC', '메모리', '보안'];
+OSD.CONCEPTS.fs_basic = { name: '파일 시스템 기초', cat: '파일시스템',
+  def: '디스크를 고정 크기 블록으로 나누고, 이름 붙은 파일과 디렉터리 트리로 보여 주는 OS의 저장소 관리 계층입니다.',
+  analogy: '도서관입니다. 책(파일)은 서가(블록)에 나뉘어 꽂히고, 색인 카드(디렉터리)가 어디 있는지 알려 줍니다.',
+  how: ['디스크를 같은 크기의 블록으로 나눕니다.', '파일은 하나 이상의 블록에 저장되고, 메타데이터(크기·권한·시간)가 따로 있습니다.', '디렉터리는 이름과 파일 번호를 짝지은 특별한 파일입니다.', '빈 블록은 비트맵이나 리스트로 관리합니다.'],
+  pros: '데이터를 이름과 계층으로 쉽게 찾고 권한을 걸 수 있습니다.',
+  cons: '블록 단위 낭비(내부 단편화), 파일이 흩어지는 외부 단편화가 생깁니다.',
+  game: '디스크 증설: 디스크 칸이 모자라면 압축·컴파일·렌더링 같은 작업이 자리가 날 때까지 대기합니다.',
+  diagram: '디렉터리 ─▶ [이름 → 파일 번호]\n파일 번호 ─▶ 메타데이터 ─▶ 블록들\n빈 블록 비트맵: 1 1 0 1 0 0 1',
+  rel: ['fat', 'inode', 'frag'] };
+OSD.CONCEPTS.fat = { name: 'FAT (연결 할당)', cat: '파일시스템',
+  def: '파일의 블록을 연결 리스트처럼 이어 붙이고, 그 연결 정보를 하나의 표(FAT)에 모아 두는 단순한 파일 시스템입니다.',
+  analogy: '보물찾기 쪽지입니다. 첫 쪽지가 다음 쪽지 위치를 알려 주고, 마지막 쪽지에는 끝이라고 적혀 있습니다.',
+  how: ['FAT 표의 각 칸은 "다음 블록 번호" 또는 EOF를 가집니다.', '파일은 첫 블록 번호만 알면 끝까지 따라갈 수 있습니다.', '빈 블록은 FAT에서 0으로 표시합니다.', '중간 블록에 가려면 앞에서부터 따라가야 합니다.'],
+  pros: '구현이 단순하고 크기 변경이 쉽습니다.',
+  cons: '임의 접근이 느리고, 쓰고 지우기를 반복하면 파일이 흩어집니다(조각화).',
+  game: 'FAT 파일 시스템: 디스크 자원이 생기지만 조각화가 빨리 쌓입니다. inode(ext)로 교체하면 덜 느려집니다.',
+  diagram: 'FAT: [3]→[7]→[2]→EOF\n파일 A: 블록 3 → 7 → 2',
+  rel: ['fs_basic', 'inode', 'defrag'] };
+OSD.CONCEPTS.inode = { name: 'inode와 인덱스 할당', cat: '파일시스템',
+  def: '파일마다 inode라는 구조체에 메타데이터와 블록 포인터를 담아, 어느 블록이든 바로 찾게 하는 할당 방식입니다.',
+  analogy: '책의 목차입니다. 몇 쪽에 무엇이 있는지 바로 알려 주니 앞에서부터 넘겨 볼 필요가 없습니다.',
+  how: ['inode에는 크기·권한·시간과 직접 블록 포인터가 들어 있습니다.', '큰 파일은 간접·이중 간접 블록으로 포인터를 확장합니다.', '디렉터리는 이름 → inode 번호만 저장합니다.', '현대 ext4는 연속 구간을 extent로 묶어 더 효율적으로 관리합니다.'],
+  pros: '임의 접근이 빠르고 조각화에 강합니다.',
+  cons: 'inode 개수가 고정이라 작은 파일이 많으면 inode가 먼저 바닥날 수 있습니다.',
+  game: 'inode·인덱스 할당: 조각화 증가가 줄고 조각난 디스크의 속도 손실도 줄어듭니다.',
+  diagram: 'inode ─┬▶ 직접 블록 ×12\n       ├▶ 간접 블록 ─▶ 블록들\n       └▶ 이중 간접 ...',
+  rel: ['fat', 'defrag', 'journal'] };
+OSD.CONCEPTS.journal = { name: '저널링', cat: '파일시스템',
+  def: '파일 시스템을 바꾸기 전에 "무엇을 할지"를 저널(로그)에 먼저 적어 두어, 정전·크래시 뒤에도 일관성을 빠르게 복구하는 기법입니다.',
+  analogy: '공사 전에 작업 지시서를 먼저 써 두는 것. 도중에 멈춰도 지시서를 보고 이어서 마무리하거나 되돌릴 수 있습니다.',
+  how: ['변경 내용을 저널에 기록하고 커밋합니다.', '그다음 실제 위치(데이터·메타데이터)에 반영합니다.', '크래시 후에는 저널을 재생(redo)해 커밋된 변경만 마무리합니다.', '메타데이터만 저널링하면 빠르고, 데이터까지 하면 더 안전하지만 느립니다.'],
+  pros: 'fsck 전체 검사 없이 몇 초 만에 복구되고 메타데이터가 어긋나지 않습니다.',
+  cons: '저널에 한 번 더 쓰는 오버헤드, 저널 영역이 필요합니다.',
+  game: '저널링: 정전이 나도 진행 중이던 디스크 작업의 진행도를 잃지 않습니다.',
+  diagram: '쓰기 요청 ─▶ ① 저널 기록 ─▶ ② 커밋 ─▶ ③ 실제 반영 ─▶ ④ 저널 정리',
+  rel: ['inode', 'backup', 'snapshot'] };
+OSD.CONCEPTS.defrag = { name: '디스크 단편화와 조각 모음', cat: '파일시스템',
+  def: '파일을 만들고 지우기를 반복하면 한 파일의 블록이 디스크 여기저기에 흩어지는 현상(외부 단편화)과 그것을 모으는 작업입니다.',
+  analogy: '책장입니다. 책을 빼고 꽂기를 반복하면 한 시리즈가 여러 칸에 흩어져 찾는 데 시간이 걸립니다.',
+  how: ['블록이 흩어지면 HDD는 헤드 이동(탐색 시간)이 늘어납니다.', '조각 모음은 한 파일의 블록을 연속 영역으로 다시 배치합니다.', '인덱스·extent 방식은 연속 할당을 우선해 조각화를 줄입니다.', 'SSD는 탐색 시간이 거의 없어 조각 모음 대신 TRIM과 마모 분산을 씁니다.'],
+  pros: '순차 읽기 성능을 회복합니다.',
+  cons: '정리하는 동안 I/O가 많이 발생하고 SSD에는 수명 소모만 늘립니다.',
+  game: '자동 조각 모음: 쌓인 조각화(%)를 주기적으로 줄입니다. 저장소 탭에서 수동 조각 모음도 할 수 있습니다.',
+  diagram: '전: A1 B1 A2 B2 A3 ·  후: A1 A2 A3 B1 B2 ·',
+  rel: ['frag', 'fat', 'inode'] };
+OSD.CONCEPTS.snapshot = { name: '스냅샷과 Copy-on-Write', cat: '파일시스템',
+  def: '특정 시점의 파일 시스템 상태를 읽기 전용으로 보존하는 기능입니다. CoW 파일 시스템은 블록을 덮어쓰지 않고 새 블록에 써서 스냅샷을 거의 공짜로 만듭니다.',
+  analogy: '문서 도구의 버전 기록입니다. 수정할 때마다 이전 버전이 남아 있어 한 번에 되돌릴 수 있습니다.',
+  how: ['변경 시 원본 블록을 덮지 않고 새 블록에 씁니다.', '스냅샷은 그 시점의 블록 포인터 집합만 기억하면 됩니다.', '복원은 포인터를 되돌리는 것이라 데이터를 복사하지 않아 빠릅니다.', 'ZFS·Btrfs 같은 파일 시스템이 대표적이며 백업과 함께 쓰면 안전합니다.'],
+  pros: '즉시 생성·즉시 복원, 랜섬웨어·실수에 강합니다.',
+  cons: '같은 디스크에 있으면 디스크 고장에는 무용지물이라 별도 백업이 필요합니다.',
+  game: '스냅샷: 백업 모듈이 확장돼 랜섬웨어 몰수 피해가 0이 되고, 와이퍼·랜섬웨어가 망친 디스크를 「백업 복구」로 되살립니다.',
+  diagram: '쓰기 전: [A][B][C]  ← 스냅샷\n쓰기 후: [A][B\'][C]   (B는 보존, B\'는 새 블록)',
+  rel: ['backup', 'journal', 'malware'] };
+OSD.CATS = ['기본', '스케줄링', '동기화', 'IPC', '메모리', '파일시스템', '보안'];
