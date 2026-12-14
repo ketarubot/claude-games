@@ -1,0 +1,706 @@
+<!DOCTYPE html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>NULL 서버룸 방어전 — DB 시험 대비 타워 디펜스</title>
+<meta name="claude:search" content="Tower defense quiz game for studying databases. Slow-query monsters walk toward a DB server; pick the correct answer tower to destroy each one, and wrong answers cost server HP. Dark hacker server-room look with stage select, review notes and a wrong-answer notebook. Also called a study game or quiz game.">
+<style>
+:root{
+  --bg:#070b10; --panel:#0e151d; --panel2:#131d28; --line:#1f3345; --text:#d7e6ef; --dim:#7d93a3;
+  --green:#39ff88; --cyan:#4fd8ff; --red:#ff4d6d; --yellow:#ffd166; --purple:#b388ff;
+}
+*{box-sizing:border-box}
+html,body{margin:0;background:var(--bg);color:var(--text);
+  font-family:"Apple SD Gothic Neo","Noto Sans KR","Malgun Gothic",sans-serif;-webkit-text-size-adjust:100%}
+body{min-height:100vh;background:
+  radial-gradient(1200px 500px at 50% -200px,#0c2a22 0%,transparent 70%),var(--bg)}
+.mono,code,pre,.badge,.hud{font-family:ui-monospace,"SF Mono",Menlo,Consolas,"Courier New",monospace}
+#app{max-width:820px;margin:0 auto;padding:14px 14px 40px}
+h1{margin:6px 0 2px;font-size:26px;letter-spacing:.5px;color:var(--green);text-shadow:0 0 14px #39ff8855}
+h2{margin:0 0 10px;font-size:18px;color:var(--cyan)}
+.sub{color:var(--dim);font-size:13px;margin:0 0 14px}
+section{display:none}
+section.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:14px;margin-bottom:12px}
+.btn{appearance:none;border:1px solid var(--line);background:var(--panel2);color:var(--text);border-radius:10px;
+  padding:11px 14px;font-size:15px;cursor:pointer;font-family:inherit;touch-action:manipulation}
+.btn:hover{border-color:var(--cyan)}
+.btn.primary{background:#0f3a2a;border-color:var(--green);color:var(--green);font-weight:700}
+.btn.danger{border-color:var(--red);color:var(--red)}
+.btn:disabled{opacity:.4;cursor:not-allowed}
+.row{display:flex;gap:8px;flex-wrap:wrap}
+.howto li{margin:4px 0;color:#bcd0dc;font-size:14px;line-height:1.5}
+.stage-grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(235px,1fr));gap:10px}
+.stage{background:var(--panel);border:1px solid var(--line);border-radius:12px;padding:12px;cursor:pointer;position:relative}
+.stage:hover{border-color:var(--cyan)}
+.stage.locked{opacity:.45;cursor:not-allowed}
+.stage.cleared{border-color:#2c7a52}
+.stage .nm{font-weight:700;font-size:15px}
+.stage .zone{color:var(--dim);font-size:12px;margin:2px 0 8px}
+.stage .st{font-size:12px;color:var(--dim);line-height:1.6}
+.pill{display:inline-block;padding:1px 8px;border-radius:99px;font-size:11px;border:1px solid var(--line);margin-right:4px}
+.pill.ok{color:var(--green);border-color:#2c7a52}
+.pill.boss{color:var(--purple);border-color:#5b3fa0}
+.bar{height:6px;background:#0a1118;border-radius:4px;overflow:hidden;margin-top:6px}
+.bar i{display:block;height:100%;background:linear-gradient(90deg,var(--cyan),var(--green))}
+/* play */
+.hud{display:flex;justify-content:space-between;align-items:center;gap:8px;font-size:13px;margin-bottom:8px;flex-wrap:wrap}
+.hud .hp{letter-spacing:2px}
+#cv{width:100%;height:190px;display:block;border-radius:12px;border:1px solid var(--line);background:#050a0f}
+.qcard{margin-top:10px}
+.badge{display:inline-block;font-size:11px;color:var(--cyan);border:1px solid #1d5a70;border-radius:6px;padding:1px 7px;margin-bottom:8px}
+.qtext{font-size:17px;line-height:1.55;white-space:pre-wrap;word-break:keep-all;overflow-wrap:anywhere}
+pre.code{background:#050a0f;border:1px solid var(--line);border-radius:8px;padding:10px;overflow:auto;font-size:13px;margin:8px 0;white-space:pre}
+.choices{display:grid;gap:8px;margin-top:12px}
+.tower{display:flex;gap:10px;align-items:flex-start;text-align:left;width:100%;line-height:1.45;font-size:15px;
+  overflow-wrap:anywhere;word-break:keep-all}
+.tower .k{flex:none;min-width:30px;text-align:center;color:var(--green);font-family:ui-monospace,Menlo,monospace}
+.oxrow{display:grid;grid-template-columns:1fr 1fr;gap:10px;margin-top:12px}
+.oxrow .btn{font-size:20px;font-weight:800;padding:16px}
+.cls-item{display:flex;gap:8px;align-items:center;justify-content:space-between;flex-wrap:wrap;padding:8px 0;border-top:1px solid var(--line)}
+.cls-item:first-child{border-top:0}
+.cls-item .t{flex:1 1 220px;font-size:15px;line-height:1.45;overflow-wrap:anywhere}
+.cls-btns{display:flex;gap:6px;flex-wrap:wrap}
+.cls-btns .btn{padding:7px 10px;font-size:13px}
+.cls-btns .btn.sel{background:#0f3a2a;border-color:var(--green);color:var(--green)}
+.reveal{margin-top:12px;background:#0a1520;border:1px solid var(--yellow);border-radius:10px;padding:10px 12px}
+.reveal-h{color:var(--yellow);font-size:12px;margin-bottom:4px}
+.reveal-a{font-size:16px;line-height:1.5;white-space:pre-wrap;overflow-wrap:anywhere;color:var(--text)}
+.flash{margin-top:10px;font-weight:800;font-size:18px;min-height:26px}
+.flash.ok{color:var(--green)}.flash.ng{color:var(--red)}
+.timer{height:5px;background:#0a1118;border-radius:3px;overflow:hidden;margin-top:8px}
+.timer i{display:block;height:100%;background:var(--yellow);width:100%}
+.locked-note{color:var(--dim);font-size:12px;margin-top:8px}
+/* result */
+.big{font-size:34px;font-weight:800;margin:4px 0}
+.win{color:var(--green)}.lose{color:var(--red)}
+.kv{display:grid;grid-template-columns:repeat(auto-fit,minmax(120px,1fr));gap:8px;margin:10px 0}
+.kv div{background:var(--panel2);border:1px solid var(--line);border-radius:10px;padding:8px 10px;font-size:12px;color:var(--dim)}
+.kv b{display:block;font-size:20px;color:var(--text);font-family:ui-monospace,Menlo,monospace}
+.wrong-li{font-size:14px;line-height:1.5;padding:6px 0;border-top:1px solid var(--line);overflow-wrap:anywhere}
+/* notes */
+select,label.chk{font-family:inherit;font-size:14px}
+select{background:var(--panel2);color:var(--text);border:1px solid var(--line);border-radius:8px;padding:8px}
+details.note{background:var(--panel);border:1px solid var(--line);border-radius:10px;margin-bottom:8px;padding:0}
+details.note summary{cursor:pointer;padding:10px 12px;font-size:14px;line-height:1.5;list-style:none;overflow-wrap:anywhere}
+details.note summary::-webkit-details-marker{display:none}
+details.note[open]{border-color:var(--cyan)}
+.note .body{padding:0 12px 12px;font-size:14px;line-height:1.6;overflow-wrap:anywhere}
+.note .ans{color:var(--green);font-weight:700}
+.note .exp{background:#0a1520;border-left:3px solid var(--cyan);padding:8px 10px;border-radius:4px;margin-top:8px;white-space:pre-wrap}
+.note .src{color:var(--dim);font-size:12px;margin-top:6px}
+.note li.right{color:var(--green)}
+.wrongmark{color:var(--red);font-size:11px;margin-left:6px}
+.topbar{display:flex;justify-content:space-between;align-items:center;margin-bottom:10px;gap:8px}
+@media (max-width:520px){h1{font-size:22px}.qtext{font-size:16px}#cv{height:170px}}
+</style>
+</head>
+<body>
+<div id="app">
+
+<!-- 시작/메뉴 -->
+<section id="s-menu" class="on">
+  <h1>NULL 서버룸 방어전</h1>
+  <p class="sub">DB 시험 대비 · 타워 디펜스 — 느린 쿼리 몬스터로부터 DB 서버를 지켜라</p>
+  <div class="card">
+    <h2>게임 방법</h2>
+    <ul class="howto">
+      <li>적(느린 쿼리 몬스터)이 서버(DB)를 향해 다가오고, 적마다 문제가 하나씩 붙어 있어요.</li>
+      <li><b>정답 타워</b>를 고르면 격파! <b>오답</b>이면 적이 서버에 닿아 <b>체력 -1</b> (스테이지당 체력 5).</li>
+      <li>4지선다는 정답 타워 선택, OX는 판정 타워, 분류 문제는 적 군단을 알맞은 유형에 배치해요.</li>
+      <li>정답률 70% 이상 + 체력이 남아 있으면 클리어, 다음 스테이지가 열려요.</li>
+      <li>틀리면 <b>정답</b>을 확인하고 넘어가요. 자세한 해설은 끝난 뒤 <b>해설 노트</b>에서 볼 수 있어요.</li>
+      <li>키보드: 1~4 선택 · O/X 판정 · Enter 확정   |   휴대폰: 버튼을 탭</li>
+    </ul>
+  </div>
+  <div class="row" style="margin-bottom:12px">
+    <button class="btn" id="b-notes">📖 해설 노트</button>
+    <button class="btn" id="b-review">🗒️ 오답노트 <span id="wrongCount"></span></button>
+    <button class="btn danger" id="b-reset">기록 초기화</button>
+  </div>
+  <h2>스테이지 선택</h2>
+  <div class="stage-grid" id="stageGrid"></div>
+  <p class="sub" style="margin-top:14px">진행 상황은 이 기기·이 브라우저에 저장돼요.</p>
+</section>
+
+<!-- 플레이 -->
+<section id="s-play">
+  <div class="topbar">
+    <button class="btn" id="b-quit">← 메뉴</button>
+    <div class="hud" id="hudTitle"></div>
+  </div>
+  <div class="hud"><span id="hudHp" class="hp"></span><span id="hudQ"></span><span id="hudScore"></span></div>
+  <canvas id="cv"></canvas>
+  <div class="card qcard" id="qcard">
+    <span class="badge" id="qbadge"></span>
+    <div class="qtext" id="qtext"></div>
+    <div id="qcode"></div>
+    <div id="qanswer"></div>
+    <div class="timer" id="timerWrap" style="display:none"><i id="timerBar"></i></div>
+    <div class="flash" id="flash"></div>
+    <div class="locked-note">자세한 해설은 플레이 후 '해설 노트'에서 볼 수 있어요.</div>
+  </div>
+</section>
+
+<!-- 결과 -->
+<section id="s-result">
+  <div class="card">
+    <div class="big" id="rTitle"></div>
+    <div class="sub" id="rSub"></div>
+    <div class="kv" id="rKv"></div>
+    <div class="row">
+      <button class="btn primary" id="r-retry">다시 도전</button>
+      <button class="btn" id="r-wrong">틀린 문제만 다시</button>
+      <button class="btn" id="r-next">다음 스테이지 ▶</button>
+      <button class="btn" id="r-notes">📖 이번 오답 해설 보기</button>
+      <button class="btn" id="r-menu">메뉴</button>
+    </div>
+  </div>
+  <div class="card"><h2>이번에 틀린 문제</h2><div id="rWrong"></div></div>
+</section>
+
+<!-- 해설 노트 -->
+<section id="s-notes">
+  <div class="topbar">
+    <button class="btn" id="n-back">← 뒤로</button>
+    <h2 style="margin:0">📖 해설 노트</h2>
+  </div>
+  <div class="card row" style="align-items:center">
+    <select id="n-stage"></select>
+    <label class="chk"><input type="checkbox" id="n-wrong"> 오답노트의 문제만</label>
+    <span class="sub" style="margin:0" id="n-count"></span>
+  </div>
+  <div id="n-list"></div>
+</section>
+
+</div>
+
+<script>
+// helpers: M=객관식, O=OX, C=분류. id는 로드 시 자동 부여(s{스테이지}-q{번호})
+const M=(q,choices,answer,explain,concept,code)=>({type:"mcq",q,choices,answer,explain,concept,code});
+const O=(q,answer,explain,concept)=>({type:"ox",q,answer,explain,concept});
+const C=(prompt,buckets,cards,explain,concept)=>({type:"classify",prompt,buckets,cards:cards.map(([text,bucket])=>({text,bucket})),explain,concept});
+
+const STAGES_1_4 = [
+{ name:"1. 슬로우 쿼리 · EXPLAIN", zone:"로그 감시탑", items:[
+ M("슬로우 쿼리 로그에서 long_query_time = 1 로 설정했을 때 기록되는 SQL은?",["실행 시간이 1초를 넘는 SQL (락 대기 시간 제외)","실행 횟수가 1회인 SQL","락 대기까지 포함해 1ms를 넘는 SQL","에러가 난 SQL 전부"],0,"slow_query_log 가 ON 일 때 long_query_time 을 1로 두면 락 대기를 제외한 실행 시간이 1초를 넘는 SQL 이 기록된다. (출처: S1 인덱스 > 느린 쿼리 발견)","idx-01-slow-query-detect.md"),
+ M("sys.statement_analysis 의 시간 컬럼을 숫자로 올바르게 정렬하려면 어떤 뷰를 써야 할까?",["sys.x$statement_analysis","performance_schema.events","information_schema.TABLES","mysql.slow_log"],0,"sys 뷰의 시간은 '1.23 s' 같은 문자열이라 그대로 정렬하면 순서가 틀어진다. x$ 가 붙은 원본 뷰를 쓰면 숫자로 정렬된다. (출처: S1 인덱스)","idx-01-slow-query-detect.md"),
+ O("30ms 쿼리를 초당 100번 호출하는 것이, 하루에 한 번 3초 걸리는 쿼리보다 DB 부하가 크다.",true,"총 부하 = 1회 시간 × 호출 횟수. 하루 3초보다 매초 3초(30ms×100)가 훨씬 큰 부하다. (출처: S1 인덱스)","idx-01-slow-query-detect.md"),
+ M("performance_schema 와 sys 스키마의 관계로 옳은 것은?",["sys 는 performance_schema 의 원천 계측 데이터를 사람이 읽기 좋게 가공한 뷰다","sys 가 원천 데이터이고 performance_schema 가 요약 뷰다","둘은 서로 무관하다","performance_schema 는 APM 전용이다"],0,"performance_schema 는 MySQL 내부 성능 측정 원천 데이터, sys 는 이를 사람이 읽게 가공한 뷰다. (출처: S1 인덱스)","idx-01-slow-query-detect.md"),
+ M("사용자가 '이 API가 느리다'고 했을 때 자료가 제시한 추적 순서로 옳은 것은?",["APM 트레이스 → DB 구간 확인 → 실제 SQL → EXPLAIN 분석","EXPLAIN → 인덱스 생성 → APM 설정","슬로우 로그 삭제 → 재시작","버퍼 풀 크기 증가 → 재측정"],0,"APM 에서 해당 API 트레이스 → DB 구간이 오래 걸렸는지 → 실제 실행된 SQL → EXPLAIN 으로 원인 분석 순이다. (출처: S1 인덱스)","idx-01-slow-query-detect.md"),
+ M("다음 EXPLAIN type 중 가장 좋은(빠른) 접근 방식은?",["const","ref","range","ALL"],0,"좋은 순: system > const > eq_ref > ref > index_merge > range > index > ALL. const 는 PK/유니크로 1건이 확정되는 경우. (출처: S1 인덱스 > 실행 계획)","idx-02-explain-columns.md"),
+ O("EXPLAIN 의 type 이 ALL(풀스캔)이어도 걸리는 행이 많으면 인덱스보다 빠를 수 있다.",true,"걸리는 행이 많으면 인덱스로 왔다 갔다 하는 것보다 순차로 다 읽는 풀스캔이 더 빠를 수 있다. 문제는 1건 찾으려고 100만 건을 읽을 때다. (출처: S1 인덱스)","idx-02-explain-columns.md"),
+ M("possible_keys 에는 인덱스가 있는데 key 가 NULL 이다. 무슨 뜻일까?",["인덱스가 있지만 옵티마이저가 쓰지 않기로 했다","인덱스가 손상되었다","쿼리 문법이 틀렸다","인덱스가 INVISIBLE 이다"],0,"possible_keys 는 후보, key 는 실제 선택이다. 후보가 있는데 key 가 NULL 이면 '인덱스는 있는데 옵티마이저가 안 쓰기로 했다'는 뜻이다. (출처: S1 인덱스)","idx-02-explain-columns.md"),
+ M("EXPLAIN 의 Extra 에 'Using index' 가 보인다. 의미는?",["커버링 인덱스: 인덱스만으로 처리하고 테이블 행은 읽지 않는다","인덱스를 새로 만들었다","인덱스를 강제로 사용했다","테이블 전체를 스캔했다"],0,"Using index = 커버링 인덱스. 'Using index condition(ICP)' 과 헷갈리지 않도록 주의. (출처: S1 인덱스)","idx-02-explain-columns.md"),
+ O("Extra 의 Using filesort 는 정렬할 데이터가 sort buffer 에 들어가면 임시 파일 없이 메모리에서 끝날 수 있다.",true,"정렬할 데이터가 sort buffer 안에 들어가면 메모리에서 끝나고, 넘칠 때만 임시 파일을 쓴다. 이름 때문에 오해하기 쉽다. (출처: S1 인덱스)","idx-02-explain-columns.md"),
+ O("EXPLAIN 의 rows 는 옵티마이저의 추정치이며 실제로 읽은 행의 정확한 수가 아니다.",true,"rows 는 옵티마이저의 추정치다. 표본 추정이라 ANALYZE TABLE 때마다 흔들린다(예: 실제 985,800건 vs 983,511). (출처: S1 인덱스)","idx-02-explain-columns.md"),
+ M("EXPLAIN ANALYZE 출력에서 loops=5 일 때 actual time 과 rows 는 어떻게 읽어야 할까?",["5회 반복의 1회 평균값이다","5회의 합계이다","첫 번째 반복의 값이다","마지막 반복의 값이다"],0,"loops 가 2 이상이면 actual time · rows 는 1회 평균이다. (출처: S1 인덱스 > EXPLAIN ANALYZE)","idx-03-explain-analyze.md"),
+ M("EXPLAIN FORMAT=JSON 의 query_cost 에 대한 설명으로 옳은 것은?",["옵티마이저가 계산한 비용 점수이며 실제 실행 시간이 아니다","쿼리의 실제 실행 시간(ms)이다","디스크에서 읽은 바이트 수이다","락 대기 시간이다"],0,"cost 는 실제 실행 시간이 아니다. 실행 계획과 실제 시간/처리 행 수를 함께 봐야 한다. (출처: S1 인덱스)","idx-03-explain-analyze.md"),
+ C("EXPLAIN Extra 신호 분류",["양호 · 정보","개선 대상 신호"],[["Using index",0],["Impossible WHERE",0],["Using filesort",1],["Using temporary",1],["Using join buffer",1]],"Using index(커버링)·Impossible WHERE(안 읽음)는 양호/정보. filesort·temporary 는 행이 많을 때, join buffer 는 조인 컬럼에 인덱스가 없을 때 개선 대상이다. (출처: S1 인덱스)","idx-02-explain-columns.md"),
+]},
+{ name:"2. 페이지 · 버퍼 풀 · B+트리", zone:"트리 성벽", items:[
+ M("InnoDB 의 기본 페이지 크기는?",["16KB","4KB","64KB","1MB"],0,"InnoDB 는 행 하나만 필요해도 페이지(기본 16KB, innodb_page_size) 단위로 읽는다. (출처: S1 인덱스)","idx-04-page-bufferpool.md"),
+ M("100만 건 풀스캔이 CPU 속도에 비해 느린 이유로 가장 알맞은 것은?",["읽어야 하는 페이지 수와 행 98만 개를 하나씩 검사하는 비용 때문","SQL 파싱이 느려서","네트워크 지연 때문에","인덱스가 너무 많아서"],0,"페이지가 버퍼 풀에 없으면 디스크를 읽어 몇 배 더 느려진다. 인덱스 튜닝의 핵심은 읽는 페이지 수와 검사하는 행 수를 줄이는 것이다. (출처: S1 인덱스)","idx-04-page-bufferpool.md"),
+ O("같은 쿼리를 두 번 실행하면 두 번째가 빠른 이유는 첫 실행 때 읽은 페이지가 버퍼 풀에 남아 있기 때문이다.",true,"그래서 성능 측정은 같은 쿼리를 3회 이상 돌려 중앙값을 쓰고 첫 실행과 이후를 구분한다. (출처: S1 인덱스)","idx-04-page-bufferpool.md"),
+ M("버퍼 풀 캐시 히트율이 정상이라고 보는 기준은?",["99% 이상","50% 이상","80% 이상","100% 미만"],0,"히트율 = 1 − (Innodb_buffer_pool_reads / read_requests). 99% 이상이 정상이고 떨어지면 디스크를 계속 때린다는 신호다. (출처: S1 인덱스)","idx-04-page-bufferpool.md"),
+ M("이진 탐색 트리(BST)가 DB 인덱스에 부적합한 가장 큰 이유는?",["노드 하나에 값 하나라 깊이가 깊어(100만 건이면 약 20) 읽는 페이지 수가 많다","정렬이 불가능해서","등치 검색을 못 해서","삽입이 불가능해서"],0,"시간복잡도는 비슷해 보여도 '페이지를 몇 장 읽느냐'가 다르다. B+트리는 노드 하나에 수백 개를 담아 깊이 3~4다. (출처: S1 인덱스)","idx-06-index-structure-choice.md"),
+ M("해시 테이블을 기본 인덱스 구조로 쓰지 않는 이유는?",["등치(=)만 빠르고 범위 검색·정렬이 불가능하다","O(1)이 아니라서","메모리를 못 쓰서","삽입이 불가능해서"],0,"BETWEEN, ORDER BY 를 쓸 수 없다. 등치 전용 해시 인덱스는 따로 존재한다. (출처: S1 인덱스)","idx-06-index-structure-choice.md"),
+ M("B+트리에서 범위 검색(BETWEEN, >)과 ORDER BY 가 빠른 결정적 이유는?",["리프끼리 연결되어 있어 시작점만 찾으면 옆으로 따라가면 되기 때문","내부 노드에 데이터가 있어서","해시를 함께 써서","루트가 메모리에 있어서"],0,"데이터를 전부 리프에 두고 리프끼리 양방향 연결했기 때문이다. 범위·정렬이 빠른 것은 덤이 아니라 태생이다. (출처: S1 인덱스)","idx-07-bplus-tree.md"),
+ M("내부 노드 항목이 키 8B + 자식 페이지 번호 4B + 헤더 5B ≈ 17B 일 때 16KB 페이지의 팬아웃(계산값)은 약 얼마?",["약 960","약 96","약 9,600","약 230"],0,"16,384 ÷ 17 ≈ 960 (실측 928, 페이지 헤더·디렉터리 때문). 230 은 클러스터형 리프 한 장의 행 수다. (출처: S1 인덱스)","idx-07-bplus-tree.md"),
+ M("내부 팬아웃 928, 리프 한 장 230행일 때 깊이 3인 트리가 담을 수 있는 행 수는 대략?",["약 2억 건","약 21만 건","약 1,840억 건","약 100만 건"],0,"행 수 = 내부 팬아웃^(깊이−1) × 리프 행 수 → 928×928×230 ≈ 2억. 깊이 2 ≈ 21만, 깊이 4 ≈ 1,840억. (출처: S1 인덱스)","idx-07-bplus-tree.md"),
+ O("B+트리의 깊이가 늘어나는 순간은 루트가 분할될 때뿐이며, 그때 모든 리프가 동시에 한 칸 깊어진다.",true,"트리가 위로만 자라기 때문에 어느 리프든 깊이가 같게(Balanced) 유지된다. (출처: S1 인덱스)","idx-08-split-merge-fragmentation.md"),
+ M("무작위 키를 삽입할 때 꽉 찬 페이지를 절반씩 쪼개면 정착 충전율이 약 80%가 된다. 그 결과는?",["같은 건수에 페이지가 약 1.5배 필요해진다(단편화)","페이지가 절반으로 줄어든다","트리 깊이가 항상 1 감소한다","삽입이 더 빨라진다"],0,"순차 증가 키는 쪼개지 않고 새 페이지를 이어 붙여 낭비가 거의 없다. (출처: S1 인덱스)","idx-08-split-merge-fragmentation.md"),
+ O("innodb_fill_factor 의 기본값 100 은 '여유를 따로 더 두지 않는다'는 뜻이며, 그래도 클러스터형 페이지는 약 1/16 이 비어 있다.",true,"100 은 '여유를 따로 더 두지 않는다'는 뜻이고, 그 상태에서도 클러스터형 페이지는 약 1/16 이 비어 있다(채움률 약 93.75%). (출처: S1 인덱스)","idx-08-split-merge-fragmentation.md"),
+ M("대량 삭제 뒤에도 파일 크기와 읽는 페이지 수가 거의 줄지 않는 주된 이유는?",["페이지 사용률이 MERGE_THRESHOLD(기본 50%) 아래로 떨어질 때만 병합하므로 반쯤 빈 페이지가 남는다","삭제는 실제로 데이터를 지우지 않아서","트랜잭션이 롤백돼서","버퍼 풀이 가득 차서"],0,"단편화가 남는다. OPTIMIZE TABLE 로 재구성할 수 있지만 큰 테이블은 오래 걸리고 디스크가 일시적으로 2배 필요하다. (출처: S1 인덱스)","idx-08-split-merge-fragmentation.md"),
+ M("MyISAM 과 비교한 InnoDB 의 특징으로 옳은 것은?",["트랜잭션을 지원하고 행 단위로 잠그며 redo 로그로 복구한다","테이블 단위 잠금을 쓴다","트랜잭션이 없다","데이터 파일과 인덱스 파일이 분리돼 있다"],0,"MySQL 5.5 부터 기본 엔진은 InnoDB 다. 행은 PK 순서 B+트리 안에 저장된다. (출처: S1 인덱스)","idx-05-innodb-vs-myisam.md"),
+ C("B트리 vs B+트리 특징",["B트리","B+트리"],[["내부 노드에도 데이터가 들어 있다",0],["데이터는 리프에만 있다",1],["리프끼리 양방향으로 연결된다",1],["범위 검색 시 트리를 다시 타야 해서 느리다",0],["트리 높이가 상대적으로 낮다",1]],"B+트리는 데이터를 전부 리프로 몰고 리프끼리 연결한 개량판이라 내부 노드가 가벼워 높이가 낮고 범위 검색이 빠르다. (출처: S1 인덱스)","idx-07-bplus-tree.md"),
+]},
+{ name:"3. 클러스터형 · PK · 유니크", zone:"PK 금고", items:[
+ M("InnoDB 클러스터형 인덱스의 리프 노드에 들어 있는 것은?",["행 전체(PK 순서로 정렬)","인덱스 컬럼 값과 PK 값","행의 물리 주소","해시 값"],0,"리프에 행이 있으면 클러스터형, 인덱스 컬럼 + PK 값이 있으면 세컨더리다. 클러스터형은 곧 테이블 자체다. (출처: S1 인덱스)","idx-09-clustered-secondary.md"),
+ M("세컨더리 인덱스 리프에 들어 있는 것은?",["인덱스 컬럼 값 + PK 값","행 전체","행의 물리 위치(ctid)","아무것도 없음"],0,"인덱스에 없는 컬럼이 필요하면 PK 를 들고 클러스터형 인덱스를 한 번 더 탄다. (출처: S1 인덱스)","idx-09-clustered-secondary.md"),
+ O("InnoDB 테이블에서 클러스터형 인덱스는 테이블당 1개뿐이다.",true,"물리적 저장 순서는 하나뿐이므로 테이블당 1개다. CREATE INDEX 로 만드는 것은 전부 세컨더리다. (출처: S1 인덱스)","idx-09-clustered-secondary.md"),
+ M("PK 도 없고 NOT NULL UNIQUE 인덱스도 없을 때 InnoDB 는 어떻게 할까?",["6바이트 숨은 키(GEN_CLUST_INDEX)를 만들어 그 순서로 정렬한다","테이블을 만들지 못한다","행 번호를 PK 로 노출한다","힙에 순서 없이 저장한다"],0,"1순위 PK, 2순위 NOT NULL UNIQUE, 3순위 숨은 6바이트 키. 개발자가 접근 못 하는 키라 PK 는 반드시 만들어야 한다. (출처: S1 인덱스)","idx-09-clustered-secondary.md"),
+ M("세컨더리 인덱스로 찾은 PK 값으로 클러스터형 인덱스를 다시 탐색해 행을 가져오는 것을 무엇이라 하나?",["2차 조회 (테이블 랜덤 액세스)","커버링 스캔","인덱스 병합","ICP"],0,"조건에 맞는 행이 10만 건이면 2차 조회를 10만 번 해야 한다. (출처: S1 인덱스)","idx-09-clustered-secondary.md"),
+ M("세컨더리 인덱스로 조건에 맞는 행이 매우 많을 때 옵티마이저가 풀스캔을 고르기도 하는 이유는?",["행마다 2차 조회 비용이 쌓여 풀스캔 비용을 넘기 때문","풀스캔이 항상 공짜라서","인덱스가 깨져서","통계가 없어서"],0,"해결책은 커버링 인덱스(2차 조회 0회)나 조건을 더 좁히는 것이다. (출처: S1 인덱스)","idx-09-clustered-secondary.md"),
+ M("InnoDB 에서 PK 가 짧아야 하는 가장 직접적인 이유는?",["모든 세컨더리 인덱스가 리프에 PK 값을 품고 있기 때문","PK 가 길면 쿼리가 에러가 나서","PK 는 항상 메모리에만 있어서","옵티마이저가 PK 를 무시해서"],0,"PK 가 CHAR(36) UUID 면 인덱스가 5개일 때 5개 전부 뚱뚱해진다. (출처: S1 인덱스)","idx-10-pk-choice-uuid.md"),
+ M("무작위 UUID(v4) 를 PK 로 쓰면 AUTO_INCREMENT 보다 불리한 이유를 가장 정확히 묶은 것은?",["키가 길어 한 페이지에 덜 들어가고, 삽입 위치가 무작위라 분할이 잦고 페이지가 덜 차기 때문","UUID 는 중복될 수 있어서","UUID 는 정렬이 불가능해서","UUID 는 인덱스를 만들 수 없어서"],0,"측정(30만 건): BIGINT 순차 리프 1,329장, CHAR(36) 순차 1,903장(키 길이 몫), CHAR(36) 무작위 2,626장(무작위 삽입 몫). (출처: S1 인덱스 > 실습 4)","idx-10-pk-choice-uuid.md"),
+ M("UUID v7 / ULID 가 무작위 UUID 의 대안으로 쓰이는 이유는?",["앞 48비트가 밀리초 타임스탬프라 만든 순서대로 정렬되어 무작위 삽입 문제가 풀린다","키 길이가 1바이트라서","중복이 절대 안 생겨서","세컨더리 인덱스가 필요 없어서"],0,"키 길이는 그대로 남으므로 BINARY(16)으로 저장한다. ULID 는 UUID 가 아닌 별도 형식이다. (출처: S1 인덱스)","idx-10-pk-choice-uuid.md"),
+ O("InnoDB 에서 CREATE INDEX 로 만드는 인덱스는 모두 세컨더리 인덱스이다.",true,"클러스터형은 PK 를 정하는 순간 이미 만들어져 있다. (출처: S1 인덱스)","idx-09-clustered-secondary.md"),
+ C("AUTO_INCREMENT BIGINT vs 랜덤 UUID(CHAR(36))",["AUTO_INCREMENT BIGINT","랜덤 UUID"],[["항상 맨 끝에 삽입된다",0],["페이지 분할이 빈번하다",1],["키가 8바이트다",0],["모든 세컨더리 인덱스가 커진다",1],["순서가 노출되어 가입자 수를 유추할 수 있다",0]],"AUTO_INCREMENT 는 분할이 거의 없고 작지만 순서 노출·단일 발급 지점이 단점이다. 무작위 UUID 는 크기·무작위 삽입·가독성이 단점이다. (출처: S1 인덱스)","idx-10-pk-choice-uuid.md"),
+ M("UNIQUE 제약과 인덱스의 관계로 옳은 것은?",["UNIQUE 를 걸면 그 컬럼에 세컨더리 인덱스가 생기고 INSERT 때마다 그 인덱스로 중복을 검사한다","UNIQUE 는 인덱스와 전혀 무관하다","UNIQUE 는 PK 에만 걸 수 있다","UNIQUE 는 조회 속도를 늦춘다"],0,"제약과 인덱스가 같은 물건이라 유니크 컬럼의 등치 조회도 const 로 1건 확정된다. (출처: S1 인덱스)","idx-11-unique-index.md"),
+ O("UNIQUE 인덱스가 걸린 컬럼에는 NULL 을 여러 건 넣을 수 없다.",false,"NULL 끼리는 같다고 보지 않아 여러 건 들어간다. 소프트 삭제에서 문제가 되는 지점이다. (출처: S1 인덱스)","idx-11-unique-index.md"),
+ M("같은 이메일 가입 요청 두 개가 동시에 들어올 때 'SELECT 로 확인 후 INSERT' 방식의 문제와 해법은?",["둘 다 SELECT 에서 '없음'을 보고 INSERT 할 수 있다 → UNIQUE 인덱스로 DB 가 막아야 한다","문제 없다","SELECT 를 두 번 하면 해결된다","트랜잭션만 열면 자동 해결된다"],0,"UNIQUE 위반(ERROR 1062)으로 두 번째를 거절한다. 같은 주문이 두 번 오는 것을 막는 멱등키도 같은 원리다. (출처: S1 인덱스)","idx-11-unique-index.md"),
+ M("PostgreSQL 의 일반 인덱스 리프에 들어 있는 것은?",["행의 물리 위치(ctid)","PK 값","행 전체","해시 값"],0,"PostgreSQL 은 힙 저장이라 ctid 로 바로 접근해 2차 조회가 한 단계 적다. InnoDB 는 PK 값을 들고 클러스터형을 재탐색한다. (출처: S1 인덱스 > PostgreSQL 차이)","idx-20-postgres-diff.md"),
+]},
+{ name:"4. 복합 인덱스 · 커버링", zone:"복합 인덱스 병기고", items:[
+ M("MySQL 8 의 INVISIBLE 인덱스를 쓰는 주된 목적은?",["삭제하기 전에 옵티마이저만 못 보게 숨겨 문제가 없는지 안전하게 확인하는 것","인덱스 크기를 줄이는 것","인덱스 갱신을 멈추는 것","읽기 전용으로 만드는 것"],0,"INVISIBLE 이어도 인덱스는 계속 갱신되고, 느려진 쿼리가 생기면 VISIBLE 로 바로 되살린다(메타데이터만 변경, 약 0.02초). (출처: S1 인덱스)","idx-12-index-tradeoff.md"),
+ O("sys.schema_unused_indexes 에 나온 인덱스는 바로 DROP 해도 안전하다.",false,"서버 재시작 직후라면 가끔 쓰는 인덱스도 '안 쓰는 인덱스'로 잡힌다. Uptime 확인 후 INVISIBLE 로 먼저 숨겨 본다. (출처: S1 인덱스)","idx-12-index-tradeoff.md"),
+ M("인덱스가 많아질수록 느려지는 작업은?",["INSERT · UPDATE · DELETE","SELECT 단건 조회","EXPLAIN 실행","SHOW TABLES"],0,"INSERT 는 인덱스 수만큼 B+트리에 삽입(+분할), UPDATE 는 삭제 후 재삽입, DELETE 는 모든 인덱스에서 제거해야 한다. (출처: S1 인덱스 > 실습 6)","idx-12-index-tradeoff.md"),
+ M("INDEX (a, b, c) 가 있을 때 WHERE b = 2 만 쓰면(MySQL skip scan 제외) 어떻게 될까?",["탐색 시작점이 없어 인덱스를 탐색에 쓰지 못한다","b 로 탐색한다","a 를 자동으로 보충한다","에러가 난다"],0,"복합 인덱스는 왼쪽 접두사부터 써야 한다. 사전에서 둘째 글자만 알면 시작 위치를 못 찾는 것과 같다. (출처: S1 인덱스)","idx-13-composite-index.md"),
+ M("INDEX (a, b, c) 에서 WHERE a = 1 AND c = 3 일 때의 동작은?",["a 로 범위를 좁히고 c 는 테이블 행을 읽기 전에 인덱스에서 먼저 거른다(ICP)","a, c 모두로 탐색한다","인덱스를 전혀 못 쓴다","c 로만 탐색한다"],0,"c 는 탐색 범위를 좁히지 못하고 거르는 데만 쓰인다(Using index condition). (출처: S1 인덱스)","idx-13-composite-index.md"),
+ O("복합 인덱스 사용 여부는 WHERE 절에 조건을 적는 순서에 따라 달라진다.",false,"옵티마이저가 조건 순서를 재배치하므로 WHERE 작성 순서는 무관하다. 인덱스 컬럼의 순서가 중요하다. (출처: S1 인덱스)","idx-13-composite-index.md"),
+ M("WHERE market = 'KRW-XRP' AND traded_at >= '2026-08-01' ORDER BY traded_at DESC 에 가장 알맞은 인덱스는?",["(market, traded_at)","(traded_at, market)","(market) 단독 + (traded_at) 단독","(side, market)"],0,"등치 컬럼을 앞에, 범위 컬럼을 뒤에. 범위·정렬 컬럼이 같으면 한 번에 처리되어 filesort 도 사라진다. (출처: S1 인덱스)","idx-13-composite-index.md"),
+ M("복합 인덱스에서 범위 조건 컬럼 '뒤에' 오는 컬럼은 어떻게 쓰일까?",["탐색 범위를 좁히지도, 정렬을 대신하지도 못한다","정렬을 대신한다","탐색 범위를 더 좁힌다","무시되고 에러가 난다"],0,"그래서 범위 조건은 컬럼 순서의 뒤로 보낸다. (출처: S1 인덱스 > 컬럼 순서 정하는 법)","idx-13-composite-index.md"),
+ M("(market, traded_at) 인덱스에서 market 은 VARCHAR(20) utf8mb4 NOT NULL 이다. EXPLAIN 의 key_len 이 82 라면?",["market 까지만 탐색에 썼다","traded_at 까지 모두 썼다","인덱스를 쓰지 않았다","traded_at 만 썼다"],0,"market = 20×4 + 길이 2바이트 = 82. traded_at(DATETIME(3) 7바이트)까지 탔다면 89. (출처: S1 인덱스)","idx-13-composite-index.md"),
+ M("market 단독 조회에서 (market, side) 인덱스는 ref, (side, market) 인덱스는 ALL(약 6.8배 느림)이었다. 원인은?",["왼쪽 접두사: market 이 인덱스의 맨 앞이 아니면 탐색 시작점이 없다","side 의 카디널리티가 높아서","컬럼 길이 때문에","옵티마이저 버그"],0,"둘 다 등치일 때는 순서 차이가 없지만, 진짜 이유는 market 만 쓰는 다른 쿼리에서도 인덱스를 재사용할 수 있는 왼쪽 접두사다. (출처: S1 인덱스)","idx-13-composite-index.md"),
+ M("커버링 인덱스가 성립했다는 증거로 EXPLAIN Extra 에 나타나는 것은?",["Using index","Using where","Using filesort","Using temporary"],0,"SELECT 뿐 아니라 WHERE·ORDER BY·GROUP BY 가 쓰는 컬럼까지 모두 인덱스 안에 있어야 한다. (출처: S1 인덱스)","idx-14-covering-icp.md"),
+ O("Extra 의 'Using index condition(ICP)' 은 테이블 행을 전혀 읽지 않는다는 뜻이다.",false,"ICP 는 테이블을 읽되 조건을 엔진 레벨에서 먼저 걸러 접근 횟수를 줄이는 것이다. 테이블을 안 읽는 것은 Using index(커버링)다. (출처: S1 인덱스)","idx-14-covering-icp.md"),
+ M("SELECT * 가 위험한 진짜 이유로 자료가 든 것은?",["모든 컬럼을 요구해 커버링이 사실상 성립하지 않고 불필요한 데이터까지 전송하기 때문","문법 오류가 나서","항상 풀스캔이라서","락이 걸려서"],0,"모든 컬럼을 담은 인덱스는 테이블을 한 벌 더 만드는 것과 같다. (출처: S1 인덱스)","idx-14-covering-icp.md"),
+ M("커버링 인덱스를 늘릴 때의 대가는?",["인덱스가 뚱뚱해져 쓰기 비용과 버퍼 풀 점유가 늘어난다","읽기가 느려진다","PK 가 바뀐다","옵티마이저가 꺼진다"],0,"그래서 모든 쿼리를 커버링으로 만들지 말고 가장 자주 호출되는 몇 개에만 적용한다. (출처: S1 인덱스)","idx-14-covering-icp.md"),
+ C("INDEX (a, b, c) 에서 WHERE 조건별 탐색 사용 여부(skip scan 제외)",["a부터 이어져 탐색에 사용","탐색 시작점 없음"],[["a = 1",0],["a = 1 AND b = 2",0],["b = 2 AND a = 1",0],["b = 2",1],["c = 3",1]],"WHERE 작성 순서는 무관하고, 인덱스 맨 앞 컬럼 a 부터 이어져야 탐색에 쓰인다. b·c 단독은 시작점이 없다(MySQL 8 skip scan 은 예외적). (출처: S1 인덱스)","idx-13-composite-index.md"),
+ M("INDEX (a) 가 INDEX (a, b) 와 중복이 되는 이유와 지울 때의 주의점은?",["왼쪽 접두사가 겹치기 때문이며, InnoDB 의 (a)는 실제 (a, PK)라 WHERE a=? ORDER BY PK 쿼리가 있으면 지울 때 filesort 가 생길 수 있다","컬럼 개수가 같아서이며 주의점은 없다","항상 (a)를 남겨야 한다","중복 인덱스는 에러다"],0,"중복 인덱스는 sys.schema_redundant_indexes 로 찾고, 지우기 전에 EXPLAIN 으로 영향을 확인한다. (출처: S1 인덱스)","idx-12-index-tradeoff.md"),
+]},
+];
+
+const STAGES_5_8 = [
+{ name:"5. 선택도 · 옵티마이저 · 못 타는 인덱스", zone:"옵티마이저 관제실", items:[
+ M("카디널리티(Cardinality)의 정의는?",["컬럼의 고유값 개수","조건에 걸리는 행의 비율","인덱스의 깊이","테이블의 행 수"],0,"선택도(Selectivity)는 조건 하나에 걸리는 행의 비율(걸리는 행 수 / 전체 행 수)이며 작을수록 인덱스에 유리하다. (출처: S1 인덱스)","idx-15-cardinality-selectivity.md"),
+ M("side 컬럼(BID/ASK, 약 49:51)에 단독 인덱스를 걸면 side='BID' 조회는 어떻게 될까?",["48만 건을 인덱스로 찾고 48만 번 2차 조회를 하느니 풀스캔이 3~5배 빠르다","인덱스 덕에 훨씬 빨라진다","에러가 난다","결과가 달라진다"],0,"인덱스 강제 1,000~1,500ms vs 풀스캔 강제 290~370ms. 카디널리티가 낮아 한 값에 많이 걸리는 컬럼의 단독 인덱스는 거의 무의미하다. (출처: S1 인덱스)","idx-15-cardinality-selectivity.md"),
+ O("옵티마이저는 항상 더 빠른 실행 계획을 고른다.",false,"풀스캔이 3~5배 빠른 side='BID' 에서도 옵티마이저는 인덱스(ref)를 골랐다. 재보고 인덱스를 지우거나 IGNORE INDEX 로 막는 것은 사람의 몫이다. (출처: S1 인덱스)","idx-15-cardinality-selectivity.md"),
+ M("주문 상태가 '체결 완료' 99% · '미체결' 1% 일 때 status 단독 인덱스에 대한 설명으로 옳은 것은?",["status='미체결' 조회는 1%만 읽으므로 인덱스가 유효하고, '체결 완료' 조회는 풀스캔이 낫다","어떤 값이든 인덱스가 무조건 유효하다","어떤 값이든 인덱스는 무의미하다","고유값이 2개라 인덱스를 만들 수 없다"],0,"고유값이 2개라 평균 선택도는 50% 여도 그 값의 선택도는 1% 일 수 있다. 값이 한쪽으로 심하게 치우치고 드문 값만 조회할 때 쓸모 있다. (출처: S1 인덱스)","idx-15-cardinality-selectivity.md"),
+ M("인덱스도 히스토그램도 없는 컬럼의 '= 값' 조건은 옵티마이저가 filtered 를 얼마로 추정할까?",["10%","50%","1%","실제 값 그대로"],0,"값 분포를 모르니 정해 놓은 10%로 추정한다(실제 49%인 side='BID' 도 10.00). 히스토그램을 만들면 49.54 로 실제에 가까워진다. (출처: S1 인덱스)","idx-16-optimizer-stats.md"),
+ M("이미 인덱스가 있는 컬럼(market)에 히스토그램을 만들면 rows 추정은 어떻게 될까?",["변하지 않는다 — 인덱스를 직접 떠보는 index dive 추정을 우선한다","실제 값과 정확히 일치한다","에러가 난다","풀스캔으로 바뀐다"],0,"히스토그램은 주로 인덱스가 없는 컬럼의 추정을 바로잡는 데 쓰인다(KRW-LSK rows 297,036 그대로, 실제 149,480). (출처: S1 인덱스)","idx-16-optimizer-stats.md"),
+ M("'옵티마이저가 틀렸다'고 말하기 전에 가장 먼저 할 일은?",["ANALYZE TABLE 로 통계를 갱신하고 다시 확인한다","바로 FORCE INDEX 를 쓴다","인덱스를 전부 지운다","서버를 재시작한다"],0,"순서: ① ANALYZE TABLE ② 인덱스 없는 컬럼은 히스토그램 ③ 그래도 어긋나면 힌트 + 이유 주석. 힌트는 최후의 수단이다. (출처: S1 인덱스)","idx-16-optimizer-stats.md"),
+ M("인덱스 힌트 설명으로 옳은 것은?",["IGNORE INDEX 는 해당 인덱스를 후보에서 뺀다","USE INDEX 는 풀스캔을 강제한다","FORCE INDEX 는 인덱스를 삭제한다","힌트는 영구 설정이다"],0,"USE INDEX: 지정한 인덱스 중에서만 고름 / FORCE INDEX: 풀스캔보다 우선 / IGNORE INDEX: 후보에서 제외. 분포가 바뀌면 느린 계획을 강제할 수 있고, 인덱스를 지우면 쿼리가 에러가 난다. (출처: S1 인덱스)","idx-16-optimizer-stats.md"),
+ C("인덱스를 탈 수 있는가?",["인덱스를 탈 수 있음","인덱스를 못 탐"],[["traded_at >= '2026-08-01' AND traded_at < '2026-08-02'",0],["DATE(traded_at) = '2026-08-01'",1],["market LIKE 'KRW-X%'",0],["market LIKE '%BTC'",1],["price * volume > 1000000",1],["trade_id = '500000' (trade_id 는 숫자 컬럼)",0]],"컬럼에 함수·연산을 씌우면 못 탄다. LIKE 는 앞이 열려 있으면 못 탄다. 숫자 컬럼에 문자 값을 주면 값 쪽만 변환돼 const 로 탄다. (출처: S1 인덱스 > 인덱스를 못 타게 만드는 것들)","idx-17-index-killers.md"),
+ M("VARCHAR 컬럼 phone 을 phone = 01012345678 (숫자)로 비교하면 인덱스를 못 타는 이유는?",["문자열 컬럼을 숫자와 비교하면 양쪽을 숫자로 바꿔 행마다 컬럼 값을 변환해야 하기 때문","숫자가 너무 커서","phone 에 NULL 이 있어서","LIKE 가 아니라서"],0,"암묵적 형변환이 컬럼 쪽에 일어난다. 반대로 숫자 컬럼에 문자 값을 주면 값 쪽만 바뀌어 인덱스를 탄다. 조인 컬럼의 타입·문자셋·콜레이션 불일치도 같은 원리다. (출처: S1 인덱스)","idx-17-index-killers.md"),
+ M("WHERE market = 'KRW-RLUSD' OR traded_at >= '…' 에서 traded_at 에 인덱스가 없으면 왜 풀스캔이 될까?",["한쪽 조건이라도 인덱스로 찾을 수 없으면 그쪽 행을 찾으려 테이블 전체를 읽어야 하므로","OR 는 항상 인덱스를 못 쓰는 문법이라서","market 인덱스가 깨져서","옵티마이저 버그라서"],0,"OR 의 문제는 문법이 아니라 한쪽에 인덱스가 없다는 것이다. 양쪽에 인덱스가 있으면 index_merge(Using sort_union)로 294ms → 0.72ms 가 된다. (출처: S1 인덱스)","idx-17-index-killers.md"),
+ O("OR 조건을 UNION ALL 두 개로 쪼개면 인덱스가 없던 쪽도 해결된다.",false,"두 번째 SELECT 가 똑같이 풀스캔이다. 해결은 인덱스가 없던 쪽에 인덱스를 만드는 것이다. (출처: S1 인덱스)","idx-17-index-killers.md"),
+ M("WHERE market='KRW-XRP' ORDER BY traded_at DESC 에 (market, traded_at) 인덱스가 있을 때 Extra 에 나타나는 것은?",["Backward index scan (filesort 사라짐)","Using filesort","Using temporary","Impossible WHERE"],0,"DESC 라 리프를 거꾸로 따라간다는 표시다. ASC 로 바꾸면 Extra 가 비어 있다. (출처: S1 인덱스 > 정렬과 인덱스)","idx-18-sort-group.md"),
+ M("MySQL 8.0 의 GROUP BY 에 대한 설명으로 옳은 것은?",["자동 정렬을 하지 않아 filesort 가 나오지 않지만, 인덱스 없는 컬럼이면 Using temporary 가 나온다","항상 자동으로 정렬한다","GROUP BY 는 인덱스를 쓸 수 없다","COUNT(*) 로 정렬해도 인덱스 순서로 해결된다"],0,"집계값(COUNT(*))으로 정렬하면 인덱스 순서로 대신할 수 없어 Using temporary; Using filesort 가 생긴다. (출처: S1 인덱스)","idx-18-sort-group.md"),
+ M("여러 지역의 서버·사용자가 함께 쓰는 서비스에서 시간 저장의 기본 원칙은?",["저장은 UTC 하나로, 보여줄 때만 사용자 타임존으로 변환","서버마다 로컬 시간으로 저장","문자열로 저장","한국 시간으로만 저장"],0,"서버마다 로컬 시간으로 저장하면 같은 순간의 값이 달라 범위 조건·정렬이 깨진다. (출처: S1 인덱스 > 시간과 문자셋)","idx-19-time-charset.md"),
+ M("DATETIME 과 TIMESTAMP 중 TIMESTAMP 를 고를 때의 진짜 한계(기준)는?",["2038년까지만 표현하는 2038년 문제와 UTC 변환 방식","저장 공간이 훨씬 커서","소수 초를 못 담아서","인덱스를 못 걸어서"],0,"크기 차이는 1바이트뿐이라 크기가 이유가 되긴 약하다. 둘을 가르는 기준은 2038년 문제와 타임존 처리 방식이다. (출처: S1 인덱스)","idx-19-time-charset.md"),
+]},
+{ name:"6. 조인 튜닝 · 트랜잭션", zone:"조인 · 트랜잭션 격납고", items:[
+ M("중첩 루프(Nested Loop) 조인 비용을 줄이려면 무엇을 줄여야 할까?",["드라이빙 테이블의 잔존 행 수 × 드리븐 테이블 1회 탐색 비용 — 이 둘","조인 컬럼의 개수","SELECT 컬럼의 길이","테이블의 이름 길이"],0,"중첩 루프 조인 비용 = 드라이빙 잔존 행 수 × 드리븐 1회 탐색 비용. (출처: S1 조인 알고리즘과 쿼리 튜닝 > 한 장 요약)","join-01-join-tuning.md"),
+ M("조인에서 먼저 읽는 쪽(드라이빙 테이블)으로 알맞은 것은?",["큰 쪽도 작은 쪽도 아니라, 조건을 적용한 뒤 남는 행이 적은 쪽","항상 행이 많은 테이블","항상 행이 적은 테이블","FROM 에 먼저 적은 테이블"],0,"조건 뒤에 남는 행이 적은 쪽이 드라이빙이어야 반복 횟수가 줄어든다. (출처: S1 조인)","join-01-join-tuning.md"),
+ O("해시 조인은 드리븐 테이블의 인덱스 없이도 양쪽을 한 번씩 읽어 조인할 수 있다.",true,"중첩 루프는 드리븐 인덱스가 전제지만 해시 조인은 인덱스 없이 양쪽을 한 번씩 읽는다. 전체를 다 읽는 쿼리에서는 인덱스 조인이 오히려 질 수 있다. (출처: S1 조인)","join-01-join-tuning.md"),
+ M("조인 컬럼의 자료형은 같은데 문자셋(콜레이션)이 다를 때 일어나는 일로 알맞은 것은?",["인덱스가 무효화되어 에러 없이 조용히 느려질 수 있다(콜레이션만 다르면 에러)","항상 에러로 즉시 발견된다","결과가 자동 보정된다","조인이 불가능하다"],0,"에러가 안 나 테스트를 통과하고 배포 뒤에 발견되기 쉬운 사고다. 조인 컬럼은 자료형·문자셋·콜레이션까지 같아야 인덱스가 산다. (출처: S1 조인)","join-01-join-tuning.md"),
+ M("LEFT JOIN 에서 오른쪽 테이블에 대한 조건은 어디에 써야 할까?",["ON 절","WHERE 절","HAVING 절","ORDER BY 절"],0,"LEFT JOIN 은 조인 순서를 고정하며, 오른쪽 조건은 ON 에 둔다. 'LEFT JOIN 오른쪽 조건을 WHERE 에 쓰는 실수'는 실무에서 매일 걸리는 사고다. (출처: S1 조인)","join-01-join-tuning.md"),
+ M("NOT IN (서브쿼리) 결과에 NULL 이 섞여 있으면?",["비교가 UNKNOWN 이 되어 결과가 통째로 0건이 된다","NULL 만 무시한다","에러가 난다","결과가 두 배가 된다"],0,"부정형은 NOT EXISTS 를 쓴다. IN vs EXISTS 는 문법 차이가 아니라 세미 조인 변환 성공 여부의 차이다. (출처: S1 조인)","join-01-join-tuning.md"),
+ M("1:N 관계가 두 갈래로 갈라지는 쿼리에서 집계값이 부풀려질 때 자료가 제시한 해법은?",["짝짓기 전에 먼저 집계하는 선집계 후 조인","DISTINCT 를 모든 곳에 붙이기","인덱스 추가","LIMIT 사용"],0,"자기 조인 랭킹(그룹별 상위 N)은 ROW_NUMBER() 윈도우 함수로 푼다. (출처: S1 조인)","join-01-join-tuning.md"),
+ O("깊은 OFFSET 은 앞 행들을 건너뛰기 때문에 비용이 거의 들지 않는다.",false,"건너뛰는 것이 아니라 읽고 버리는 비용이 든다. 커서 기반 페이징으로 바꾼다. (출처: S1 조인)","join-01-join-tuning.md"),
+ M("자료가 제시한 튜닝의 일하는 순서는?",["측정 → 진단 → 가설 → 수정 → 검증 → 기록","수정 → 측정 → 기록","인덱스 추가 → 배포","가설 → 배포 → 측정"],0,"'느린 것 같아서 인덱스 걸었어요'가 아니라 '총 소요 시간 1위라 걸었고 before/after 는 이겁니다'로 숫자 근거를 남긴다. (출처: S1 조인)","join-01-join-tuning.md"),
+ M("트랜잭션의 정의로 알맞은 것은?",["여러 문장을 묶어 전부 반영하거나 전부 취소하는 단위","쿼리 하나의 실행 시간","인덱스 갱신 작업","DB 연결 하나"],0,"START TRANSACTION · COMMIT · ROLLBACK. 매수 체결(원화 차감 + 코인 증가)처럼 여러 행을 바꾸는 일을 한 번에 묶는다. (출처: S1 트랜잭션과 ACID)","tx-01-transaction-acid.md"),
+ M("autocommit 이 켜져 있을 때 UPDATE 두 문장을 연달아 실행하면?",["문장마다 바로 확정된다 — 묶으려면 트랜잭션을 직접 열어야 한다","마지막에 한 번 확정된다","자동 롤백된다","실행되지 않는다"],0,"그래서 사이에서 서버가 멈추면 원화만 빠진 상태가 남을 수 있다. (출처: S1 트랜잭션과 ACID)","tx-01-transaction-acid.md"),
+ O("트랜잭션 안에서 에러가 나면 저절로 롤백되므로 별도의 ROLLBACK 이 필요 없다.",false,"에러가 나도 트랜잭션은 저절로 취소되지 않는다. 직접 ROLLBACK 해야 하고, 0행 UPDATE 는 에러조차 아니라 영향받은 행 수를 확인해야 한다. (출처: S1 트랜잭션)","tx-01-transaction-acid.md"),
+ M("ACID 에서 원자성과 지속성을 각각 담당하는 로그는?",["원자성 = Undo 로그, 지속성 = Redo 로그","원자성 = Redo 로그, 지속성 = Undo 로그","둘 다 슬로우 쿼리 로그","둘 다 Undo 로그"],0,"ACID = 원자성 · 일관성 · 격리성 · 지속성. (출처: S1 트랜잭션과 ACID)","tx-01-transaction-acid.md"),
+ M("같은 주문 요청이 두 번 들어와도 한 번만 처리되게 하는 방법은?",["요청마다 고유한 멱등키를 붙이고 UNIQUE 로 두 번째를 거절한다","트랜잭션으로 묶는다","autocommit 을 켠다","ROLLBACK 을 두 번 한다"],0,"같은 요청이 두 번 오는 것은 트랜잭션이 못 막는다. 별개의 트랜잭션 두 개이기 때문이다. (출처: S1 트랜잭션)","tx-01-transaction-acid.md"),
+ O("MySQL 기본 설정에서 커밋하기 전의 변경은 다른 접속에서도 보인다.",false,"기본 설정에서 커밋 전 변경은 다른 접속에 보이지 않는다. 이 동작은 격리 수준 설정에 따라 달라지며 다음 시간에 다룬다. (출처: S1 트랜잭션)","tx-01-transaction-acid.md"),
+ M("Spring 의 @Transactional 은 기본적으로 어떤 예외에서 롤백할까?",["RuntimeException 과 Error (체크 예외는 롤백하지 않음)","모든 예외","체크 예외만","어떤 예외도 롤백하지 않음"],0,"다른 예외에도 롤백하려면 rollbackFor 로 지정한다. 프레임워크가 열고 닫더라도 묶음의 범위는 사람이 정한다. (출처: S1 트랜잭션)","tx-01-transaction-acid.md"),
+]},
+{ name:"7. 공통 코드 · ENUM", zone:"코드 관제 센터", items:[
+ M("공통 코드(Common Code)의 정의로 알맞은 것은?",["시스템 전체에서 쓰는 코드값과 대응 이름을 중앙에서 관리하는 방식","모든 테이블이 공유하는 PK","프로그램의 공통 함수","DB 백업 정책"],0,"DB 에는 코드값만 저장하고 표시 이름은 공통 코드 테이블에서 조회한다. (출처: S2 공통 코드 테이블)","code-01-common-code.md"),
+ M("주문 상태를 '주문완료', '주문 완료', 'ORDER_COMPLETE' 로 제각각 저장해서 3건인데 WHERE order_status='주문완료' 는 1건만 조회됐다. 이 문제는?",["데이터 불일치","오타로 인한 버그","상태 변경의 어려움","표시 이름과 코드값 혼재"],0,"하드코딩 문자열 관리의 4가지 문제: 불일치 / 오타 / 변경 어려움 / 표시 이름·코드값 혼재. (출처: S2 공통 코드 테이블)","code-01-common-code.md"),
+ M("공통 코드 상세 테이블(common_code_detail)의 PK 구성은?",["(group_code, code) 복합 키","code 하나","code_id (AUTO_INCREMENT)","name"],0,"그룹 코드 + 상세 코드 설계가 가장 널리 쓰이며, 서로 다른 그룹에서 같은 코드값(예: CANCEL)을 쓸 수 있게 해 준다. (출처: S2 정리)","code-01-common-code.md"),
+ M("주문과 결제 도메인에서 같은 코드값(CANCEL)을 쓰면 충돌하는 문제의 해결책은?",["그룹 코드 테이블을 두고 코드를 그룹으로 관리한다","코드값 앞에 숫자를 붙인다","테이블을 도메인마다 따로 만든다","코드를 대문자로 통일한다"],0,"그룹 코드 테이블(group_code PK, group_name)과 상세 코드 테이블(group_code + code 복합 PK). (출처: S2 정리)","code-01-common-code.md"),
+ M("공통 코드에 추가 속성이 필요할 때 실무에서 가장 간단하고 효율적이라고 한 방식은?",["attr1, attr2 같은 범용 컬럼을 추가하고 그룹 테이블에 컬럼 의미를 명시","EAV 방식","코드마다 새 테이블 생성","JSON 문자열로 전부 저장"],0,"EAV 는 속성이 매우 가변적일 때만 쓰며 조회 성능 저하와 쿼리 복잡도 증가로 신중해야 한다. (출처: S2 정리)","code-01-common-code.md"),
+ M("공통 코드의 단점으로 자료가 든 '조인 지옥'이란?",["코드 이름을 가져오려고 공통 코드 테이블을 반복적으로 조인해야 하는 것","순환 외래 키","조인 컬럼 타입 불일치","조인 결과가 무한 반복되는 것"],0,"해결: 애플리케이션 메모리에서 매핑하거나 캐싱(로컬 캐시 + TTL). (출처: S2 정리)","code-02-common-code-cons.md"),
+ O("공통 코드 이름이 필요할 때마다 매 요청 DB 를 조회하는 것이 가장 좋은 방식이다.",false,"매 요청 조회는 네트워크 비용과 N+1 문제가 생긴다. 공통 코드는 양이 적고 변경이 드물고 조회가 빈번해 캐싱에 최적이다. (출처: S2 정리)","code-02-common-code-cons.md"),
+ M("공통 코드 캐싱 전략으로 자료가 제시한 것은?",["애플리케이션 메모리에 로컬 캐시 + TTL(예: 60초)로 주기적으로 DB 와 동기화","캐시 없이 항상 DB 직접 조회","영구 캐시(만료 없음)","클라이언트가 직접 저장"],0,"네트워크 비용을 없애고 DB 부하를 줄이면서 정합성도 어느 정도 유지한다. (출처: S2 정리)","code-02-common-code-cons.md"),
+ M("결제 수단 코드가 화면 목록 표시와 이름 변환에만 쓰이고 로직 분기가 없다면 알맞은 방식은?",["공통 코드 테이블만으로 충분하다","ENUM 만","하이브리드","코드를 쓰지 않는다"],0,"선택 기준 ①: 단순 표시 → 공통 코드. (출처: S2 애플리케이션 로직 · 정리)","code-03-enum-hybrid.md"),
+ M("코드값을 if 문 등 비즈니스 로직에서 분기에 쓰고, 코드가 거의 바뀌지 않는다면?",["ENUM","공통 코드만","하이브리드","문자열 직접 비교"],0,"선택 기준 ②: 로직 사용 + 변경 없음 → ENUM (컴파일 타임 오타 방지, 타입 안전성, IDE 지원). (출처: S2 정리)","code-03-enum-hybrid.md"),
+ M("코드값이 로직에 쓰이고 표시 이름·속성이 자주 바뀐다면?",["하이브리드","ENUM 만","공통 코드만","둘 다 쓰지 않는다"],0,"하이브리드: ENUM 은 코드값 정의와 로직 제어(타입 안전성), 공통 코드(DB)는 표시 이름·추가 속성(운영 유연성). (출처: S2 정리)","code-03-enum-hybrid.md"),
+ M("하이브리드 전략의 운영 규칙으로 알맞은 것은?",["코드는 개발자가 추가하고, 속성은 운영자가 변경한다. ENUM 과 DB 의 동기화 검증 테스트가 필수다","코드와 속성 모두 운영자가 DB 에서 변경한다","코드는 DB 에서만 정의한다","동기화 검증은 필요 없다"],0,"ENUM 에 없는 코드가 DB 에 들어가면 valueOf 예외가 나므로 동기화 테스트가 필수다. (출처: S2 정리)","code-03-enum-hybrid.md"),
+ O("ENUM 만 사용하면 표시 이름이 바뀌어도 애플리케이션을 재배포할 필요가 없다.",false,"ENUM 의 단점: 표시 이름이나 속성이 바뀔 때마다 재배포가 필요해 운영 유연성이 떨어진다. (출처: S2 정리)","code-03-enum-hybrid.md"),
+ M("공통 코드 테이블이 대리키(AUTO_INCREMENT) 대신 문자열 자연키를 PK 로 쓰는 이유로 자료가 든 것은?",["조인 없이 의미를 파악할 수 있는 가독성과 애플리케이션 Enum 과의 직관적 매핑","문자열이 숫자보다 빨라서","AUTO_INCREMENT 를 쓸 수 없어서","저장 공간이 항상 작아서"],0,"숫자 대리키면 10=ORDER 같은 별도 매핑이 필요하고 잘못 매핑될 위험이 있다. (출처: S2 비즈니스 설계와의 차이점)","code-04-common-code-vs-business.md"),
+ M("공통 코드 테이블 참조에 외래 키(FK)를 잘 걸지 않는 이유로 알맞은 것은?",["복합 키 구조 때문에 참조 테이블에 불필요한 group_code 컬럼이 필요해지고, 대량 INSERT 마다 검증 비용이 들기 때문","FK 가 문법상 불가능해서","FK 는 코드 테이블에 보안 문제를 일으켜서","조인이 불가능해져서"],0,"공통 코드는 참조용 메타 데이터라 애플리케이션 로직(Enum)으로 정합성을 관리하고 DB 는 느슨한 관계를 유지하는 것이 실무적으로 유리하다. (출처: S2 비즈니스 설계와의 차이점)","code-04-common-code-vs-business.md"),
+ C("배달앱 코드 그룹: 공통 코드만 vs 하이브리드",["공통 코드만","하이브리드"],[["FOOD_CATEGORY (화면 필터 목록에만 사용)",0],["REGION (가게 등록 시 선택 목록에만 사용)",0],["ORDER_STATUS (상태 전이 로직 + 문구 변경 잦음)",1],["RIDER_GRADE (수당 계산 로직 + 분기마다 수당 변경)",1]],"Decision Tree: 로직에 쓰이지 않으면 공통 코드만, 로직에 쓰이면서 이름·속성이 자주 바뀌면 하이브리드. (출처: S2 실습과제 4, 분류는 선택 기준에 따른 추론)","code-03-enum-hybrid.md"),
+]},
+{ name:"8. 계층 구조 · 변경 이력", zone:"트리 데이터 광장", items:[
+ M("인접 리스트 모델(Adjacency List)의 핵심은?",["각 행이 자신의 부모를 참조하는 외래 키(parent_id)를 가진다","모든 조상-자손 쌍을 별도 테이블에 저장한다","경로를 문자열로 저장한다","좌우 번호를 매긴다"],0,"최상위 노드(루트)는 부모가 없으므로 parent_id 가 NULL 이다. 같은 테이블을 참조하는 자기 참조 외래 키다. (출처: S2 인접 리스트 모델)","tree-01-adjacency-list.md"),
+ M("인접 리스트의 category 테이블에서 최상위(루트) 카테고리를 조회하는 조건은?",["WHERE parent_id IS NULL","WHERE parent_id = 0","WHERE category_id = 1","WHERE name IS NULL"],0,"= NULL 이 아니라 IS NULL 로 비교해야 한다. (출처: S2 인접 리스트 모델)","tree-01-adjacency-list.md"),
+ M("특정 카테고리의 부모를 조회하는 방법은?",["셀프 조인: JOIN category p ON c.parent_id = p.category_id","UNION","서브쿼리 불가","GROUP BY"],0,"자기 자신의 테이블과 조인한다. (출처: S2 인접 리스트 모델)","tree-01-adjacency-list.md"),
+ M("인접 리스트 모델의 가장 큰 한계는?",["깊이를 모르는 상태에서 모든 자손(손자·증손자…)을 한 번에 조회하기 어렵다","노드를 추가할 수 없다","저장 공간이 매우 크다","외래 키를 쓸 수 없다"],0,"직속 자식·부모 조회는 쉽다. 가변 깊이 조회에는 재귀 쿼리가 필요하다. (출처: S2 인접 리스트 모델 · 정리)","tree-01-adjacency-list.md"),
+ O("인접 리스트 모델에서 카테고리를 다른 부모 아래로 옮기는 것은 parent_id 를 UPDATE 하는 한 번의 작업이다.",true,"추가·수정·이동이 단순한 것이 인접 리스트의 장점이다(저장 공간 효율, 외래 키 무결성 포함). (출처: S2 인접 리스트 모델)","tree-01-adjacency-list.md"),
+ M("재귀 CTE(WITH RECURSIVE)의 구성은?",["기본(Anchor) 케이스와 재귀(Recursive) 케이스를 UNION ALL 로 결합","JOIN 두 개","서브쿼리 두 개","GROUP BY 와 HAVING"],0,"계층 깊이를 몰라도 한 번의 쿼리로 모든 자손을 조회할 수 있다. 모든 조상 조회, 깊이 제한, 경로 문자열 생성에도 쓴다. (출처: S2 정리)","tree-02-recursive-cte.md"),
+ M("MySQL 재귀 CTE 가 기본 한도(1,000단계)를 넘으면 나는 에러와 해결 방법은?",["ERROR 3636 — SET SESSION cte_max_recursion_depth 로 한도를 올린다","ERROR 1062 — UNIQUE 를 제거한다","ERROR 1205 — 락을 푼다","에러 없음"],0,"SESSION 은 현재 DB 연결 세션에서만 설정을 바꾼다는 뜻이다. (출처: S1 인덱스 > 대량의 테스트 데이터 넣기)","tree-02-recursive-cte.md"),
+ M("폐쇄 테이블(Closure Table) 모델의 핵심 아이디어는?",["조회 시점의 재귀를 저장 시점으로 옮겨, 모든 조상-자손 관계를 미리 계산해 저장한다","부모 ID 하나만 저장한다","경로 문자열을 저장한다","트리를 JSON 으로 저장한다"],0,"'closure' 는 모든 숨은 조상-자손 관계를 미리 찾아 테이블에 가두었다는 의미다. 조회는 재귀 없이 단순 JOIN 으로 끝난다. (출처: S2 폐쇄 테이블 모델)","tree-03-closure-table.md"),
+ M("category_path 의 depth 컬럼에서 자기 자신으로 가는 경로의 값은?",["0","1","-1","NULL"],0,"자기 자신은 0, 직속 부모/자식은 1, 손자는 2. (출처: S2 폐쇄 테이블 모델)","tree-03-closure-table.md"),
+ M("전자제품(1) › 컴퓨터(2) › 노트북(4) 구조의 폐쇄 테이블에서 '노트북'이 자손(descendant)인 경로 행은 자기 자신 포함 몇 개일까?",["3개 (노트북→노트북 0, 컴퓨터→노트북 1, 전자제품→노트북 2)","1개","2개","4개"],0,"인접 리스트는 직속 부모(컴퓨터)만 저장하지만 폐쇄 테이블은 자기 자신과 모든 조상과의 경로를 저장한다. (출처: S2 폐쇄 테이블 모델)","tree-03-closure-table.md"),
+ M("자손 조회 쿼리에서 조인 조건을 c.category_id = p.descendant_id 대신 p.ancestor_id 로 바꾸면?",["행 수는 같지만 모든 행의 이름이 '전자제품'으로 찍힌다","에러가 난다","결과가 비어 있다","조상 목록이 나온다"],0,"노드 테이블에서 이름을 가져올 대상은 자손(descendant)이어야 한다. (출처: S2 폐쇄 테이블 모델)","tree-03-closure-table.md"),
+ M("category_path 의 PK 가 (ancestor_id, descendant_id) 인데 idx_descendant 인덱스만 따로 만드는 이유는?",["ancestor_id 는 PK 의 앞 컬럼이라 이미 인덱스로 커버되고, descendant_id 조회(조상 찾기)용은 따로 필요하기 때문","ancestor_id 는 NULL 이라서","ancestor_id 는 카디널리티가 낮아서","descendant_id 가 PK 라서"],0,"PK 는 ancestor_id 순으로 정렬되므로 ancestor 기준 탐색은 PK 로 충분하다. (출처: S2 폐쇄 테이블 모델)","tree-03-closure-table.md"),
+ O("폐쇄 테이블에서 노드를 삭제하거나 이동할 때는 관련된 모든 경로를 수정해야 해서 관리가 복잡하다.",true,"추가도 자기 자신 경로와 모든 조상과의 경로를 계산해 입력해야 한다. 그래서 구조 변경이 적은 경우에 적합하다. (출처: S2 비교 & 정리)","tree-03-closure-table.md"),
+ M("폐쇄 테이블을 고려할 만한 상황으로 자료가 든 것은?",["조회가 압도적으로 많고 데이터가 방대(수만 개 이상, 깊이 10단계+)하며 구조 변경이 적은 경우","데이터가 수십 개일 때","쓰기가 압도적으로 많을 때","항상 첫 선택으로"],0,"대부분의 경우 인접 리스트 + CTE 로 충분하며, 성능 문제가 실제로 생길 때 도입을 검토한다. 구조가 안 변하면 캐시도 좋은 방법이다. (출처: S2 비교 & 정리)","tree-03-closure-table.md"),
+ C("인접 리스트 vs 폐쇄 테이블",["인접 리스트","폐쇄 테이블"],[["외래 키 하나(parent_id)로 관계를 표현한다",0],["모든 자손 조회에 재귀(CTE)가 필요하다",0],["재귀 없이 단순 JOIN 으로 모든 자손을 조회한다",1],["노드 추가 시 모든 조상과의 경로를 계산해 입력한다",1],["노드 이동이 UPDATE 한 번으로 끝난다",0]],"인접 리스트는 구현이 쉽고 균형이 좋으며, 폐쇄 테이블은 조회가 압도적으로 많고 구조 변경이 적을 때 적합하다. (출처: S2 비교 & 정리)","tree-03-closure-table.md"),
+ M("이력 없이 UPDATE 만 하는 product 테이블에서 가격을 15,000 → 12,000 으로 바꾼 뒤 답할 수 없는 질문이 '아닌' 것은?",["현재 가격이 얼마인가","누가 변경했는가","언제 변경됐는가","이전 값은 얼마였는가"],0,"이력이 없으면 누가·언제·왜·이전 값을 알 수 없다. 현재 값은 알 수 있다. (출처: S2 데이터 변경 이력 설계)","hist-01-change-history-why.md"),
+]},
+];
+
+
+const QUESTIONS = {
+  id: "db-null-serverroom-2026",
+  title: "NULL 서버룸 방어전",
+  subject: "데이터베이스",
+  passRate: 0.7,
+  baseHp: 5,
+  bossTimer: 40,
+  stages: [...STAGES_1_4, ...STAGES_5_8]
+};
+// id 부여 (s{스테이지}-q{번호})
+QUESTIONS.stages.forEach((st,si)=>st.items.forEach((q,qi)=>{ q.id=`s${si+1}-q${qi+1}`; q.stage=si; }));
+const BOSS = { name:"9. 보스: 전 범위 종합", zone:"NULL 서버룸 최심부", boss:true, perStage:2 };
+const ALL_STAGES = [...QUESTIONS.stages, BOSS];
+const BY_ID = {}; QUESTIONS.stages.forEach(st=>st.items.forEach(q=>BY_ID[q.id]=q));
+const TOWER_ICONS = ["🔫","🎯","⚡","💣"];
+const MONSTERS = ["🐌","🐢","🕷️","🦠","🐛","👾","🧟","👹"];
+
+/* ---------- 저장 ---------- */
+const SAVE_KEY = "study-game:" + QUESTIONS.id;
+let memSave = null;
+function freshSave(){ return { stages:{}, stats:{}, wrong:[] }; }
+function loadSave(){
+  try{ const raw = localStorage.getItem(SAVE_KEY); if(raw){ const o=JSON.parse(raw); if(o&&o.stages) return Object.assign(freshSave(),o); } }catch(e){}
+  return memSave || freshSave();
+}
+let SAVE = loadSave();
+function persist(){ memSave = SAVE; try{ localStorage.setItem(SAVE_KEY, JSON.stringify(SAVE)); }catch(e){} }
+
+/* ---------- 유틸 ---------- */
+const $ = id => document.getElementById(id);
+const shuffle = a => { a=a.slice(); for(let i=a.length-1;i>0;i--){const j=Math.floor(Math.random()*(i+1)); [a[i],a[j]]=[a[j],a[i]];} return a; };
+function show(id){ document.querySelectorAll("section").forEach(s=>s.classList.toggle("on", s.id===id)); window.scrollTo(0,0); }
+function el(tag, cls, text){ const e=document.createElement(tag); if(cls) e.className=cls; if(text!=null) e.textContent=text; return e; }
+const pct = (c,t)=> t? Math.round(c/t*100):0;
+
+/* ---------- 메뉴 ---------- */
+function stageCount(si){ return ALL_STAGES[si].boss ? QUESTIONS.stages.length*BOSS.perStage : ALL_STAGES[si].items.length; }
+function isUnlocked(si){ return si===0 || !!(SAVE.stages[si-1] && SAVE.stages[si-1].cleared); }
+function renderMenu(){
+  const g=$("stageGrid"); g.textContent="";
+  ALL_STAGES.forEach((st,si)=>{
+    const rec=SAVE.stages[si]||{}; const un=isUnlocked(si);
+    const c=el("div","stage"+(un?"":" locked")+(rec.cleared?" cleared":""));
+    c.appendChild(el("div","nm",(un?(rec.cleared?"✔ ":"▶ "):"🔒 ")+st.name));
+    c.appendChild(el("div","zone",st.zone));
+    const info=el("div","st");
+    const stat=SAVE.stats[si]||{c:0,t:0};
+    info.appendChild(el("span","pill"+(st.boss?" boss":""),st.boss?"BOSS · "+stageCount(si)+"문제":stageCount(si)+"문제"));
+    if(rec.cleared) info.appendChild(el("span","pill ok","클리어"));
+    info.appendChild(el("br"));
+    info.appendChild(document.createTextNode(`최고 정답률 ${rec.best!=null?Math.round(rec.best*100)+"%":"-"} · 도전 ${rec.attempts||0}회`));
+    info.appendChild(el("br"));
+    info.appendChild(document.createTextNode(`누적 정답률 ${stat.t?pct(stat.c,stat.t)+"%":"-"} (${stat.c}/${stat.t})`));
+    c.appendChild(info);
+    const bar=el("div","bar"); const i=el("i"); i.style.width=(stat.t?pct(stat.c,stat.t):0)+"%"; bar.appendChild(i); c.appendChild(bar);
+    if(un) c.addEventListener("click",()=>startStage(si));
+    g.appendChild(c);
+  });
+  $("wrongCount").textContent = `(${SAVE.wrong.length})`;
+  $("b-review").disabled = SAVE.wrong.length===0;
+}
+
+/* ---------- 런 구성 ---------- */
+let RUN=null;
+function buildList(si){
+  const st=ALL_STAGES[si];
+  if(st.boss){
+    let l=[]; QUESTIONS.stages.forEach(s=>{ l=l.concat(shuffle(s.items).slice(0,BOSS.perStage)); });
+    return shuffle(l);
+  }
+  return shuffle(st.items);
+}
+function startStage(si){ startRun({ kind:"stage", si, list:buildList(si), title:ALL_STAGES[si].name }); }
+function startReview(ids, title){
+  const list=shuffle(ids.map(i=>BY_ID[i]).filter(Boolean));
+  if(!list.length) return;
+  startRun({ kind:"review", si:-1, list, title:title||"오답노트 재도전" });
+}
+function startRun(cfg){
+  RUN=Object.assign({ idx:0, hp:QUESTIONS.baseHp, correct:0, wrong:[], streak:0, score:0, locked:true, done:false, startedAt:Date.now() },cfg);
+  RUN.timerLimit = (cfg.kind==="stage" && ALL_STAGES[cfg.si].boss) ? QUESTIONS.bossTimer : 0;
+  $("hudTitle").textContent=RUN.title;
+  show("s-play"); sizeCanvas(); nextQuestion();
+}
+
+/* ---------- 캔버스 연출 ---------- */
+const cv=$("cv"), cx=cv.getContext("2d");
+let W=700,H=190,DPR=1;
+function sizeCanvas(){
+  DPR=Math.min(window.devicePixelRatio||1,2);
+  const r=cv.getBoundingClientRect(); W=r.width||700; H=r.height||190;
+  cv.width=Math.round(W*DPR); cv.height=Math.round(H*DPR); cx.setTransform(DPR,0,0,DPR,0,0);
+}
+window.addEventListener("resize",()=>{ if($("s-play").classList.contains("on")) sizeCanvas(); });
+const FX={ mode:"idle", t0:0, dur:1, n:1, monster:"👾", tower:0, towers:4, hpShown:5, shake:0, onDone:null };
+function setFx(mode,dur,onDone){ FX.mode=mode; FX.t0=performance.now(); FX.dur=dur; FX.onDone=onDone||null; }
+const ease=p=>1-Math.pow(1-p,3);
+const lerp=(a,b,p)=>a+(b-a)*p;
+function pathY(){ return H*0.64; }
+function towerX(i){ const n=FX.towers; return W*(0.18+0.62*(n===1?0.5:i/(n-1))); }
+function drawText(t,x,y,size,color,align){ cx.font=`${size}px "Apple Color Emoji","Segoe UI Emoji",sans-serif`; cx.textAlign=align||"center"; cx.textBaseline="middle"; cx.fillStyle=color||"#fff"; cx.fillText(t,x,y); }
+function frame(now){
+  requestAnimationFrame(frame);
+  if(!$("s-play").classList.contains("on")) return;
+  cx.clearRect(0,0,W,H);
+  // 배경 그리드
+  cx.strokeStyle="#0f2330"; cx.lineWidth=1;
+  for(let x=0;x<W;x+=28){ cx.beginPath(); cx.moveTo(x,0); cx.lineTo(x,H); cx.stroke(); }
+  for(let y=0;y<H;y+=28){ cx.beginPath(); cx.moveTo(0,y); cx.lineTo(W,y); cx.stroke(); }
+  // 경로
+  const py=pathY(); cx.strokeStyle="#18405a"; cx.lineWidth=18; cx.lineCap="round";
+  cx.beginPath(); cx.moveTo(10,py); cx.lineTo(W-60,py); cx.stroke();
+  cx.strokeStyle="#39ff8833"; cx.lineWidth=2; cx.setLineDash([8,10]); cx.beginPath(); cx.moveTo(10,py); cx.lineTo(W-60,py); cx.stroke(); cx.setLineDash([]);
+  // 타워
+  for(let i=0;i<FX.towers;i++){
+    const tx=towerX(i), ty=H*0.2;
+    cx.fillStyle="#0e2a22"; cx.strokeStyle=(FX.mode==="kill"&&FX.tower===i)?"#39ff88":"#1e5a45"; cx.lineWidth=2;
+    cx.beginPath(); cx.roundRect(tx-22,ty-20,44,40,8); cx.fill(); cx.stroke();
+    drawText(RUN&&RUN.curKind==="ox"?(i===0?"⭕":"❌"):TOWER_ICONS[i%4],tx,ty,22);
+  }
+  // 상태 진행
+  const el_=now-FX.t0; const p=Math.min(1,el_/FX.dur);
+  let ex=W*0.55, ey=py, alpha=1, scale=1;
+  if(FX.mode==="approach"){ ex=lerp(W*0.04,W*0.55,ease(p)); }
+  else if(FX.mode==="idle"||FX.mode==="wait"){ ex=W*0.55; ey=py+Math.sin(now/260)*3; }
+  else if(FX.mode==="kill"){ ex=W*0.55; }
+  else if(FX.mode==="hit"){ ex=lerp(W*0.55,W-70,ease(Math.min(1,p/0.7))); }
+  // 적
+  const n=FX.n;
+  if(!(FX.mode==="kill"&&p>0.5)){
+    for(let k=0;k<n;k++){
+      const off=(k-(n-1)/2)*26;
+      cx.globalAlpha=alpha; drawText(FX.monster,ex-(n>1?Math.abs(off)*0.6:0)+(n>1?0:0),ey+off*0.9,n>1?26:36);
+    }
+    cx.globalAlpha=1;
+  }
+  // 발사/폭발
+  if(FX.mode==="kill"){
+    const tx=towerX(FX.tower), ty=H*0.2;
+    if(p<0.4){ const q=p/0.4; cx.fillStyle="#39ff88"; cx.beginPath(); cx.arc(lerp(tx,W*0.55,q),lerp(ty,py,q),5,0,7); cx.fill();
+      cx.strokeStyle="#39ff8888"; cx.lineWidth=2; cx.beginPath(); cx.moveTo(tx,ty+18); cx.lineTo(lerp(tx,W*0.55,q),lerp(ty,py,q)); cx.stroke(); }
+    else { const q=(p-0.4)/0.6; cx.strokeStyle=`rgba(57,255,136,${1-q})`; cx.lineWidth=3; cx.beginPath(); cx.arc(W*0.55,py,10+q*46,0,7); cx.stroke();
+      drawText("✨",W*0.55,py-q*16,30+q*10,`rgba(255,255,255,${1-q})`); }
+  }
+  // 서버(기지)
+  let sx=W-38, sy=py;
+  if(FX.mode==="hit"&&p>0.7){ const q=(p-0.7)/0.3; sx+=Math.sin(q*30)*5*(1-q); cx.fillStyle=`rgba(255,77,109,${0.35*(1-q)})`; cx.fillRect(0,0,W,H); }
+  cx.fillStyle="#0e1d29"; cx.strokeStyle=FX.mode==="hit"&&p>0.7?"#ff4d6d":"#4fd8ff"; cx.lineWidth=2;
+  cx.beginPath(); cx.roundRect(sx-26,sy-34,52,68,8); cx.fill(); cx.stroke();
+  drawText("🗄️",sx,sy-6,30);
+  const maxHp=QUESTIONS.baseHp;
+  for(let i=0;i<maxHp;i++){ cx.fillStyle=i<FX.hpShown?"#39ff88":"#22303a"; cx.fillRect(sx-24+i*10,sy+22,8,5); }
+  if(p>=1 && FX.onDone){ const f=FX.onDone; FX.onDone=null; FX.mode=(FX.mode==="approach"?"wait":FX.mode); f(); }
+}
+requestAnimationFrame(frame);
+if(!CanvasRenderingContext2D.prototype.roundRect){ CanvasRenderingContext2D.prototype.roundRect=function(x,y,w,h){ this.rect(x,y,w,h); }; }
+
+/* ---------- 문제 진행 ---------- */
+let timerRaf=0, timerStart=0;
+function updateHud(){
+  $("hudHp").textContent="HP "+"■".repeat(Math.max(0,RUN.hp))+"□".repeat(Math.max(0,QUESTIONS.baseHp-RUN.hp));
+  $("hudHp").style.color=RUN.hp<=2?"var(--red)":"var(--green)";
+  $("hudQ").textContent=`${Math.min(RUN.idx+1,RUN.list.length)} / ${RUN.list.length}`;
+  $("hudScore").textContent="SCORE "+RUN.score;
+  FX.hpShown=RUN.hp;
+}
+function nextQuestion(){
+  if(RUN.idx>=RUN.list.length || RUN.hp<=0){ return finishRun(); }
+  const q=RUN.list[RUN.idx]; RUN.q=q; RUN.locked=true; RUN.curKind=q.type;
+  updateHud(); $("flash").textContent=""; $("flash").className="flash";
+  $("qanswer").textContent=""; $("qcode").textContent="";
+  $("qbadge").textContent = {mcq:"4지선다 · 정답 타워를 선택",ox:"OX 판정 · 타워를 선택",classify:"분류 배치 · 적 군단을 알맞은 유형에 배치"}[q.type]+(RUN.timerLimit?` · ${RUN.timerLimit}초`:"");
+  $("qtext").textContent = q.type==="classify" ? q.prompt : q.q;
+  if(q.code){ const pre=el("pre","code",q.code); $("qcode").appendChild(pre); }
+  FX.monster=MONSTERS[(RUN.idx+(q.stage||0))%MONSTERS.length];
+  FX.n = q.type==="classify" ? Math.min(q.cards.length,5) : 1;
+  FX.towers = q.type==="mcq" ? q.choices.length : (q.type==="ox"?2:q.buckets.length);
+  setFx("approach",900,()=>{ buildAnswerUI(q); RUN.locked=false; startTimer(); });
+}
+function buildAnswerUI(q){
+  const box=$("qanswer"); box.textContent="";
+  if(q.type==="mcq"){
+    const order=shuffle(q.choices.map((_,i)=>i)); RUN.order=order;
+    const wrap=el("div","choices");
+    order.forEach((ci,pos)=>{
+      const b=el("button","btn tower");
+      b.appendChild(el("span","k",`${TOWER_ICONS[pos%4]} ${pos+1}`)); b.appendChild(el("span","",q.choices[ci]));
+      b.addEventListener("click",()=>answer(ci===q.answer,pos));
+      wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+  } else if(q.type==="ox"){
+    const wrap=el("div","oxrow");
+    [["⭕ O (맞다)",true],["❌ X (틀리다)",false]].forEach(([t,v],i)=>{
+      const b=el("button","btn",t); b.addEventListener("click",()=>answer(v===q.answer,i)); wrap.appendChild(b);
+    });
+    box.appendChild(wrap);
+  } else {
+    const picks=new Array(q.cards.length).fill(-1);
+    const list=el("div",""); RUN.cardOrder=shuffle(q.cards.map((_,i)=>i));
+    const confirm=el("button","btn primary","배치 확정 (Enter)"); confirm.disabled=true; confirm.style.marginTop="10px";
+    RUN.cls={picks,confirm};
+    RUN.cardOrder.forEach(ci=>{
+      const row=el("div","cls-item"); row.appendChild(el("div","t",q.cards[ci].text));
+      const bt=el("div","cls-btns");
+      q.buckets.forEach((bn,bi)=>{
+        const b=el("button","btn",bn);
+        b.addEventListener("click",()=>{ picks[ci]=bi; [...bt.children].forEach((x,k)=>x.classList.toggle("sel",k===bi)); confirm.disabled=picks.some(v=>v<0); });
+        bt.appendChild(b);
+      });
+      row.appendChild(bt); list.appendChild(row);
+    });
+    confirm.addEventListener("click",()=>{ if(confirm.disabled) return; const ok=q.cards.every((c,i)=>picks[i]===c.bucket); answer(ok, ok?Math.max(0,picks[0]):0); });
+    box.appendChild(list); box.appendChild(confirm);
+  }
+}
+function startTimer(){
+  cancelAnimationFrame(timerRaf);
+  const wrap=$("timerWrap");
+  if(!RUN.timerLimit){ wrap.style.display="none"; return; }
+  wrap.style.display="block"; timerStart=performance.now(); const idx=RUN.idx;
+  const tick=now=>{
+    if(RUN.done||RUN.idx!==idx||RUN.locked) return;
+    const left=1-(now-timerStart)/(RUN.timerLimit*1000);
+    $("timerBar").style.width=Math.max(0,left*100)+"%";
+    if(left<=0){ answer(false,0,true); return; }
+    timerRaf=requestAnimationFrame(tick);
+  };
+  timerRaf=requestAnimationFrame(tick);
+}
+function answer(ok,towerPos,timeout){
+  if(RUN.locked) return; RUN.locked=true; cancelAnimationFrame(timerRaf);
+  const q=RUN.q;
+  const stIdx = RUN.kind==="stage" ? RUN.si : q.stage;
+  // 통계 (스테이지별 누적, 보스 플레이는 문제 원래 스테이지에도 반영하지 않고 보스 칸에 반영)
+  const sk = RUN.kind==="stage" ? RUN.si : q.stage;
+  const s=SAVE.stats[sk]||(SAVE.stats[sk]={c:0,t:0}); s.t++; if(ok) s.c++;
+  RUN.answered=(RUN.answered||0)+1;
+  if(ok){
+    RUN.correct++; RUN.streak++; RUN.score+=100+10*Math.min(RUN.streak,10);
+    SAVE.wrong=SAVE.wrong.filter(x=>x!==q.id);
+    $("flash").textContent="✔ 격파!"; $("flash").className="flash ok";
+    FX.tower=Math.max(0,Math.min(FX.towers-1,towerPos||0));
+    setFx("kill",900,advance);
+  } else {
+    RUN.streak=0; RUN.hp--; RUN.wrong.push(q.id);
+    if(!SAVE.wrong.includes(q.id)) SAVE.wrong.push(q.id);
+    $("flash").textContent=timeout?"✘ 시간 초과! 서버 피격 (HP -1)":"✘ 서버 피격! (HP -1)"; $("flash").className="flash ng";
+    setFx("hit",1000,()=>showReveal(q,advance));
+  }
+  persist(); updateHud();
+  function advance(){ RUN.idx++; nextQuestion(); }
+}
+function answerText(q){
+  if(q.type==="mcq") return q.choices[q.answer];
+  if(q.type==="ox") return q.answer?"O (맞다)":"X (틀리다)";
+  return q.buckets.map((bn,bi)=>bn+": "+q.cards.filter(c=>c.bucket===bi).map(c=>c.text).join(" / ")).join("\n");
+}
+function showReveal(q,next){
+  if(RUN.done) return;
+  const box=$("qanswer"); box.textContent="";
+  const r=el("div","reveal"); r.appendChild(el("div","reveal-h","정답"));
+  r.appendChild(el("div","reveal-a",answerText(q)));
+  const b=el("button","btn primary","다음 ▶ (Enter)"); b.style.marginTop="10px";
+  let used=false; const go=()=>{ if(used||RUN.done) return; used=true; RUN.reveal=null; next(); };
+  b.addEventListener("click",go); r.appendChild(b); box.appendChild(r);
+  RUN.reveal=go; b.focus({preventScroll:true});
+}
+function finishRun(){
+  RUN.done=true; cancelAnimationFrame(timerRaf);
+  const total=RUN.list.length, answered=RUN.answered||0;
+  const acc = total? RUN.correct/total : 0;
+  const survived = RUN.hp>0;
+  const passed = survived && acc>=QUESTIONS.passRate;
+  RUN.acc=acc; RUN.passed=passed;
+  if(RUN.kind==="stage"){
+    const rec=SAVE.stages[RUN.si]||(SAVE.stages[RUN.si]={});
+    rec.attempts=(rec.attempts||0)+1;
+    if(survived && (rec.best==null || acc>rec.best)) rec.best=acc;
+    if(passed) rec.cleared=true;
+  }
+  persist(); renderResult();
+}
+function renderResult(){
+  show("s-result");
+  const t=$("rTitle");
+  if(RUN.kind==="review"){ t.textContent=RUN.hp>0?"오답노트 훈련 완료":"서버 함락…"; t.className="big "+(RUN.hp>0?"win":"lose"); }
+  else { t.textContent=RUN.passed?"스테이지 클리어!":(RUN.hp<=0?"서버 함락…":"정답률 부족"); t.className="big "+(RUN.passed?"win":"lose"); }
+  $("rSub").textContent = RUN.title + (RUN.kind==="stage" ? (RUN.passed?(RUN.si<ALL_STAGES.length-1?" · 다음 스테이지가 열렸어요":" · 모든 스테이지 정복!"):` · 클리어 조건: 체력이 남고 정답률 ${Math.round(QUESTIONS.passRate*100)}% 이상`) : "");
+  const kv=$("rKv"); kv.textContent="";
+  [["정답률",Math.round(RUN.acc*100)+"%"],["정답",`${RUN.correct}/${RUN.list.length}`],["남은 HP",String(Math.max(0,RUN.hp))],["점수",String(RUN.score)]].forEach(([k,v])=>{
+    const d=el("div","",k); d.appendChild(el("b","",v)); kv.appendChild(d); });
+  const w=$("rWrong"); w.textContent="";
+  if(!RUN.wrong.length) w.appendChild(el("div","sub","틀린 문제가 없어요. 완벽!"));
+  RUN.wrong.forEach(id=>{ const q=BY_ID[id]; w.appendChild(el("div","wrong-li",`✘ ${qTitle(q)}`)); });
+  $("r-wrong").disabled=RUN.wrong.length===0;
+  $("r-next").style.display = (RUN.kind==="stage" && RUN.passed && RUN.si<ALL_STAGES.length-1)?"":"none";
+  $("r-retry").style.display = RUN.kind==="stage"?"":"none";
+  $("r-notes").disabled=RUN.wrong.length===0;
+}
+function qTitle(q){ return q.type==="classify"?q.prompt:q.q; }
+
+/* ---------- 해설 노트 ---------- */
+let NOTE_IDS=null;
+function openNotes(ids){
+  NOTE_IDS=ids||null;
+  const sel=$("n-stage"); sel.textContent="";
+  const all=el("option","","전체 스테이지"); all.value="all"; sel.appendChild(all);
+  QUESTIONS.stages.forEach((s,i)=>{ const o=el("option","",s.name); o.value=String(i); sel.appendChild(o); });
+  $("n-wrong").checked=false;
+  if(NOTE_IDS){ sel.value="all"; }
+  renderNotes(); show("s-notes");
+}
+function renderNotes(){
+  const list=$("n-list"); list.textContent="";
+  const sv=$("n-stage").value, onlyWrong=$("n-wrong").checked;
+  let n=0;
+  QUESTIONS.stages.forEach((st,si)=>{
+    if(sv!=="all" && Number(sv)!==si) return;
+    st.items.forEach(q=>{
+      if(NOTE_IDS && !NOTE_IDS.includes(q.id)) return;
+      if(onlyWrong && !SAVE.wrong.includes(q.id)) return;
+      n++; list.appendChild(noteItem(q));
+    });
+  });
+  $("n-count").textContent=`${n}문항`;
+  if(!n) list.appendChild(el("div","sub","표시할 문제가 없어요."));
+}
+function noteItem(q){
+  const d=el("details","note"); const s=el("summary","");
+  s.appendChild(document.createTextNode(`[${q.id}] ${qTitle(q)}`));
+  if(SAVE.wrong.includes(q.id)) s.appendChild(el("span","wrongmark","오답"));
+  d.appendChild(s);
+  const b=el("div","body");
+  if(q.code) b.appendChild(el("pre","code",q.code));
+  if(q.type==="mcq"){
+    const ul=el("ul",""); q.choices.forEach((c,i)=>{ const li=el("li",i===q.answer?"right":"",(i===q.answer?"✔ ":"")+c); ul.appendChild(li); }); b.appendChild(ul);
+  } else if(q.type==="ox"){
+    b.appendChild(el("div","ans","정답: "+(q.answer?"O (맞다)":"X (틀리다)")));
+  } else {
+    q.buckets.forEach((bn,bi)=>{ const items=q.cards.filter(c=>c.bucket===bi).map(c=>c.text); const row=el("div","",""); row.appendChild(el("span","ans",`${bn}: `)); row.appendChild(document.createTextNode(items.join(" / "))); b.appendChild(row); });
+  }
+  b.appendChild(el("div","exp",q.explain));
+  b.appendChild(el("div","src","개념: "+(q.concept||"")));
+  d.appendChild(b); return d;
+}
+
+/* ---------- 이벤트 ---------- */
+$("b-notes").addEventListener("click",()=>{ openNotes(null); NOTE_BACK="s-menu"; });
+let NOTE_BACK="s-menu";
+$("n-back").addEventListener("click",()=>{ if(NOTE_BACK==="s-result") show("s-result"); else { renderMenu(); show("s-menu"); } });
+$("n-stage").addEventListener("change",()=>{ NOTE_IDS=null; renderNotes(); });
+$("n-wrong").addEventListener("change",()=>{ NOTE_IDS=null; renderNotes(); });
+$("b-review").addEventListener("click",()=>startReview(SAVE.wrong.slice(),"오답노트 재도전"));
+$("b-reset").addEventListener("click",()=>{ if(confirm("모든 진행 기록과 오답노트를 지울까요?")){ SAVE=freshSave(); persist(); renderMenu(); } });
+$("b-quit").addEventListener("click",()=>{ if(RUN){ RUN.done=true; cancelAnimationFrame(timerRaf); FX.onDone=null; } renderMenu(); show("s-menu"); });
+$("r-menu").addEventListener("click",()=>{ renderMenu(); show("s-menu"); });
+$("r-retry").addEventListener("click",()=>startStage(RUN.si));
+$("r-wrong").addEventListener("click",()=>startReview(RUN.wrong.slice(),"틀린 문제만 다시"));
+$("r-next").addEventListener("click",()=>startStage(RUN.si+1));
+$("r-notes").addEventListener("click",()=>{ openNotes(RUN.wrong.slice()); NOTE_BACK="s-result"; });
+document.addEventListener("keydown",e=>{
+  if(RUN&&RUN.reveal&&!RUN.done&&$("s-play").classList.contains("on")&&(e.key==="Enter"||e.key===" ")){ e.preventDefault(); RUN.reveal(); return; }
+  if(!$("s-play").classList.contains("on")||!RUN||RUN.locked||RUN.done) return;
+  const q=RUN.q; if(!q) return;
+  const k=e.key.toLowerCase();
+  if(q.type==="mcq"){ const n=parseInt(k,10); if(n>=1&&n<=q.choices.length){ const ci=RUN.order[n-1]; answer(ci===q.answer,n-1); } }
+  else if(q.type==="ox"){ if(k==="o"||k==="1") answer(true===q.answer,0); else if(k==="x"||k==="2") answer(false===q.answer,1); }
+  else if(q.type==="classify"){ if(k==="enter"&&RUN.cls&&!RUN.cls.confirm.disabled) RUN.cls.confirm.click(); }
+});
+
+renderMenu();
+</script>
+</body>
+</html>
