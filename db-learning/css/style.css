@@ -79,6 +79,11 @@ details{margin:8px 0}summary{cursor:pointer;color:var(--info)}
 .prompt{position:absolute;bottom:28px;left:50%;transform:translateX(-50%);z-index:12;background:rgba(10,20,17,.92);border-color:var(--warn);color:var(--warn);font-size:15px;padding:12px 18px;box-shadow:0 0 16px rgba(255,193,90,.35)}
 .joy{position:absolute;left:18px;bottom:24px;width:132px;height:132px;border-radius:50%;border:2px solid var(--line);background:rgba(10,20,17,.55);touch-action:none;display:none;z-index:12}
 .joy i{position:absolute;width:56px;height:56px;border-radius:50%;background:rgba(61,255,140,.3);border:1px solid var(--acc);left:36px;top:36px;pointer-events:none}
+/* 단서 */
+.cluebox{border:1px dashed #7a5a20;border-radius:8px;padding:6px 10px;margin:8px 0;background:rgba(255,193,90,.05)}
+.cluebox summary{color:var(--warn)}
+.cluebox .clue{margin:6px 0}
+.cluebox pre,.mbox details pre{font-size:13px}
 @media (max-width:620px){.hud-help{display:none}.hud-top{font-size:13px}}
 @media (pointer:coarse){.joy{display:block}.prompt{left:auto;right:16px;transform:none;bottom:40px}}
 .toast{position:absolute;top:84px;left:50%;transform:translateX(-50%);background:rgba(10,20,17,.94);border:1px solid var(--acc);padding:9px 14px;border-radius:8px;font-size:13.5px;max-width:92%;text-align:center;z-index:14;pointer-events:none}
