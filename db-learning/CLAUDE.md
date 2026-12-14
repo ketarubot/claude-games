@@ -4,7 +4,14 @@
 
 ## 기본 정보
 - 과목 / 시험: 데이터베이스 (2026학년도 2학년 2학기, 박제현T) / 2026-2
-- 게임 파일: `index.html` (파일 하나짜리. Three.js r128(MIT)을 `<script>`로 인라인, 문제 UI는 DOM 오버레이)
+- 게임 파일 (2026-12-14에 HTML/CSS/JS 분리, 상대 경로로 불러오므로 폴더째로 두어야 함):
+  - `index.html` — 뼈대만 (CSS 링크, 스크립트 3개를 아래 순서로 로드)
+  - `css/style.css` — 모든 스타일 (터미널 테마, 3D 스테이지 HUD, 모달)
+  - `js/three.min.js` — Three.js r128 (MIT, 수정 금지)
+  - `js/questions.js` — `QUESTIONS` 문제 데이터 (문제 추가·수정은 여기만)
+  - `js/game.js` — 게임 로직 (홈, 3D 월드, 문제 모달, 결과, 오답노트, 통계, 저장)
+  - 로드 순서: three.min.js → questions.js → game.js (전역 변수로 공유하므로 순서를 바꾸면 안 됨)
+  - 로컬에서 열 때는 `index.html`을 더블클릭해도 되지만, 정적 서버(`python3 -m http.server`)로 여는 쪽이 안전
 - 저장 키: `study-game:db-escape-2026` (바꾸면 사용자 진행 기록이 초기화됨)
 - 자료 출처 (노션, 공개 페이지 `autumn-dichondra-295.notion.site`):
   - 공통 코드 설계: 공통 코드 테이블 / 애플리케이션 로직 / 비즈니스 설계와의 차이점 / 정리
@@ -54,11 +61,11 @@
 - 조작: PC는 WASD/방향키 이동, E·Enter·Space 조사, 문제 창에서 1~4(보기)·Enter(제출/닫기)·Esc(닫기). 휴대폰은 화면 왼쪽 조이스틱 + "조사" 버튼(`pointer:coarse`일 때 조이스틱 표시).
 
 ## 구현 메모
-- 3D: Three.js r128 전역 `THREE`. 코드 위치는 `index.html`의 `/* ---------- 3D 월드 ---------- */` 부근(`build3D`, `update`, `loop`). 벽은 한쪽 면만 그려서 카메라가 방 밖에 있어도 가려지지 않는다. 카메라는 캐릭터를 높은 각도로 따라가며(세로 화면에서는 시야각·높이 확대), 터미널 위에는 번호를 보여 주는 홀로그램 라벨이 떠 있다.
+- 3D: Three.js r128 전역 `THREE`. 코드 위치는 `js/game.js`의 `/* ---------- 3D 월드 ---------- */` 부근(`build3D`, `update`, `loop`). 벽은 한쪽 면만 그려서 카메라가 방 밖에 있어도 가려지지 않는다. 카메라는 캐릭터를 높은 각도로 따라가며(세로 화면에서는 시야각·높이 확대), 터미널 위에는 번호를 보여 주는 홀로그램 라벨이 떠 있다.
 - 충돌: 방 경계 ±10.4, 서버 랙 4개(AABB). 터미널·문 상호작용 거리는 `update()`의 `best` 계산 참고.
 - 방 테마 색(THEMES): 방 1 초록, 방 2 하늘, 방 3 노랑, 방 4 분홍.
 - WebGL을 못 쓰는 환경에서는 안내 문구와 "처음으로" 버튼만 나온다.
-- 문제 데이터: HTML 상단 `const QUESTIONS`. 문제 추가는 해당 방의 `items`에 넣으면 됨(방당 터미널은 최대 14개 배치 — 14개를 넘기면 `ids.slice(0,14)`에서 잘림). 유형: `mcq`, `ox`, `blank`, `kw`, `order`. `unit`은 `code` / `tree` / `hist`.
+- 문제 데이터: `js/questions.js`의 `const QUESTIONS`. 문제 추가는 해당 방의 `items`에 넣으면 됨(방당 터미널은 최대 14개 배치 — 14개를 넘기면 `ids.slice(0,14)`에서 잘림). 유형: `mcq`, `ox`, `blank`, `kw`, `order`. `unit`은 `code` / `tree` / `hist`.
 - 쿼리 결과 문제(행 수, 조상/자손 수)는 SQLite로 직접 실행해 검증함 (카테고리 17행, 폐쇄 테이블 17행 경로 데이터 기준).
 - 저장 구조: `{ rooms:{0:{cleared,best,bestScore,bestTime}}, wrong:["방-문항"], stats:{code:{ok,total},...} }` (2D 버전과 동일해 기존 기록이 이어짐)
 - 저장소 접근은 try/catch, 실패 시 메모리로 진행. `confirm()`은 일부 환경에서 막혀 있어 두 번 눌러 확인하는 `twoStep()`을 씀.
@@ -67,3 +74,4 @@
 ## 변경 기록
 - 2026-12-14: 처음 생성 (4개 방, 56문항, 2D 터미널 화면)
 - 2026-12-14: 3D 방탈출로 변경 (캐릭터 조작, 터미널 자물쇠, 출구 문). 문제 데이터·저장 키·채점 규칙은 그대로
+- 2026-12-14: index.html에서 CSS와 JS를 분리 (css/style.css, js/three.min.js, js/questions.js, js/game.js). 동작은 그대로
