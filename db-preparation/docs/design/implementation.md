@@ -27,3 +27,5 @@
 - `CONCEPT_KB`: docs/concepts 31개 파일을 "출제한 문제" 절만 빼고 game.html에 문자열로 내장(개념 문서를 고치면 재생성 필요). `chatPick`이 질문의 키워드로 상위 4개 개념을 골라(최대 14,000자) 프롬프트에 넣음
 - `chatSend`: `claude.use("sample")`(`getSample` 공유)로 `sample(prompt,{cache:false,onText})` 스트리밍, 최근 4턴을 프롬프트에 포함. 오류: rate_limited/not_granted 안내, 재시도 루프 없음
 - `initChat`: `window.claude`가 있을 때만 카드 표시. 배포본·file://에서는 챗봇 대신 AI_URL 링크만 표시. 게시 전 `declare_capabilities {sample:{}}`(서술 채점과 공유)
+- 대화 영역만 `--f-chat`(Pretendard, jsdelivr CDN, 실패 시 시스템 한글 글꼴)과 밝은 말풍선(AI #f3f0ff / 나 #d8f6ff, 진한 글자색) 사용. 게임 나머지 화면은 픽셀 글꼴 유지
+- 말풍선(.cb)·입력창은 z-index 60으로 CRT 스캔라인 오버레이(body::after, z 50) 위에 그려 줄무늬 없이 표시. 그래서 #app에는 z-index를 두지 않음(스태킹 컨텍스트가 생기면 오버레이 위로 못 올림)
