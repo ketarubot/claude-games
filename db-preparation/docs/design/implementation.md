@@ -26,4 +26,4 @@
 ## 질문 챗봇 (2026-12-15)
 - `CONCEPT_KB`: docs/concepts 31개 파일을 "출제한 문제" 절만 빼고 game.html에 문자열로 내장(개념 문서를 고치면 재생성 필요). `chatPick`이 질문의 키워드로 상위 4개 개념을 골라(최대 14,000자) 프롬프트에 넣음
 - `chatSend`: `claude.use("sample")`(`getSample` 공유)로 `sample(prompt,{cache:false,onText})` 스트리밍, 최근 4턴을 프롬프트에 포함. 오류: rate_limited/not_granted 안내, 재시도 루프 없음
-- `initChat`: `window.claude`가 있을 때만 카드 표시. 배포본·file://에서는 숨김. 게시 전 `declare_capabilities {sample:{}}`(서술 채점과 공유)
+- `initChat`: `window.claude`가 있을 때만 카드 표시. 배포본·file://에서는 챗봇 대신 AI_URL 링크만 표시. 게시 전 `declare_capabilities {sample:{}}`(서술 채점과 공유)
