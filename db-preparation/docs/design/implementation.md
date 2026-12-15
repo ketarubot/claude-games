@@ -30,3 +30,12 @@
 - 대화 영역만 `--f-chat`(Pretendard, jsdelivr CDN, 실패 시 시스템 한글 글꼴)과 밝은 말풍선(AI #f3f0ff / 나 #d8f6ff, 진한 글자색) 사용. 게임 나머지 화면은 픽셀 글꼴 유지
 - 말풍선(.cb)·입력창은 z-index 60으로 CRT 스캔라인 오버레이(body::after, z 50) 위에 그려 줄무늬 없이 표시. 그래서 #app에는 z-index를 두지 않음(스태킹 컨텍스트가 생기면 오버레이 위로 못 올림)
 - 화면 곡률: `body::before` 고정 오버레이(z 100, pointer-events:none)가 `border-radius`(28px, ≤600px에서 16px)와 바깥 `box-shadow:0 0 0 #000`로 모서리를 둥글게 깎음. 볼록 왜곡·내부 음영 없음
+
+## 웨이브·보상·기지 구조 (2026-12-15)
+- 저장: `SAVE.meta = {coins,totalCoins,towers[4],owned,equip{hat,color,prop},dex,ach,seen,stats{kills,bestStreak,essayPass,hadWrong,perfect}}`. `freshSave`/`loadSave`→`fixMeta`가 옛 저장에도 기본값을 채움(저장 키 불변)
+- 데이터 상수(game.html `let RUN=null;` 바로 위): `MON`, `TOWER_DEF/TOWER_COST`, `COLORS`·`ADM`(캐릭터 스프라이트·모자·소품), `ITEMS`, `ACH`, `CARDS`
+- RUN 확장: `maxHp, shield, repairs, comboGuard, boostScore/boostCoin, coins, newAch, wave, waveEnds[], waveCorrect/waveTotal, brk`. `startRun`이 타워 레벨로 시작 HP·방어막을 정하고 `makeWaveEnds`로 웨이브 경계를 만든다(서술은 null)
+- `answer()`가 코인·방어막·콤보 보호·도감·업적을 처리하고, `advance()`가 웨이브 경계에서 `showWaveBreak()`(정비 화면·카드)로 분기. 키보드는 `RUN.brk`가 있으면 1~3/Enter만 처리
+- 캔버스 `frame()`: 대기열(`FX.behind`, `FX.from`), 타워 레벨 점(★ 대신 노란 점), 캐릭터(`drawAdmin`), 방어막 연출(`FX.shield`), 코인 팝업(`FX.gain`)
+- 기지 화면 `<section id="s-base">`: `renderBase`가 탭별(`baseTower/baseStyle/baseDex/baseAch`) DOM 생성. 토스트 `#toasts`
+
