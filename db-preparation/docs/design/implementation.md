@@ -22,3 +22,8 @@
 - Claude 보조: `getSample()`이 `claude.use("sample")`(없으면 null)을 부르고 `askClaudeGrade`가 기준 번호별 `{i,met,reason}` JSON을 받아 체크박스만 미리 채운다(`modelTier:"default"`, `cache:false`, 학생 답은 데이터로 취급). 게시본에는 `sample` 기능 선언이 필요하다. 호출 실패(rate_limited·not_granted)는 안내만 하고 재시도하지 않는다
 - 키 입력: 전역 keydown은 textarea·input·select에서 온 이벤트를 무시한다(서술 입력 중 숫자·O/X·Enter 단축키 방지)
 - 상수: `ESSAY_PASS=0.6`, `AI_URL`(게시본 링크)
+
+## 질문 챗봇 (2026-12-15)
+- `CONCEPT_KB`: docs/concepts 31개 파일을 "출제한 문제" 절만 빼고 game.html에 문자열로 내장(개념 문서를 고치면 재생성 필요). `chatPick`이 질문의 키워드로 상위 4개 개념을 골라(최대 14,000자) 프롬프트에 넣음
+- `chatSend`: `claude.use("sample")`(`getSample` 공유)로 `sample(prompt,{cache:false,onText})` 스트리밍, 최근 4턴을 프롬프트에 포함. 오류: rate_limited/not_granted 안내, 재시도 루프 없음
+- `initChat`: `window.claude`가 있을 때만 카드 표시. 배포본·file://에서는 숨김. 게시 전 `declare_capabilities {sample:{}}`(서술 채점과 공유)
