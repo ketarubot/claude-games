@@ -14,3 +14,11 @@
 - 팔레트·폰트는 `:root` CSS 변수. 모든 박스는 직각 + 두꺼운 테두리 + 계단식 그림자, body::after 로 CRT 스캔라인
 - 캔버스는 내부 320x128 픽셀 해상도(`image-rendering: pixelated`로 확대). 몬스터·타워는 `SPR` 문자 배열 스프라이트, 서버·배경 랙은 `rect()`로 직접 그림. 연출 상태기계 `FX`(approach/wait/kill/hit)는 그대로
 - 결과 화면에 RANK(S/A/B/C/D) 표시, 스테이지 카드는 LEVEL n 라벨
+
+## 서술 연습 (2026-12-15)
+- 데이터: `ESSAYS`(스테이지 그룹 배열, 헬퍼 `E(q,model,rubric[],explain,concept)`)가 `QUESTIONS` 앞에 있다. 로드 시 id `e{n}-{m}`를 붙여 `ESSAY_LIST`, `ESSAY_BY_ID`, `GET_Q(id)`를 만든다. `STAGES_*`·`BY_ID`·보스 풀에는 넣지 않는다
+- 흐름: 메뉴 `renderEssayMenu` → `startEssay` → 기존 `startRun/nextQuestion`(kind `essay`) → `buildAnswerUI`의 essay 분기 `buildEssayUI`(작성) → `buildEssayGrade`(비교·기준 체크) → `answer(ok,0,false,frac)`. `answer`는 essay일 때 `SAVE.essay`에만 기록하고, 미달이면 정답 패널 없이 바로 다음으로 넘어간다
+- 저장: `SAVE.essay = { stats:{c,t}, best:{id:점수}, wrong:[id] }`. 저장 키는 그대로이며 옛 저장에는 `loadSave`가 기본값을 채운다
+- Claude 보조: `getSample()`이 `claude.use("sample")`(없으면 null)을 부르고 `askClaudeGrade`가 기준 번호별 `{i,met,reason}` JSON을 받아 체크박스만 미리 채운다(`modelTier:"default"`, `cache:false`, 학생 답은 데이터로 취급). 게시본에는 `sample` 기능 선언이 필요하다. 호출 실패(rate_limited·not_granted)는 안내만 하고 재시도하지 않는다
+- 키 입력: 전역 keydown은 textarea·input·select에서 온 이벤트를 무시한다(서술 입력 중 숫자·O/X·Enter 단축키 방지)
+- 상수: `ESSAY_PASS=0.6`, `AI_URL`(게시본 링크)
