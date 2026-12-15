@@ -29,3 +29,4 @@
 - `initChat`: `window.claude`가 있을 때만 카드 표시. 배포본·file://에서는 챗봇 대신 AI_URL 링크만 표시. 게시 전 `declare_capabilities {sample:{}}`(서술 채점과 공유)
 - 대화 영역만 `--f-chat`(Pretendard, jsdelivr CDN, 실패 시 시스템 한글 글꼴)과 밝은 말풍선(AI #f3f0ff / 나 #d8f6ff, 진한 글자색) 사용. 게임 나머지 화면은 픽셀 글꼴 유지
 - 말풍선(.cb)·입력창은 z-index 60으로 CRT 스캔라인 오버레이(body::after, z 50) 위에 그려 줄무늬 없이 표시. 그래서 #app에는 z-index를 두지 않음(스태킹 컨텍스트가 생기면 오버레이 위로 못 올림)
+- 화면 곡률: `body::before` 고정 오버레이(z 100, pointer-events:none)가 `border-radius`(28px, ≤600px에서 16px)와 바깥 `box-shadow:0 0 0 #000`로 모서리를 둥글게 깎음. 볼록 왜곡·내부 음영 없음
