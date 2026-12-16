@@ -20,7 +20,7 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
 .combo{color:var(--accent);min-height:1.2em}
 .sent.sit{font-size:18px;font-weight:500}
 .sent{font-size:21px;line-height:1.65;font-weight:600;white-space:pre-line;margin:6px 0 4px;word-break:keep-all}
-.blank{display:inline-block;min-width:110px;border-bottom:3px solid var(--accent);color:transparent;vertical-align:baseline;user-select:none}
+.blank{display:inline-block;min-width:120px;height:1.2em;border-bottom:3px solid var(--accent);color:transparent;vertical-align:baseline;user-select:none}
 .blank.show{color:var(--ink);background:#ffe9a8;border-bottom-color:var(--ok);padding:0 4px;border-radius:4px}
 .q{font-size:13px;color:var(--dim);font-weight:700;letter-spacing:.5px;margin-bottom:8px}
 .choices{display:grid;gap:10px;margin-top:18px}
@@ -44,6 +44,19 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
 .wl li{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5;background:#fff}
 .wl b{display:block;font-size:15px}
 .hidden{display:none}
+.lv{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--ink);color:#fff;margin-left:8px;letter-spacing:.3px}
+.lv.l1{background:#d9455f}.lv.l2{background:#e8892b}.lv.l3{background:#3b6cf0}.lv.l4{background:#2fa56a}
+.pattern{font-size:22px;font-weight:700;letter-spacing:2px;margin:16px 0 4px;font-family:ui-monospace,Menlo,Consolas,monospace;word-spacing:6px;min-height:1.4em}
+.pattern small{font:600 13px var(--f);letter-spacing:0;color:var(--dim);word-spacing:0}
+.inrow{display:flex;gap:8px;margin-top:10px}
+.inrow input{flex:1;min-width:0;font:inherit;font-size:18px;font-weight:600;padding:13px 14px;border-radius:12px;border:2px solid var(--line);background:#fff;color:var(--ink)}
+.inrow input:focus{outline:none;border-color:var(--ink)}
+.inrow .btn{padding:13px 18px}
+.msg{min-height:1.4em;margin-top:8px;font-size:14px;font-weight:700;color:var(--bad)}
+.shake{animation:sh .3s}
+@keyframes sh{20%{transform:translateX(-6px)}60%{transform:translateX(6px)}}
+.legend{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--bg);font-size:13px;line-height:1.7;color:var(--dim)}
+.legend b{color:var(--ink)}
 </style>
 </head>
 <body>
@@ -52,7 +65,7 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
 
   <section id="home">
     <h1>Everyday Expressions 퀴즈</h1>
-    <p class="sub">예문의 빈칸에 알맞은 표현을 고르세요.<br>범위는 단어장의 <b>25개 표현</b>이고, 문제마다 예문 2개 중 하나가 랜덤으로 나와요.</p>
+    <p class="sub">예문의 빈칸에 알맞은 표현을 고르세요.<br>범위는 단어장의 <b>25개 표현</b>이에요.<br>처음엔 보기 없이 <b>직접 입력</b>하고, 막히면 힌트를 눌러 난이도를 낮출 수 있어요.</p>
     <div class="card">
       <div class="menu">
         <button class="btn accent" id="startAll">전체 도전 (25문제)</button>
@@ -61,6 +74,7 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
         <button class="btn ghost" id="startWrong">틀린 문제만 다시 풀기</button>
         <a class="btn ghost" href="vocab.html">📖 단어장 보기</a>
       </div>
+      <div class="legend"><b>난이도 1</b> 힌트 없음 · 직접 입력 (4점)<br><b>난이도 2</b> 첫 글자 제공 · 직접 입력 (3점)<br><b>난이도 3</b> 첫 글자 + 단어 수 제공 · 직접 입력 (2점)<br><b>난이도 4</b> 보기 4개 중 선택 (1점)<br>힌트를 한 번 누를 때마다 난이도가 1씩 낮아지고, 푼 난이도만큼 점수를 얻어요.</div>
       <div class="stat"><span>최고 점수 <b id="best">-</b></span><span>·</span><span>오답 노트 <b id="wcount">0</b>개</span></div>
     </div>
   </section>
@@ -69,12 +83,18 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
     <div class="hud"><span id="prog">1 / 25</span><span class="combo" id="combo"></span><span>점수 <b id="pts">0</b></span></div>
     <div class="bar"><i id="barfill"></i></div>
     <div class="card">
-      <div class="q" id="qlabel">빈칸에 알맞은 표현은?</div>
+      <div class="q"><span id="qlabel">빈칸에 알맞은 표현은?</span><span class="lv" id="lv"></span></div>
       <div class="sent" id="sent"></div>
-      <div class="choices" id="choices"></div>
+      <div id="typed">
+        <div class="pattern" id="pattern"></div>
+        <div class="inrow"><input id="ans" type="text" autocomplete="off" autocapitalize="off" autocorrect="off" spellcheck="false" placeholder="영어 표현을 입력하세요"><button class="btn accent" id="submit">확인</button></div>
+        <div class="msg" id="msg"></div>
+      </div>
+      <div class="choices hidden" id="choices"></div>
       <div class="fb hidden" id="fb"></div>
       <div class="row">
-        <button class="btn ghost" id="hint">50:50 (<span id="hl">3</span>)</button>
+        <button class="btn ghost" id="hint">💡 힌트 (난이도 ↓)</button>
+        <button class="btn ghost" id="giveup">모르겠어요</button>
         <button class="btn accent hidden" id="next">다음 ▶</button>
       </div>
     </div>
@@ -83,7 +103,8 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
   <section id="end" class="hidden">
     <div class="card" style="text-align:center">
       <div class="q">RESULT</div>
-      <div class="score"><span id="rs">0</span><small style="font-size:24px;color:var(--dim)"> / <span id="rt">0</span></small></div>
+      <div class="score"><span id="rs">0</span><small style="font-size:24px;color:var(--dim)"> / <span id="rt">0</span>점</small></div>
+      <div style="color:var(--dim);font-size:14px;margin-bottom:6px">정답 <b id="rc">0</b> / <span id="rn">0</span>문제</div>
       <div class="rank" id="rank"></div>
       <div class="row">
         <button class="btn accent" id="again">다시 도전</button>
@@ -106,7 +127,10 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const show = id => ["home", "play", "end"].forEach(s => $(s).classList.toggle("hidden", s !== id));
 
-let kind = "blank", queue, qi, pts, combo, hints, answered, curr, wrongRun, mode;
+let kind = "blank", queue, qi, pts, corr, combo, answered, curr, wrongRun, mode, level, opts;
+
+const norm = t => t.toLowerCase().replace(/[’']/g, "").replace(/[-–—]/g, " ").replace(/[^a-z0-9 ]/g, " ").replace(/\s+/g, " ").trim().replace(/^(a|an) /, "").replace(/somebody/g, "someone");
+const accepted = w => new Set([w.en, ...w.ex.map(e => e.match(/\[\[(.+?)\]\]/)[1])].map(norm));
 
 function refreshHome() {
   $("best").textContent = load(KEY_B + "-all", null) ?? "-";
@@ -116,8 +140,8 @@ function refreshHome() {
 }
 
 function start(m, ids) {
-  mode = m; kind = m === "sit" ? "sit" : "blank"; queue = ids; qi = 0; pts = 0; combo = 0; hints = 3; wrongRun = [];
-  $("hl").textContent = hints; $("hint").disabled = false;
+  mode = m; kind = m === "sit" ? "sit" : "blank";
+  queue = ids; qi = 0; pts = 0; corr = 0; combo = 0; wrongRun = [];
   show("play"); ask();
 }
 
@@ -131,51 +155,92 @@ function ask() {
   } else {
     const ex = w.ex[Math.floor(Math.random() * w.ex.length)];
     const m = ex.match(/\[\[(.+?)\]\]/);
-    curr = { wid, exi: w.ex.indexOf(ex) };
-    html = esc(ex).replace(/\[\[.+?\]\]/, "<span class='blank' id='blank'>" + esc(m[1]) + "</span>");
+    curr = { wid, exi: w.ex.indexOf(ex), blank: m[1] };
+    html = esc(ex).replace(/\[\[.+?\]\]/, "<span class='blank' id='blank'></span>");
     others = shuffle(W.map((_, i) => i).filter(i => i !== wid)).slice(0, 3);
   }
+  opts = shuffle([wid, ...others]);
   $("qlabel").textContent = kind === "sit" ? "이 상황에 알맞은 표현은?" : "빈칸에 알맞은 표현은?";
   $("sent").className = "sent" + (kind === "sit" ? " sit" : "");
   $("sent").innerHTML = html;
-  const opts = shuffle([wid, ...others]);
   $("choices").innerHTML = opts.map((id, i) => `<button class="ch" data-id="${id}"><kbd>${i + 1}</kbd><span>${esc(W[id].en)}</span></button>`).join("");
-  $("choices").querySelectorAll(".ch").forEach(b => b.onclick = () => pick(+b.dataset.id));
+  $("choices").querySelectorAll(".ch").forEach(b => b.onclick = () => pickChoice(+b.dataset.id));
   $("fb").classList.add("hidden"); $("next").classList.add("hidden");
-  $("hint").classList.remove("hidden"); $("hint").disabled = hints === 0;
+  $("ans").value = ""; $("msg").textContent = "";
   $("prog").textContent = `${qi + 1} / ${queue.length}`;
   $("barfill").style.width = (qi / queue.length * 100) + "%";
   $("pts").textContent = pts;
   $("combo").textContent = combo >= 2 ? `🔥 ${combo} COMBO` : "";
+  setLevel(1);
 }
 
-function pick(id) {
-  if (answered) return; answered = true;
-  const ok = id === curr.wid;
+function pattern(w, lv) {
+  const first = w.en.trim()[0];
+  if (lv === 2) return `첫 글자 <b>${esc(first)}</b>`;
+  const words = w.en.trim().split(/\s+/);
+  return words.map((x, i) => i === 0 ? esc(first) + "___" : "____").join(" ") + ` <small>(${words.length}단어)</small>`;
+}
+
+function setLevel(l) {
+  level = l;
+  const lv = $("lv"); lv.textContent = "난이도 " + l; lv.className = "lv l" + l;
+  const typed = l < 4;
+  $("typed").classList.toggle("hidden", !typed);
+  $("choices").classList.toggle("hidden", typed);
+  $("pattern").innerHTML = l >= 2 && l <= 3 ? pattern(W[curr.wid], l) : "";
+  $("pattern").classList.toggle("hidden", !(l >= 2 && l <= 3));
+  $("hint").classList.toggle("hidden", l === 4);
+  $("hint").textContent = l === 4 ? "" : `💡 힌트 (난이도 ${l} → ${l + 1})`;
+  $("giveup").classList.toggle("hidden", l === 4);
+  if (typed) setTimeout(() => $("ans").focus({ preventScroll: true }), 0);
+}
+
+function hint() {
+  if (answered || level >= 4) return;
+  $("msg").textContent = "";
+  setLevel(level + 1);
+}
+
+function submit() {
+  if (answered || level === 4) return;
+  const v = norm($("ans").value);
+  if (!v) return;
+  if (accepted(W[curr.wid]).has(v)) finishQ(true, $("ans").value.trim());
+  else {
+    $("msg").textContent = "아쉬워요, 다시 입력해 보세요. 막히면 힌트를 눌러요!";
+    $("ans").classList.remove("shake"); void $("ans").offsetWidth; $("ans").classList.add("shake");
+    $("ans").select();
+  }
+}
+
+function pickChoice(id) {
+  if (answered) return;
   const btns = [...$("choices").children];
   btns.forEach(b => { b.disabled = true; if (+b.dataset.id === curr.wid) b.classList.add("ok"); else if (+b.dataset.id === id) b.classList.add("bad"); });
-  if ($("blank")) $("blank").classList.add("show");
+  finishQ(id === curr.wid);
+}
+
+function finishQ(ok) {
+  answered = true;
   const w = W[curr.wid];
+  const bl = $("blank");
+  if (bl) { bl.textContent = curr.blank; bl.classList.add("show"); }
   let wrong = load(KEY_W, []);
-  if (ok) { combo++; pts++; wrong = wrong.filter(x => x !== curr.wid); }
+  const gain = ok ? 5 - level : 0;
+  if (ok) { combo++; corr++; pts += gain; wrong = wrong.filter(x => x !== curr.wid); }
   else { combo = 0; wrongRun.push(curr.wid); if (!wrong.includes(curr.wid)) wrong.push(curr.wid); }
   save(KEY_W, wrong);
   const fb = $("fb");
   fb.className = "fb " + (ok ? "ok" : "bad");
-  fb.innerHTML = `<strong>${ok ? "정답! 🎉" : "아쉬워요 😢"} ${esc(w.en)}</strong>${esc(w.ko)}<div class="tr">${kind === "sit" ? "💬 " + esc(w.sit.exp) : "🇰🇷 " + esc(w.tr[curr.exi])}</div>${w.note ? `<br><small style="color:var(--dim)">💡 ${esc(w.note)}</small>` : ""}`;
+  const head = ok ? `정답! 🎉 +${gain}점 (난이도 ${level}에서 정답)` : "아쉬워요 😢";
+  fb.innerHTML = `<strong>${head}<br>${esc(w.en)}</strong>${esc(w.ko)}<div class="tr">${kind === "sit" ? "💬 " + esc(w.sit.exp) : "🇰🇷 " + esc(w.tr[curr.exi])}</div>${w.note ? `<br><small style="color:var(--dim)">💡 ${esc(w.note)}</small>` : ""}`;
   $("pts").textContent = pts;
   $("combo").textContent = combo >= 2 ? `🔥 ${combo} COMBO` : "";
-  $("hint").classList.add("hidden");
+  $("typed").classList.add("hidden");
+  $("hint").classList.add("hidden"); $("giveup").classList.add("hidden");
   $("next").classList.remove("hidden");
   $("next").textContent = qi === queue.length - 1 ? "결과 보기 ▶" : "다음 ▶";
   $("next").focus({ preventScroll: true });
-}
-
-function useHint() {
-  if (answered || hints === 0) return;
-  hints--; $("hl").textContent = hints; $("hint").disabled = hints === 0;
-  const wrongs = shuffle([...$("choices").children].filter(b => +b.dataset.id !== curr.wid && !b.classList.contains("out"))).slice(0, 2);
-  wrongs.forEach(b => { b.classList.add("out"); b.disabled = true; });
 }
 
 function next() {
@@ -185,9 +250,9 @@ function next() {
 function finish() {
   show("end");
   const t = queue.length;
-  $("rs").textContent = pts; $("rt").textContent = t;
-  const r = pts / t;
-  $("rank").textContent = r === 1 ? "🏆 PERFECT! 완벽해요" : r >= .8 ? "🥇 훌륭해요!" : r >= .6 ? "🥈 좋아요, 조금만 더!" : "🥉 단어장을 한 번 더 훑어볼까요?";
+  $("rs").textContent = pts; $("rt").textContent = t * 4; $("rc").textContent = corr; $("rn").textContent = t;
+  const r = pts / (t * 4);
+  $("rank").textContent = r >= .9 ? "🏆 완벽해요! 거의 다 외웠네요" : r >= .6 ? "🥇 훌륭해요!" : r >= .35 ? "🥈 좋아요, 조금만 더!" : "🥉 단어장을 한 번 더 훑어볼까요?";
   if (mode === "all" || mode === "quick" || mode === "sit") { const bk = KEY_B + "-" + mode, b = load(bk, null); if (b === null || pts > b) save(bk, pts); }
   $("wtitle").textContent = wrongRun.length ? `이번에 틀린 표현 (${wrongRun.length})` : "";
   $("wlist").innerHTML = [...new Set(wrongRun)].map(i => `<li><b>${esc(W[i].en)}</b>${esc(W[i].ko)}</li>`).join("");
@@ -203,11 +268,15 @@ $("startWrong").onclick = () => start("wrong", shuffle(load(KEY_W, [])));
 $("again").onclick = () => start(mode === "wrong" ? "all" : mode, mode === "quick" ? shuffle(all()).slice(0, 10) : shuffle(all()));
 $("retryWrong").onclick = () => start("wrong", shuffle(load(KEY_W, [])));
 $("toHome").onclick = () => { refreshHome(); show("home"); };
-$("hint").onclick = useHint;
+$("hint").onclick = hint;
+$("giveup").onclick = () => { if (!answered) finishQ(false); };
+$("submit").onclick = submit;
+$("ans").addEventListener("keydown", e => { if (e.key === "Enter") { e.preventDefault(); submit(); } });
 $("next").onclick = next;
 document.addEventListener("keydown", e => {
   if ($("play").classList.contains("hidden")) return;
-  if (!answered && /^[1-4]$/.test(e.key)) { const b = $("choices").children[+e.key - 1]; if (b && !b.disabled) b.click(); }
+  if (e.target === $("ans")) return;
+  if (!answered && level === 4 && /^[1-4]$/.test(e.key)) { const b = $("choices").children[+e.key - 1]; if (b && !b.disabled) b.click(); }
   else if (answered && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); next(); }
 });
 refreshHome(); show("home");
