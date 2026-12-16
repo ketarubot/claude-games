@@ -71,11 +71,12 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
         <button class="btn accent" id="startAll">전체 도전 (25문제)</button>
         <button class="btn" id="startSit">상황 문제 (25문제)</button>
         <button class="btn" id="startQuick">빠르게 10문제</button>
-        <button class="btn ghost" id="startWrong">틀린 문제만 다시 풀기</button>
+        <button class="btn ghost" id="startWrong">예문 복습 (오답 + 난이도 4) <span id="nw">0</span>개</button>
+        <button class="btn ghost" id="startWrongSit">상황 복습 (오답 + 난이도 4) <span id="nws">0</span>개</button>
         <a class="btn ghost" href="vocab.html">📖 단어장 보기</a>
       </div>
       <div class="legend"><b>난이도 1</b> 힌트 없음 · 직접 입력 (4점)<br><b>난이도 2</b> 첫 글자 제공 · 직접 입력 (3점)<br><b>난이도 3</b> 첫 글자 + 단어 수 제공 · 직접 입력 (2점)<br><b>난이도 4</b> 보기 4개 중 선택 (1점)<br>힌트를 한 번 누를 때마다 난이도가 1씩 낮아지고, 푼 난이도만큼 점수를 얻어요.</div>
-      <div class="stat"><span>최고 점수 <b id="best">-</b></span><span>·</span><span>오답 노트 <b id="wcount">0</b>개</span></div>
+      <div class="stat"><span>최고 점수 <b id="best">-</b></span><span>·</span><span>복습 노트 <b id="wcount">0</b>개</span></div>
     </div>
   </section>
 
@@ -108,7 +109,7 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
       <div class="rank" id="rank"></div>
       <div class="row">
         <button class="btn accent" id="again">다시 도전</button>
-        <button class="btn ghost" id="retryWrong">틀린 것만 복습</button>
+        <button class="btn ghost" id="retryWrong">복습할 것만 다시</button>
       </div>
       <div class="row"><button class="btn ghost" id="toHome">처음으로</button><a class="btn ghost" href="vocab.html">📖 단어장</a></div>
     </div>
@@ -120,7 +121,8 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
 <script>
 const W = window.WORDS;
 const $ = id => document.getElementById(id);
-const KEY_W = "ep-wrong", KEY_B = "ep-best";
+const KEY_B = "ep-best";
+const wkey = k => k === "sit" ? "ep-wrong-sit" : "ep-wrong";
 const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
 const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
 const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
@@ -134,13 +136,13 @@ const accepted = w => new Set([w.en, ...w.ex.map(e => e.match(/\[\[(.+?)\]\]/)[1
 
 function refreshHome() {
   $("best").textContent = load(KEY_B + "-all", null) ?? "-";
-  const n = load(KEY_W, []).length;
-  $("wcount").textContent = n;
-  $("startWrong").disabled = n === 0;
+  const n = load(wkey("blank"), []).length, ns = load(wkey("sit"), []).length;
+  $("wcount").textContent = n + ns; $("nw").textContent = n; $("nws").textContent = ns;
+  $("startWrong").disabled = n === 0; $("startWrongSit").disabled = ns === 0;
 }
 
 function start(m, ids) {
-  mode = m; kind = m === "sit" ? "sit" : "blank";
+  mode = m; kind = m === "sit" || m === "wrongsit" ? "sit" : "blank";
   queue = ids; qi = 0; pts = 0; corr = 0; combo = 0; wrongRun = [];
   show("play"); ask();
 }
@@ -225,11 +227,13 @@ function finishQ(ok) {
   const w = W[curr.wid];
   const bl = $("blank");
   if (bl) { bl.textContent = curr.blank; bl.classList.add("show"); }
-  let wrong = load(KEY_W, []);
+  let wrong = load(wkey(kind), []);
   const gain = ok ? 5 - level : 0;
-  if (ok) { combo++; corr++; pts += gain; wrong = wrong.filter(x => x !== curr.wid); }
+  if (ok) { combo++; corr++; pts += gain;
+    if (level === 4) { wrongRun.push(curr.wid); if (!wrong.includes(curr.wid)) wrong.push(curr.wid); }
+    else wrong = wrong.filter(x => x !== curr.wid); }
   else { combo = 0; wrongRun.push(curr.wid); if (!wrong.includes(curr.wid)) wrong.push(curr.wid); }
-  save(KEY_W, wrong);
+  save(wkey(kind), wrong);
   const fb = $("fb");
   fb.className = "fb " + (ok ? "ok" : "bad");
   const head = ok ? `정답! 🎉 +${gain}점 (난이도 ${level}에서 정답)` : "아쉬워요 😢";
@@ -254,9 +258,9 @@ function finish() {
   const r = pts / (t * 4);
   $("rank").textContent = r >= .9 ? "🏆 완벽해요! 거의 다 외웠네요" : r >= .6 ? "🥇 훌륭해요!" : r >= .35 ? "🥈 좋아요, 조금만 더!" : "🥉 단어장을 한 번 더 훑어볼까요?";
   if (mode === "all" || mode === "quick" || mode === "sit") { const bk = KEY_B + "-" + mode, b = load(bk, null); if (b === null || pts > b) save(bk, pts); }
-  $("wtitle").textContent = wrongRun.length ? `이번에 틀린 표현 (${wrongRun.length})` : "";
+  $("wtitle").textContent = wrongRun.length ? `이번에 복습할 표현 (${new Set(wrongRun).size}) — 오답, 난이도 4에서 맞힌 문제` : "";
   $("wlist").innerHTML = [...new Set(wrongRun)].map(i => `<li><b>${esc(W[i].en)}</b>${esc(W[i].ko)}</li>`).join("");
-  $("retryWrong").disabled = load(KEY_W, []).length === 0;
+  $("retryWrong").disabled = load(wkey(kind), []).length === 0;
   $("barfill").style.width = "100%";
 }
 
@@ -264,9 +268,10 @@ const all = () => W.map((_, i) => i);
 $("startAll").onclick = () => start("all", shuffle(all()));
 $("startSit").onclick = () => start("sit", shuffle(all()));
 $("startQuick").onclick = () => start("quick", shuffle(all()).slice(0, 10));
-$("startWrong").onclick = () => start("wrong", shuffle(load(KEY_W, [])));
-$("again").onclick = () => start(mode === "wrong" ? "all" : mode, mode === "quick" ? shuffle(all()).slice(0, 10) : shuffle(all()));
-$("retryWrong").onclick = () => start("wrong", shuffle(load(KEY_W, [])));
+$("startWrong").onclick = () => start("wrong", shuffle(load(wkey("blank"), [])));
+$("startWrongSit").onclick = () => start("wrongsit", shuffle(load(wkey("sit"), [])));
+$("again").onclick = () => start(mode === "wrong" ? "all" : mode === "wrongsit" ? "sit" : mode, mode === "quick" ? shuffle(all()).slice(0, 10) : shuffle(all()));
+$("retryWrong").onclick = () => start(kind === "sit" ? "wrongsit" : "wrong", shuffle(load(wkey(kind), [])));
 $("toHome").onclick = () => { refreshHome(); show("home"); };
 $("hint").onclick = hint;
 $("giveup").onclick = () => { if (!answered) finishQ(false); };
