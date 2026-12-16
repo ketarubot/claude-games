@@ -18,6 +18,7 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
 .bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:16px}
 .bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
 .combo{color:var(--accent);min-height:1.2em}
+.sent.sit{font-size:18px;font-weight:500}
 .sent{font-size:21px;line-height:1.65;font-weight:600;white-space:pre-line;margin:6px 0 4px;word-break:keep-all}
 .blank{display:inline-block;min-width:110px;border-bottom:3px solid var(--accent);color:transparent;vertical-align:baseline;user-select:none}
 .blank.show{color:var(--ink);background:#ffe9a8;border-bottom-color:var(--ok);padding:0 4px;border-radius:4px}
@@ -55,6 +56,7 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
     <div class="card">
       <div class="menu">
         <button class="btn accent" id="startAll">전체 도전 (25문제)</button>
+        <button class="btn" id="startSit">상황 문제 (25문제)</button>
         <button class="btn" id="startQuick">빠르게 10문제</button>
         <button class="btn ghost" id="startWrong">틀린 문제만 다시 풀기</button>
         <a class="btn ghost" href="vocab.html">📖 단어장 보기</a>
@@ -67,7 +69,7 @@ h1{font-size:30px;margin:4px 0 6px;letter-spacing:-.5px}
     <div class="hud"><span id="prog">1 / 25</span><span class="combo" id="combo"></span><span>점수 <b id="pts">0</b></span></div>
     <div class="bar"><i id="barfill"></i></div>
     <div class="card">
-      <div class="q">빈칸에 알맞은 표현은?</div>
+      <div class="q" id="qlabel">빈칸에 알맞은 표현은?</div>
       <div class="sent" id="sent"></div>
       <div class="choices" id="choices"></div>
       <div class="fb hidden" id="fb"></div>
@@ -104,17 +106,17 @@ const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { c
 const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
 const show = id => ["home", "play", "end"].forEach(s => $(s).classList.toggle("hidden", s !== id));
 
-let queue, qi, pts, combo, hints, answered, curr, wrongRun, mode;
+let kind = "blank", queue, qi, pts, combo, hints, answered, curr, wrongRun, mode;
 
 function refreshHome() {
-  $("best").textContent = load(KEY_B, null) ?? "-";
+  $("best").textContent = load(KEY_B + "-all", null) ?? "-";
   const n = load(KEY_W, []).length;
   $("wcount").textContent = n;
   $("startWrong").disabled = n === 0;
 }
 
 function start(m, ids) {
-  mode = m; queue = ids; qi = 0; pts = 0; combo = 0; hints = 3; wrongRun = [];
+  mode = m; kind = m === "sit" ? "sit" : "blank"; queue = ids; qi = 0; pts = 0; combo = 0; hints = 3; wrongRun = [];
   $("hl").textContent = hints; $("hint").disabled = false;
   show("play"); ask();
 }
@@ -122,13 +124,21 @@ function start(m, ids) {
 function ask() {
   answered = false;
   const wid = queue[qi], w = W[wid];
-  const ex = w.ex[Math.floor(Math.random() * w.ex.length)];
-  const m = ex.match(/\[\[(.+?)\]\]/);
-  const exi = w.ex.indexOf(ex);
-  curr = { wid, exi, answerText: m[1], full: ex.replace(/\[\[(.+?)\]\]/, "<span class='hl'>$1</span>") };
-  const html = esc(ex).replace(/\[\[.+?\]\]/, "<span class='blank' id='blank'>" + esc(m[1]) + "</span>");
+  let html, others;
+  if (kind === "sit") {
+    curr = { wid, exi: -1 };
+    html = esc(w.sit.q); others = w.sit.d;
+  } else {
+    const ex = w.ex[Math.floor(Math.random() * w.ex.length)];
+    const m = ex.match(/\[\[(.+?)\]\]/);
+    curr = { wid, exi: w.ex.indexOf(ex) };
+    html = esc(ex).replace(/\[\[.+?\]\]/, "<span class='blank' id='blank'>" + esc(m[1]) + "</span>");
+    others = shuffle(W.map((_, i) => i).filter(i => i !== wid)).slice(0, 3);
+  }
+  $("qlabel").textContent = kind === "sit" ? "이 상황에 알맞은 표현은?" : "빈칸에 알맞은 표현은?";
+  $("sent").className = "sent" + (kind === "sit" ? " sit" : "");
   $("sent").innerHTML = html;
-  const opts = shuffle([wid, ...shuffle(W.map((_, i) => i).filter(i => i !== wid)).slice(0, 3)]);
+  const opts = shuffle([wid, ...others]);
   $("choices").innerHTML = opts.map((id, i) => `<button class="ch" data-id="${id}"><kbd>${i + 1}</kbd><span>${esc(W[id].en)}</span></button>`).join("");
   $("choices").querySelectorAll(".ch").forEach(b => b.onclick = () => pick(+b.dataset.id));
   $("fb").classList.add("hidden"); $("next").classList.add("hidden");
@@ -144,7 +154,7 @@ function pick(id) {
   const ok = id === curr.wid;
   const btns = [...$("choices").children];
   btns.forEach(b => { b.disabled = true; if (+b.dataset.id === curr.wid) b.classList.add("ok"); else if (+b.dataset.id === id) b.classList.add("bad"); });
-  $("blank").classList.add("show");
+  if ($("blank")) $("blank").classList.add("show");
   const w = W[curr.wid];
   let wrong = load(KEY_W, []);
   if (ok) { combo++; pts++; wrong = wrong.filter(x => x !== curr.wid); }
@@ -152,7 +162,7 @@ function pick(id) {
   save(KEY_W, wrong);
   const fb = $("fb");
   fb.className = "fb " + (ok ? "ok" : "bad");
-  fb.innerHTML = `<strong>${ok ? "정답! 🎉" : "아쉬워요 😢"} ${esc(w.en)}</strong>${esc(w.ko)}<div class="tr">🇰🇷 ${esc(w.tr[curr.exi])}</div>${w.note ? `<br><small style="color:var(--dim)">💡 ${esc(w.note)}</small>` : ""}`;
+  fb.innerHTML = `<strong>${ok ? "정답! 🎉" : "아쉬워요 😢"} ${esc(w.en)}</strong>${esc(w.ko)}<div class="tr">${kind === "sit" ? "💬 " + esc(w.sit.exp) : "🇰🇷 " + esc(w.tr[curr.exi])}</div>${w.note ? `<br><small style="color:var(--dim)">💡 ${esc(w.note)}</small>` : ""}`;
   $("pts").textContent = pts;
   $("combo").textContent = combo >= 2 ? `🔥 ${combo} COMBO` : "";
   $("hint").classList.add("hidden");
@@ -178,7 +188,7 @@ function finish() {
   $("rs").textContent = pts; $("rt").textContent = t;
   const r = pts / t;
   $("rank").textContent = r === 1 ? "🏆 PERFECT! 완벽해요" : r >= .8 ? "🥇 훌륭해요!" : r >= .6 ? "🥈 좋아요, 조금만 더!" : "🥉 단어장을 한 번 더 훑어볼까요?";
-  if (mode !== "wrong") { const b = load(KEY_B, null); if (b === null || pts > b) save(KEY_B, pts); }
+  if (mode === "all" || mode === "quick" || mode === "sit") { const bk = KEY_B + "-" + mode, b = load(bk, null); if (b === null || pts > b) save(bk, pts); }
   $("wtitle").textContent = wrongRun.length ? `이번에 틀린 표현 (${wrongRun.length})` : "";
   $("wlist").innerHTML = [...new Set(wrongRun)].map(i => `<li><b>${esc(W[i].en)}</b>${esc(W[i].ko)}</li>`).join("");
   $("retryWrong").disabled = load(KEY_W, []).length === 0;
@@ -187,6 +197,7 @@ function finish() {
 
 const all = () => W.map((_, i) => i);
 $("startAll").onclick = () => start("all", shuffle(all()));
+$("startSit").onclick = () => start("sit", shuffle(all()));
 $("startQuick").onclick = () => start("quick", shuffle(all()).slice(0, 10));
 $("startWrong").onclick = () => start("wrong", shuffle(load(KEY_W, [])));
 $("again").onclick = () => start(mode === "wrong" ? "all" : mode, mode === "quick" ? shuffle(all()).slice(0, 10) : shuffle(all()));
