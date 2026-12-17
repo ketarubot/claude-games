@@ -41,3 +41,4 @@
 
 - HARD(2026-12-17): `HARD`(레벨별 `items`, 헬퍼 `S(q,answers,explain,concept)`), `HARD_LIST/HARD_BY_ID`, `GET_Q`가 HARD도 해석. 채점 `shortOk(q,input)`(`shortNorm`). UI `buildShortUI`, 실행 `startHard(li)`(RUN.kind="hard", 1웨이브), 메뉴 `renderHardMenu`
 - 저장 `SAVE.hard = {rec:{레벨:{best,attempts,cleared}}, stats:{레벨:{c,t}}}` — `loadSave`가 없으면 기본값으로 채움(저장 키 불변). 해설 노트는 HARD 문제를 스테이지 필터(레벨)와 오답 필터에 포함
+- EXPLAIN 사전(2026-12-17): `DICT_TABS`(탭별 items: n/g/s/d/x/sup), `renderDict`, 화면 `<section id="s-dict">`. 저장 `SAVE.dict.unsure`(키 "탭:항목", 없으면 기본값으로 채움, 저장 키 불변)

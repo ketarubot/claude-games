@@ -112,6 +112,21 @@ pre.code{background:#07041a;border:3px solid var(--line2);padding:10px;overflow:
 input.short-in{flex:1 1 220px;min-width:0;position:relative;z-index:60;background:#f3f0ff;color:#1a1240;border:3px solid var(--cyan);border-radius:0;padding:11px 12px;font-family:var(--f-chat);font-size:17px;box-shadow:4px 4px 0 #000}
 input.short-in:focus{outline:none;border-color:var(--yellow)}
 input.short-in::placeholder{color:#6a5fa8}
+/* EXPLAIN 사전 */
+.dgrid{display:grid;grid-template-columns:repeat(auto-fit,minmax(290px,1fr));gap:10px}
+.dcard{background:var(--panel2);border:3px solid var(--line2);padding:10px 12px;box-shadow:4px 4px 0 #000;font-size:14px;line-height:1.65;cursor:default}
+.dcard.good{border-left:8px solid var(--green)} .dcard.mid{border-left:8px solid var(--yellow)} .dcard.bad{border-left:8px solid var(--red,#ff5470)}
+.dcard.unsure{outline:3px dashed var(--yellow)}
+.dcard .dn{font-family:var(--f-code,monospace);font-size:16px;font-weight:700;color:var(--cyan);overflow-wrap:anywhere}
+.dcard .ds{font-weight:700;margin:2px 0 4px}
+.dcard .dd{color:var(--dim);font-size:13px}
+.dcard .dx{font-size:12.5px;margin-top:6px;color:var(--text)}
+.dcard.hide{cursor:pointer}
+.dcard.hide .dbody{display:none}
+.dcard.hide::after{content:"눌러서 뜻 확인";display:block;color:var(--dim);font-size:12px;margin-top:4px}
+.dcard .dm{display:flex;gap:6px;margin-top:8px}
+.dcard .dm .btn{padding:4px 8px;font-size:12px}
+.dlegend{font-size:12px;color:var(--dim);margin:0 0 10px}
 /* base / reward */
 .coinbar{font-family:var(--f-px);font-size:11px;color:var(--yellow);text-shadow:2px 2px 0 #000}
 .base-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -219,6 +234,7 @@ details.note[open]{border-color:var(--cyan)}
   </div>
   <div class="row" style="margin-bottom:12px">
     <button class="btn" id="b-notes">📖 해설 노트</button>
+    <button class="btn" id="b-dict">🔎 EXPLAIN 사전</button>
     <button class="btn" id="b-review">🗒️ 오답노트 <span id="wrongCount"></span></button>
     <button class="btn danger" id="b-reset">기록 초기화</button>
   </div>
@@ -310,6 +326,24 @@ details.note[open]{border-color:var(--cyan)}
 </section>
 
 <!-- 해설 노트 -->
+<section id="s-dict">
+  <div class="topbar">
+    <button class="btn" id="d-back">← 뒤로</button>
+    <h2 style="margin:0">🔎 EXPLAIN 사전</h2>
+  </div>
+  <div class="card">
+    <p class="sub" style="margin:0 0 8px">EXPLAIN 결과의 <b>type · Extra · select_type · 주요 컬럼</b> 값을 한곳에 정리했어요. 내용은 수업 자료(인덱스 단원) 기준이고, 자료에 없는 설명은 (보충)으로 표시했어요.</p>
+    <div class="tabs" id="dTabs"></div>
+    <div class="row" style="align-items:center">
+      <label class="chk"><input type="checkbox" id="d-hide"> 뜻 가리기(암기 모드)</label>
+      <label class="chk"><input type="checkbox" id="d-unsure"> 헷갈리는 것만</label>
+      <button class="btn" id="d-shuffle">🔀 섞기</button>
+      <span class="sub" style="margin:0" id="d-count"></span>
+    </div>
+  </div>
+  <p class="dlegend" id="dLegend"></p>
+  <div class="dgrid" id="dList"></div>
+</section>
 <section id="s-notes">
   <div class="topbar">
     <button class="btn" id="n-back">← 뒤로</button>
@@ -815,13 +849,14 @@ const MONSTERS = ["🐌","🐢","🕷️","🦠","🐛","👾","🧟","👹"];
 const SAVE_KEY = "study-game:" + QUESTIONS.id;
 let memSave = null;
 function metaDef(){ return { coins:0, totalCoins:0, towers:[0,0,0,0], owned:{}, equip:{hat:"none",color:"blue",prop:"none"}, dex:{}, ach:{}, seen:{}, stats:{kills:0,bestStreak:0,essayPass:0,hadWrong:0,perfect:0} }; }
-function freshSave(){ return { stages:{}, stats:{}, wrong:[], essay:{ stats:{c:0,t:0}, best:{}, wrong:[] }, hard:{ rec:{}, stats:{} }, meta:metaDef() }; }
+function freshSave(){ return { stages:{}, stats:{}, wrong:[], essay:{ stats:{c:0,t:0}, best:{}, wrong:[] }, hard:{ rec:{}, stats:{} }, dict:{ unsure:{} }, meta:metaDef() }; }
 function fixMeta(r){
   const d=metaDef(); const m=Object.assign(d,r.meta||{}); const base=metaDef();
   ["owned","dex","ach","seen"].forEach(k=>{ if(!m[k]||typeof m[k]!=="object") m[k]=base[k]; });
   m.stats=Object.assign(base.stats,m.stats||{}); m.equip=Object.assign(base.equip,m.equip||{});
   if(!Array.isArray(m.towers)||m.towers.length!==4) m.towers=[0,0,0,0];
   if(!r.hard||!r.hard.rec||!r.hard.stats) r.hard={ rec:{}, stats:{} };
+  if(!r.dict||!r.dict.unsure) r.dict={ unsure:{} };
   r.meta=m; return r;
 }
 function loadSave(){
@@ -1552,6 +1587,84 @@ function noteItem(q){
   b.appendChild(el("div","src","개념: "+(q.concept||"")));
   d.appendChild(b); return d;
 }
+
+/* ---------- EXPLAIN 사전 ---------- */
+// g: good/mid/bad (성능 신호), sup: 자료에 없는 설명(보충)
+const DICT_TABS = [
+ {id:"type", name:"type", legend:"type은 '테이블을 어떻게 읽었나'를 뜻해요. 좋은 순서: system > const > eq_ref > ref > index_merge > range > index > ALL", items:[
+  {n:"system",g:"good",sup:1,s:"행이 1개뿐인 테이블",d:"const의 특수한 경우. 시험에서는 순서(가장 좋음)만 기억하면 돼요.",x:""},
+  {n:"const",g:"good",s:"PK·유니크로 딱 1건 확정",d:"PK나 UNIQUE 컬럼을 등치(=)로 조회하면 한 건이 바로 정해져요.",x:"예) WHERE trade_id = 500000 (PK 등치), 유니크 컬럼 등치"},
+  {n:"eq_ref",g:"good",s:"조인에서 상대 테이블을 정확히 1건씩 찾음",d:"조인할 때 드리븐 테이블의 PK·유니크로 매번 딱 1건이 매칭돼요.",x:"const와 차이: const는 단일 테이블 조회, eq_ref는 조인에서 나와요."},
+  {n:"ref",g:"good",s:"비유니크 인덱스를 등치(=)로 탐색",d:"같은 값이 여러 건일 수 있는 일반 인덱스를 = 로 찾을 때예요.",x:"예) market 인덱스 생성 후 type=ref, rows=20 / side 단독 인덱스도 ref"},
+  {n:"index_merge",g:"mid",s:"인덱스 둘 이상의 결과를 합침",d:"OR 양쪽에 각각 인덱스가 있을 때(Using sort_union), 단일 인덱스 두 개를 AND로 쓸 때(Using intersect) 나와요.",x:"예) OR 양쪽 인덱스 → 294ms가 0.72ms로"},
+  {n:"range",g:"good",s:"인덱스의 일정 구간만 읽음",d:"BETWEEN · IN · > · < · LIKE 'x%' 처럼 범위 조건일 때예요.",x:"예) 하루치(8,328건) traded_at 범위 → range, key 사용"},
+  {n:"index",g:"mid",s:"인덱스 전체를 처음부터 끝까지 스캔",d:"테이블 대신 인덱스를 통째로 읽어요. 풀스캔(ALL)보다는 보통 가벼워요.",x:"예) GROUP BY market + market 인덱스 → type=index, Using index"},
+  {n:"ALL",g:"bad",s:"풀 테이블 스캔(인덱스를 안 탐)",d:"테이블 전체를 읽어요. key=NULL, rows가 전체 행 수에 가깝게 나와요. 항상 나쁜 건 아니에요: 걸리는 행이 많으면 순차 풀스캔이 인덱스 왕복보다 빠를 수 있어요.",x:"예) market 인덱스 없을 때 type=ALL, key=NULL, rows≈983,511"}
+ ]},
+ {id:"extra", name:"Extra", legend:"Extra는 '부가 정보'예요. 초록은 좋은 신호, 노랑은 보통, 빨강은 튜닝 후보예요.", items:[
+  {n:"(Extra 비어 있음)",g:"mid",s:"특별한 추가 작업 없음",d:"커버링도 아니고(테이블을 읽음) filesort 같은 추가 작업도 없다는 뜻이에요.",x:"예) 인덱스 (market, traded_at)에서 SELECT price 는 커버링 X → Extra 비어 있음 / ASC 정렬도 비어 있음"},
+  {n:"Using index",g:"good",s:"커버링 인덱스: 인덱스만 읽고 끝",d:"쿼리에 필요한 컬럼이 모두 인덱스에 있어 테이블을 안 읽어요(2차 조회 0회). 'Using index condition'과 다름!",x:"예) SELECT market, traded_at → Using index"},
+  {n:"Using where",g:"mid",s:"읽은 뒤 WHERE로 거름",d:"행을 읽은 다음 WHERE 조건으로 걸러 내요. 인덱스가 못 걸러 준 조건이 남아 있다는 신호예요.",x:"예) 단일 인덱스 market로 찾은 뒤 side가 안 맞는 행을 버림"},
+  {n:"Using index condition",g:"mid",s:"ICP: 조건을 엔진 레벨에서 먼저 거름",d:"테이블은 읽지만, 조건을 인덱스 단계에서 먼저 걸러 테이블 접근 횟수를 줄여요. 커버링(Using index)과 다르게 테이블을 읽어요.",x:"예) a=1 AND c=3 에서 c를 인덱스에서 거름"},
+  {n:"Using filesort",g:"bad",s:"인덱스로 못 풀어 별도 정렬",d:"ORDER BY를 인덱스 순서로 해결하지 못해 따로 정렬해요. 'file'이라고 항상 파일을 쓰는 건 아니에요(sort buffer에 들어가면 메모리에서 끝남).",x:"예) (market)만 있을 때 ORDER BY traded_at DESC → filesort / (market, traded_at)이면 사라짐"},
+  {n:"Using temporary",g:"bad",s:"임시 테이블 사용",d:"GROUP BY · DISTINCT · UNION 처리 중 임시 테이블을 만들어요.",x:"예) 인덱스 없는 컬럼 GROUP BY, 집계값(COUNT(*))으로 정렬하는 GROUP BY"},
+  {n:"Using join buffer",g:"bad",s:"조인 컬럼에 인덱스가 없음",d:"드리븐 테이블 조인 컬럼에 인덱스가 없어 조인 버퍼를 써서 조인해요. 조인 컬럼 인덱스·타입·문자셋 확인 신호예요.",x:""},
+  {n:"Impossible WHERE",g:"mid",sup:1,s:"WHERE 조건이 항상 거짓",d:"조건이 절대 참이 될 수 없어 읽을 행이 없다는 뜻이에요. 자료에는 이름만 나와요.",x:""},
+  {n:"Backward index scan",g:"good",s:"인덱스를 거꾸로 읽음",d:"ORDER BY ... DESC를 인덱스 리프를 뒤에서부터 읽어 해결해요. filesort가 없어져요.",x:"예) (market, traded_at) + WHERE market=? ORDER BY traded_at DESC"},
+  {n:"Using intersect / Using sort_union",g:"mid",s:"index_merge의 합치기 방식",d:"intersect는 AND(교집합), sort_union은 OR(합집합)로 여러 인덱스 결과를 합칠 때 나와요.",x:"예) OR 양쪽에 인덱스가 있으면 index_merge(Using sort_union)"}
+ ]},
+ {id:"select", name:"select_type", legend:"select_type은 '어떤 종류의 SELECT인가'예요. 서브쿼리가 있을 때 주로 봐요.", items:[
+  {n:"SIMPLE",g:"good",sup:1,s:"서브쿼리·UNION 없는 단순 SELECT",d:"가장 흔한 값이에요.",x:""},
+  {n:"PRIMARY",g:"good",sup:1,s:"가장 바깥쪽 SELECT",d:"서브쿼리나 UNION이 있을 때 맨 바깥 쿼리예요.",x:""},
+  {n:"SUBQUERY",g:"mid",sup:1,s:"FROM 이외 위치의 독립 서브쿼리",d:"바깥 쿼리와 무관하게 한 번만 실행되는 서브쿼리예요.",x:""},
+  {n:"DERIVED",g:"mid",s:"FROM 절 서브쿼리",d:"FROM 안의 서브쿼리 결과로 만든 임시 결과 집합이에요.",x:""},
+  {n:"DEPENDENT SUBQUERY",g:"bad",s:"바깥 값마다 서브쿼리를 재실행",d:"바깥 쿼리의 행마다 다시 실행되므로 튜닝 대상이에요.",x:""},
+  {n:"MATERIALIZED",g:"mid",s:"서브쿼리 결과를 임시 테이블로 만들어 둠",d:"자료에는 이름만 나와요. 서브쿼리 결과를 한 번 만들어 재사용하는 방식이에요(보충).",x:""},
+  {n:"UNION",g:"mid",s:"UNION의 두 번째 이후 SELECT",d:"UNION으로 묶인 뒤쪽 쿼리예요.",x:""}
+ ]},
+ {id:"cols", name:"주요 컬럼", legend:"EXPLAIN은 12개 컬럼을 보여 줘요. 먼저 보는 5개: type · key · rows · filtered · Extra (복합 인덱스면 key_len, 서브쿼리면 select_type)", items:[
+  {n:"possible_keys",g:"mid",s:"쓸 수 있는 후보 인덱스",d:"후보가 있는데 key가 NULL이면 옵티마이저가 인덱스를 안 쓰기로 한 거예요(걸리는 행이 많아서 등).",x:""},
+  {n:"key",g:"good",s:"실제로 선택한 인덱스",d:"NULL이면 인덱스를 안 탔다는 뜻이에요.",x:""},
+  {n:"key_len",g:"mid",s:"탐색에 쓴 인덱스 키 길이(바이트)",d:"복합 인덱스를 어느 컬럼까지 탔는지 알려 줘요.",x:"예) market VARCHAR(20) utf8mb4 NOT NULL = 82, +DATETIME(3) 7B = 89"},
+  {n:"rows",g:"mid",s:"읽을 것으로 예상되는 행 수(추정치)",d:"추정치라 실제 건수와 딱 맞지 않는 게 정상이에요.",x:"예) 인덱스 없음 ≈983,511 → 인덱스 생성 후 20"},
+  {n:"filtered",g:"mid",s:"조건 통과 예상 비율(%)",d:"읽은 행 중 조건을 통과할 것으로 보는 비율이에요. 인덱스·히스토그램이 없으면 = 조건을 10%로 가정해요.",x:"예) side='BID'(실제 약 49%)도 10.00으로 추정, 히스토그램 후 49.54"}
+ ]}
+];
+let DICT_TAB="type", DICT_ORDER=null;
+function renderDict(){
+  const tab=DICT_TABS.find(t=>t.id===DICT_TAB);
+  const tabs=$("dTabs"); tabs.textContent="";
+  DICT_TABS.forEach(t=>{ const b=el("button","btn"+(t.id===DICT_TAB?" primary":""),t.name); b.addEventListener("click",()=>{ DICT_TAB=t.id; DICT_ORDER=null; renderDict(); }); tabs.appendChild(b); });
+  $("dLegend").textContent=tab.legend;
+  const hide=$("d-hide").checked, onlyU=$("d-unsure").checked, U=SAVE.dict.unsure;
+  let items=tab.items.slice();
+  if(DICT_ORDER) items=DICT_ORDER.filter(n=>items.some(i=>i.n===n)).map(n=>items.find(i=>i.n===n));
+  if(onlyU) items=items.filter(i=>U[tab.id+":"+i.n]);
+  const list=$("dList"); list.textContent="";
+  items.forEach(it=>{
+    const key=tab.id+":"+it.n;
+    const c=el("div","dcard "+it.g+(U[key]?" unsure":"")+(hide?" hide":""));
+    c.appendChild(el("div","dn",it.n));
+    const body=el("div","dbody");
+    body.appendChild(el("div","ds",it.s+(it.sup?" (보충)":"")));
+    body.appendChild(el("div","dd",it.d));
+    if(it.x) body.appendChild(el("div","dx",it.x));
+    const m=el("div","dm");
+    const bu=el("button","btn",U[key]?"✔ 이제 알아요":"❓ 헷갈려요");
+    bu.addEventListener("click",e=>{ e.stopPropagation(); if(U[key]) delete U[key]; else U[key]=1; persist(); renderDict(); });
+    m.appendChild(bu); body.appendChild(m);
+    c.appendChild(body);
+    if(hide) c.addEventListener("click",()=>c.classList.remove("hide"),{once:true});
+    list.appendChild(c);
+  });
+  $("d-count").textContent=`${items.length}개 · 헷갈려요 ${Object.keys(U).length}개`;
+  if(!items.length) list.appendChild(el("div","sub","표시할 항목이 없어요."));
+}
+$("b-dict").addEventListener("click",()=>{ renderDict(); show("s-dict"); });
+$("d-back").addEventListener("click",()=>{ renderMenu(); show("s-menu"); });
+$("d-hide").addEventListener("change",renderDict);
+$("d-unsure").addEventListener("change",renderDict);
+$("d-shuffle").addEventListener("click",()=>{ const t=DICT_TABS.find(x=>x.id===DICT_TAB); DICT_ORDER=shuffle(t.items.map(i=>i.n)); renderDict(); });
 
 /* ---------- 이벤트 ---------- */
 $("b-notes").addEventListener("click",()=>{ openNotes(null); NOTE_BACK="s-menu"; });
