@@ -104,6 +104,14 @@ pre.code{background:#07041a;border:3px solid var(--line2);padding:10px;overflow:
 .reveal{margin-top:14px;background:#1d1a05;border:3px solid var(--yellow);padding:10px 12px;box-shadow:4px 4px 0 #000}
 .reveal-h{color:var(--yellow);font-family:var(--f-px);font-size:9px;margin-bottom:8px}
 .reveal-a{font-size:16px;line-height:1.6;white-space:pre-wrap;overflow-wrap:anywhere}
+/* HARD 단답형 */
+.stage.hard{border-color:var(--purple)}
+.stage.hard:hover{border-color:var(--yellow)}
+.stage.hard.cleared{border-color:var(--green)}
+.short-box{display:flex;gap:10px;flex-wrap:wrap;margin-top:14px}
+input.short-in{flex:1 1 220px;min-width:0;position:relative;z-index:60;background:#f3f0ff;color:#1a1240;border:3px solid var(--cyan);border-radius:0;padding:11px 12px;font-family:var(--f-chat);font-size:17px;box-shadow:4px 4px 0 #000}
+input.short-in:focus{outline:none;border-color:var(--yellow)}
+input.short-in::placeholder{color:#6a5fa8}
 /* base / reward */
 .coinbar{font-family:var(--f-px);font-size:11px;color:var(--yellow);text-shadow:2px 2px 0 #000}
 .base-row{display:flex;gap:16px;align-items:center;flex-wrap:wrap}
@@ -204,6 +212,7 @@ details.note[open]{border-color:var(--cyan)}
       <li>정답률 70% 이상 + 체력이 남아 있으면 클리어예요. 스테이지는 순서와 상관없이 아무거나 골라서 바로 도전할 수 있어요.</li>
       <li>스테이지는 <b>웨이브</b>로 나뉘어요. 맞힐 때마다 <b>코인</b>을 얻고, 웨이브가 끝나면 보상 카드를 골라요. 메뉴의 <b>기지</b>에서 타워 강화·캐릭터 꾸미기·도감·업적을 볼 수 있어요.</li>
       <li>틀리면 <b>정답</b>을 확인하고 넘어가요. 자세한 해설은 끝난 뒤 <b>해설 노트</b>에서 볼 수 있어요.</li>
+      <li>메뉴 아래쪽 <b>HARD</b>는 보기 없이 정답을 직접 입력하는 <b>단답형</b> 스테이지예요(레벨 1~8 각각).</li>
       <li>메뉴의 <b>서술 연습</b>에서는 직접 쓴 답안을 채점 기준으로 스스로 채점해요(스테이지와 별개).</li>
       <li>키보드: 1~4 선택 · O/X 판정 · Enter 확정   |   휴대폰: 버튼을 탭</li>
     </ul>
@@ -243,6 +252,9 @@ details.note[open]{border-color:var(--cyan)}
   </div>
   <h2>SELECT STAGE</h2>
   <div class="stage-grid" id="stageGrid"></div>
+  <h2 style="margin-top:24px">HARD · 단답형</h2>
+  <p class="sub">레벨별 단답형 도전(레벨당 4문제). 보기 없이 정답을 직접 입력하고, 공백·대소문자·기호는 무시해요. 스테이지와 독립이에요.</p>
+  <div class="stage-grid" id="hardGrid"></div>
   <p class="sub" style="margin-top:14px">진행 상황은 이 기기·이 브라우저에 저장돼요.</p>
 </section>
 
@@ -623,7 +635,129 @@ ESSAYS.forEach((g,gi)=>g.items.forEach((q,qi)=>{ q.id=`e${gi+1}-${qi+1}`; q.stag
 const ESSAY_LIST = ESSAYS.flatMap(g=>g.items);
 const ESSAY_BY_ID = {}; ESSAY_LIST.forEach(q=>ESSAY_BY_ID[q.id]=q);
 const ESSAY_PASS = 0.6;
-const GET_Q = id => BY_ID[id] || ESSAY_BY_ID[id];
+const GET_Q = id => BY_ID[id] || ESSAY_BY_ID[id] || HARD_BY_ID[id];
+/* ===== HARD 스테이지: 레벨(스테이지 1~8)별 단답형 4문제 ===== */
+const S=(q,answers,explain,concept)=>({type:"short",hard:true,q,answers,explain,concept});
+const HARD = [
+ { items:[
+  S("느린 쿼리를 잡을 때, 임계 시간(long_query_time)을 넘긴 SQL 원문을 파일이나 테이블에 기록해 주는 MySQL 기능의 이름은?",
+    ["슬로우 쿼리 로그","슬로우쿼리로그","slow query log","slow log","슬로우 로그"],
+    "슬로우 쿼리 로그는 임계 시간을 넘긴 SQL 원문을 남겨 '오래 걸린 SQL 목록'을 처음 만들 때 쓴다. 실행 횟수·누적 시간은 sys 스키마, API 구간은 APM이 맡는다. (출처: 인덱스 도입부)","idx-01-slow-query-detect"),
+  S("EXPLAIN의 type 컬럼에서 인덱스를 전혀 쓰지 않고 테이블 전체를 읽는 풀 테이블 스캔을 나타내는 값은? (영문 대문자)",
+    ["ALL"],
+    "type은 system > const > eq_ref > ref > index_merge > range > index > ALL 순으로 좋다. ALL은 풀 테이블 스캔이다. 다만 걸리는 행이 많으면 풀스캔이 인덱스 왕복보다 빠를 수도 있다.","idx-02-explain-columns"),
+  S("EXPLAIN의 Extra 값 중, 쿼리에 필요한 컬럼이 모두 인덱스 안에 있어 테이블을 읽지 않는 상태(커버링)를 뜻하는 값은? (영문)",
+    ["Using index"],
+    "Using index는 커버링(인덱스만 읽음)이다. 비슷한 Using index condition(ICP)은 테이블은 읽되 조건을 엔진 레벨에서 먼저 거르는 것으로 서로 다르다.","idx-02-explain-columns"),
+  S("EXPLAIN은 계획만 보여 주지만, 실제로 실행한 뒤 단계별 실제 시간·행 수(actual time, loops)까지 보여 주는 명령은? (EXPLAIN 뒤에 붙는 키워드 포함)",
+    ["EXPLAIN ANALYZE","ANALYZE"],
+    "EXPLAIN ANALYZE는 실제 실행 후 actual time·actual rows·loops를 붙여 준다. UPDATE·DELETE에 쓰면 실제로 데이터가 바뀌므로 주의한다.","idx-03-explain-analyze")
+ ]},
+ { items:[
+  S("InnoDB가 데이터를 읽고 쓰는 최소 단위인 '페이지'의 기본 크기는? (단위 포함)",
+    ["16KB","16킬로바이트","16키로바이트","16K","16384","16384바이트","16384byte","16384bytes"],
+    "InnoDB 페이지 기본값(innodb_page_size)은 16KB다. 행 하나만 필요해도 페이지 단위로 읽는다.","idx-04-page-bufferpool"),
+  S("자주 쓰는 페이지를 메모리에 올려 두어 디스크 읽기를 줄이는 InnoDB의 캐시 영역 이름은?",
+    ["버퍼 풀","버퍼풀","buffer pool","bufferpool","InnoDB 버퍼 풀","innodb buffer pool"],
+    "버퍼 풀은 자주 쓰는 페이지를 올려 두는 캐시다. 같은 쿼리를 두 번 실행하면 두 번째가 빠른 이유다. 히트율은 99% 이상이 정상이다.","idx-04-page-bufferpool"),
+  S("B+트리에서 노드 하나가 가질 수 있는 자식의 수(내부 노드 한 페이지에 담기는 항목 수)를 가리키는 용어는?",
+    ["팬아웃","팬 아웃","fanout","fan-out","fan out"],
+    "팬아웃이 클수록 트리가 낮아진다. 내부 노드 항목이 약 17B라 16KB 페이지에 약 960개(측정 928)가 들어가고, 깊이 3이면 약 2억 건을 담는다.","idx-07-bplus-tree"),
+  S("대량 삭제·무작위 삽입으로 페이지가 듬성듬성해진 테이블을 재구성해 단편화를 줄이는 명령은? (영문)",
+    ["OPTIMIZE TABLE","OPTIMIZE"],
+    "OPTIMIZE TABLE은 테이블을 재구성해 단편화를 정리한다. 큰 테이블은 오래 걸리고 디스크가 일시적으로 2배 필요하다. 병합은 사용률이 MERGE_THRESHOLD(기본 50%) 아래일 때만 일어나 대량 삭제 후에도 크기가 그대로인 경우가 많다.","idx-08-split-merge-fragmentation")
+ ]},
+ { items:[
+  S("InnoDB에서 리프 노드에 행 전체가 들어 있어 테이블 자체가 되는 인덱스를 무엇이라 하나?",
+    ["클러스터형 인덱스","클러스터드 인덱스","클러스터형","클러스터드","클러스터 인덱스","clustered index","clustered","clusteredindex"],
+    "리프에 행 전체가 있으면 클러스터형, 인덱스 컬럼 + PK 값이 있으면 세컨더리다. 클러스터형은 테이블당 1개이고 PK 순서로 저장된다.","idx-09-clustered-secondary"),
+  S("세컨더리 인덱스로 PK 값을 얻은 뒤 클러스터형 인덱스를 PK로 다시 탐색해 행을 읽는 이 추가 단계를 무엇이라 하나?",
+    ["2차 조회","이차 조회","2차조회","테이블 랜덤 액세스","테이블 랜덤 접근","랜덤 액세스","랜덤 접근","table random access"],
+    "세컨더리 조회는 ① 세컨더리 트리 탐색 → PK 값 ② 클러스터형 재탐색 → 행의 2단계다. 걸리는 행이 10만 건이면 2차 조회도 10만 번이라 옵티마이저가 풀스캔을 택하기도 한다. 커버링 인덱스로 없앨 수 있다.","idx-09-clustered-secondary"),
+  S("앞 48비트가 밀리초 타임스탬프라 시간순으로 정렬되어, 랜덤 UUID 대신 PK로 쓰기 좋은 최신 UUID 버전은? (v와 숫자)",
+    ["v7","UUIDv7","UUID v7","uuid7","버전7","버전 7","7"],
+    "UUID v7(RFC 9562)은 앞부분이 타임스탬프라 삽입이 순차에 가까워 페이지 분할이 줄어든다. ULID도 비슷하다. 키 길이는 남으므로 BINARY(16)으로 저장한다.","idx-10-pk-choice-uuid"),
+  S("UNIQUE 컬럼에 이미 있는 값을 INSERT했을 때 MySQL이 반환하는 에러 번호는? (숫자 4자리)",
+    ["1062","ERROR 1062","error1062"],
+    "중복 INSERT는 ERROR 1062 (23000) Duplicate entry다. '있는지 SELECT 후 INSERT'는 동시 요청에서 둘 다 통과할 수 있어 UNIQUE로 DB가 막아야 한다.","idx-11-unique-index")
+ ]},
+ { items:[
+  S("인덱스를 바로 DROP하지 않고 옵티마이저만 못 보게 숨겨 영향을 확인할 때 ALTER INDEX 뒤에 쓰는 속성은? (영문)",
+    ["INVISIBLE","인비저블"],
+    "INVISIBLE은 인덱스를 옵티마이저에서만 숨기고 갱신은 계속한다. 문제가 생기면 VISIBLE로 즉시 되돌리고(메타데이터 변경만), 문제 없으면 삭제한다.","idx-12-index-tradeoff"),
+  S("INDEX(a,b,c)에서 b 단독 조건으로는 인덱스 탐색을 시작할 수 없는 이유가 되는 복합 인덱스의 사용 규칙은? (영문 또는 한글 이름)",
+    ["왼쪽 접두사 법칙","왼쪽 접두사","왼쪽접두사","왼쪽 접두사 규칙","leftmost prefix","leftmost prefix rule","left prefix","leftmostprefix","레프트 프리픽스"],
+    "복합 인덱스는 a로 정렬하고 같으면 b로 정렬하는 사전식 구조라 a, a·b, a·b·c 순서로만 시작점이 생긴다. b 단독·c 단독은 시작점이 없다.","idx-13-composite-index"),
+  S("복합 인덱스를 어느 컬럼까지 탔는지 바이트 길이로 알려 주는 EXPLAIN 컬럼은? (영문 snake_case)",
+    ["key_len","keylen"],
+    "key_len은 탐색에 쓴 인덱스 키 길이(바이트)다. market VARCHAR(20) utf8mb4 NOT NULL이면 20×4+2=82, 거기에 DATETIME(3) 7B를 더해 89면 traded_at까지 탄 것이다.","idx-13-composite-index"),
+  S("쿼리가 참조하는 모든 컬럼이 인덱스 안에 있어 테이블을 읽지 않아도 되는 인덱스(EXPLAIN Extra: Using index)를 무엇이라 하나?",
+    ["커버링 인덱스","커버링","covering index","covering","커버링인덱스"],
+    "커버링은 SELECT뿐 아니라 WHERE·ORDER BY·GROUP BY 컬럼까지 모두 인덱스에 있어야 한다. 2차 조회가 사라지지만 인덱스가 뚱뚱해져 쓰기 비용이 늘므로 자주 호출되는 몇 개에만 쓴다.","idx-14-covering-icp")
+ ]},
+ { items:[
+  S("컬럼에 들어 있는 고유한 값의 개수를 무엇이라 하나?",
+    ["카디널리티","cardinality"],
+    "카디널리티는 컬럼의 고유값 개수다. side(2개)처럼 낮으면 단독 인덱스 효과가 거의 없고, trade_id처럼 행 수만큼이면 매우 좋다. 선택도는 조건 하나에 걸리는 행의 비율이다.","idx-15-cardinality-selectivity"),
+  S("인덱스가 없는 컬럼의 값 분포를 옵티마이저에 알려 추정을 바로잡는 통계로, ANALYZE TABLE ... UPDATE ___ ON 컬럼 형태로 만드는 것은? (영문)",
+    ["HISTOGRAM","히스토그램"],
+    "히스토그램은 인덱스 없는 컬럼의 분포 통계다. 없으면 = 조건의 filtered를 10%로 가정해 side='BID'(실제 약 49%)도 10.00으로 추정하고, 만들면 49.54로 바로잡힌다.","idx-16-optimizer-stats"),
+  S("VARCHAR 컬럼(phone)을 숫자(0101234…)와 비교하면 양쪽이 숫자로 바뀌어 행마다 변환이 일어나 인덱스를 못 타는데, 이 현상을 무엇이라 하나? (두 글자 + 형변환)",
+    ["암묵적 형변환","암시적 형변환","묵시적 형변환","암묵적 형 변환","암묵 형변환","implicit conversion","implicit type conversion","implicit cast"],
+    "컬럼 쪽이 변환되면 인덱스가 무력화된다. 반대로 숫자 컬럼에 문자 값을 주면 값 쪽만 바뀌어 const로 탄다. 조인 컬럼의 타입·문자셋·콜레이션 불일치도 같은 문제를 낸다.","idx-17-index-killers"),
+  S("LIKE '%검색어%'처럼 앞이 열린 검색은 인덱스를 못 타므로, 대신 MATCH ... AGAINST로 쓰는 MySQL 인덱스 종류는? (영문)",
+    ["FULLTEXT","FULLTEXT INDEX","풀텍스트","풀텍스트 인덱스","full-text","full text","fulltext index"],
+    "앞이 열린 LIKE는 정렬된 인덱스의 시작점을 못 잡는다. 대안은 FULLTEXT + MATCH AGAINST, Elasticsearch, 뒤집은 문자열 컬럼 등이다. 'x%'는 range로 탄다.","idx-17-index-killers")
+ ]},
+ { items:[
+  S("중첩 루프 조인에서 먼저 읽는 바깥쪽 테이블을 무엇이라 하나? (조건 뒤 남는 행이 적은 쪽이 된다)",
+    ["드라이빙 테이블","드라이빙","driving table","driving","구동 테이블","드라이빙테이블"],
+    "먼저 읽는 쪽(드라이빙)은 큰 쪽도 작은 쪽도 아니라 조건 뒤에 남는 행이 적은 쪽이다. 조인 비용 = 드라이빙 잔존 행 수 × 드리븐 1회 탐색 비용이다.","join-01-join-tuning"),
+  S("NOT IN은 서브쿼리에 NULL이 섞이면 결과가 통째로 0건이 되는데, 이를 피하려고 쓰는 부정형 키워드는? (영문)",
+    ["NOT EXISTS","notexists"],
+    "IN vs EXISTS는 문법이 아니라 세미 조인 변환 성공 여부의 차이이고, 부정형은 NOT EXISTS를 쓴다. NOT IN + NULL은 에러 없이 결과가 비는 사고다.","join-01-join-tuning"),
+  S("ACID 중 두 트랜잭션이 동시에 실행돼도 서로의 중간 상태를 침범하지 않도록 하는 성질 'I'는? (한글 또는 영문)",
+    ["격리성","고립성","격리","고립","isolation","격리성(isolation)"],
+    "ACID = 원자성(Atomicity)·일관성(Consistency)·격리성(Isolation)·지속성(Durability). 격리 수준은 다음 시간 주제로 이어진다.","tx-01-transaction-acid"),
+  S("ACID의 원자성은 Undo 로그가 맡는다. 그렇다면 커밋 후 서버가 죽어도 데이터가 남는 지속성은 어떤 로그가 맡나?",
+    ["redo 로그","redo","리두 로그","리두","redo log","redolog","리두로그"],
+    "원자성은 Undo 로그, 지속성은 Redo 로그가 맡는다. 커밋 시 로그를 디스크에 쓰는 설정이 innodb_flush_log_at_trx_commit이다.","tx-01-transaction-acid")
+ ]},
+ { items:[
+  S("시스템 전체에서 쓰는 코드값과 대응 이름을 중앙에서 관리하는 방식(테이블)을 무엇이라 하나?",
+    ["공통 코드","공통코드","common code","commoncode","공통 코드 테이블"],
+    "DB에는 코드값만 저장하고 표시 이름은 공통 코드 테이블에서 조회한다. 하드코딩 문자열의 불일치·오타·변경 어려움을 줄인다.","code-01-common-code"),
+  S("공통 코드 그룹 설계에서 상세 코드 테이블의 PK는 (group_code, code) 두 컬럼으로 이루어진 어떤 키인가? (키 종류)",
+    ["복합 키","복합키","복합 PK","복합 기본키","복합 기본 키","composite key","compositekey","composite pk","composite primary key"],
+    "그룹 설계는 그룹 코드 테이블 + 상세 코드 테이블(복합 키)이라 서로 다른 그룹에서 같은 코드값(CANCEL 등)을 쓸 수 있다.","code-01-common-code"),
+  S("코드값을 컴파일 타임에 고정해 오타를 컴파일 단계에서 막아 주는 애플리케이션 타입으로, 자바에서는 enum 키워드로 만드는 것은? (영문 또는 한글)",
+    ["ENUM","이넘","열거형","열거 타입","열거형 타입","enumeration"],
+    "ENUM은 오타 방지·타입 안전성·IDE 지원이 장점이지만 표시 이름·속성이 바뀔 때마다 재배포가 필요하다.","code-03-enum-hybrid"),
+  S("ENUM은 코드값 정의와 비즈니스 로직 제어를, 공통 코드 테이블은 표시 이름·추가 속성 관리를 맡는 절충 전략을 무엇이라 하나?",
+    ["하이브리드","하이브리드 전략","하이브리드 방식","hybrid","hybrid strategy"],
+    "선택 기준: 단순 표시 → 공통 코드 / 로직 사용 + 변경 없음 → ENUM / 로직 사용 + 잦은 변경 → 하이브리드. ENUM↔DB 동기화 검증 테스트가 필수다.","code-03-enum-hybrid")
+ ]},
+ { items:[
+  S("각 행이 자신의 부모를 가리키는 parent_id(자기 참조 외래 키)를 가져 계층을 표현하는 설계 방식을 무엇이라 하나?",
+    ["인접 리스트","인접리스트","인접 목록","adjacency list","adjacencylist"],
+    "인접 리스트는 노드당 1행이라 직관적이고 이동은 parent_id UPDATE 한 번이다. 하지만 깊이를 모르는 모든 자손 조회에는 재귀 CTE가 필요하다.","tree-01-adjacency-list"),
+  S("깊이를 몰라도 한 번의 쿼리로 모든 자손을 조회하기 위해 WITH 뒤에 붙이는 키워드는? (영문)",
+    ["RECURSIVE","WITH RECURSIVE","재귀","재귀 CTE","recursive cte"],
+    "WITH RECURSIVE는 기본(Anchor) 케이스와 재귀 케이스를 UNION ALL로 잇는다. MySQL 기본 최대 1,000단계(cte_max_recursion_depth)를 넘으면 ERROR 3636이다.","tree-02-recursive-cte"),
+  S("모든 조상-자손 관계를 미리 계산해 별도 경로 테이블에 저장해 두는 계층 설계 방식을 무엇이라 하나?",
+    ["폐쇄 테이블","폐쇄테이블","클로저 테이블","클로저테이블","closure table","closuretable","클로저"],
+    "폐쇄 테이블은 조회 시점의 재귀를 저장 시점으로 옮긴 것이다. 모든 자손은 재귀 없이 단순 JOIN이지만 추가·삭제·이동 때 경로 수정이 복잡하다.","tree-03-closure-table"),
+  S("폐쇄 테이블의 경로 테이블(ancestor_id, descendant_id, ___)에서 두 노드 사이의 거리를 저장하며, 자기 자신 경로는 0인 컬럼 이름은? (영문)",
+    ["depth"],
+    "depth는 두 노드 사이 거리다(자기 자신 0, 직속 부모·자식 1). 자기 자신 경로(depth=0)도 저장한다. PK는 (ancestor_id, descendant_id)다.","tree-03-closure-table")
+ ]}
+];
+HARD.forEach((g,li)=>g.items.forEach((q,qi)=>{ q.id=`h${li+1}-${qi+1}`; q.stage=li; }));
+const HARD_LIST = HARD.flatMap(g=>g.items);
+const HARD_BY_ID = {}; HARD_LIST.forEach(q=>HARD_BY_ID[q.id]=q);
+const shortNorm = t => String(t).toLowerCase().replace(/[^0-9a-z가-힣]/g,"");
+const shortOk = (q,input) => { const x=shortNorm(input); return !!x && q.answers.some(a=>shortNorm(a)===x); };
+
 const AI_URL = "https://claude.ai/artifact/KAU4dseesRUEkMhMCT51U8";
 
 /* ===== 질문 챗봇 (claude.ai 게시본 전용) ===== */
@@ -681,12 +815,13 @@ const MONSTERS = ["🐌","🐢","🕷️","🦠","🐛","👾","🧟","👹"];
 const SAVE_KEY = "study-game:" + QUESTIONS.id;
 let memSave = null;
 function metaDef(){ return { coins:0, totalCoins:0, towers:[0,0,0,0], owned:{}, equip:{hat:"none",color:"blue",prop:"none"}, dex:{}, ach:{}, seen:{}, stats:{kills:0,bestStreak:0,essayPass:0,hadWrong:0,perfect:0} }; }
-function freshSave(){ return { stages:{}, stats:{}, wrong:[], essay:{ stats:{c:0,t:0}, best:{}, wrong:[] }, meta:metaDef() }; }
+function freshSave(){ return { stages:{}, stats:{}, wrong:[], essay:{ stats:{c:0,t:0}, best:{}, wrong:[] }, hard:{ rec:{}, stats:{} }, meta:metaDef() }; }
 function fixMeta(r){
   const d=metaDef(); const m=Object.assign(d,r.meta||{}); const base=metaDef();
   ["owned","dex","ach","seen"].forEach(k=>{ if(!m[k]||typeof m[k]!=="object") m[k]=base[k]; });
   m.stats=Object.assign(base.stats,m.stats||{}); m.equip=Object.assign(base.equip,m.equip||{});
   if(!Array.isArray(m.towers)||m.towers.length!==4) m.towers=[0,0,0,0];
+  if(!r.hard||!r.hard.rec||!r.hard.stats) r.hard={ rec:{}, stats:{} };
   r.meta=m; return r;
 }
 function loadSave(){
@@ -706,6 +841,27 @@ const pct = (c,t)=> t? Math.round(c/t*100):0;
 /* ---------- 메뉴 ---------- */
 function stageCount(si){ return ALL_STAGES[si].boss ? QUESTIONS.stages.length*BOSS.perStage : ALL_STAGES[si].items.length; }
 function isUnlocked(si){ return true; }  // 스테이지는 서로 독립: 순서와 상관없이 바로 도전 가능 (2026-12-17 사용자 결정)
+function renderHardMenu(){
+  const g=$("hardGrid"); g.textContent="";
+  HARD.forEach((h,li)=>{
+    const rec=SAVE.hard.rec[li]||{}; const stat=SAVE.hard.stats[li]||{c:0,t:0};
+    const c=el("div","stage hard"+(rec.cleared?" cleared":""));
+    const lv=el("div","lv"); lv.appendChild(el("span","","HARD "+(li+1))); lv.appendChild(el("span","",rec.cleared?"★ CLEAR":"READY")); c.appendChild(lv);
+    c.appendChild(el("div","nm",QUESTIONS.stages[li].name.replace(/^\d+\.\s*/,"")));
+    c.appendChild(el("div","zone","단답형 · 직접 입력"));
+    const info=el("div","st");
+    info.appendChild(el("span","pill boss",h.items.length+"문제"));
+    if(rec.cleared) info.appendChild(el("span","pill ok","클리어"));
+    info.appendChild(el("br"));
+    info.appendChild(document.createTextNode(`최고 정답률 ${rec.best!=null?Math.round(rec.best*100)+"%":"-"} · 도전 ${rec.attempts||0}회`));
+    info.appendChild(el("br"));
+    info.appendChild(document.createTextNode(`누적 정답률 ${stat.t?pct(stat.c,stat.t)+"%":"-"} (${stat.c}/${stat.t})`));
+    c.appendChild(info);
+    const bar=el("div","bar"); const i=el("i"); i.style.width=(stat.t?pct(stat.c,stat.t):0)+"%"; bar.appendChild(i); c.appendChild(bar);
+    c.addEventListener("click",()=>startHard(li));
+    g.appendChild(c);
+  });
+}
 function renderMenu(){
   const g=$("stageGrid"); g.textContent="";
   ALL_STAGES.forEach((st,si)=>{
@@ -729,6 +885,7 @@ function renderMenu(){
   });
   $("wrongCount").textContent = `(${SAVE.wrong.length})`;
   $("b-review").disabled = SAVE.wrong.length===0;
+  renderHardMenu();
   renderEssayMenu();
   $("coinTxt").textContent="🪙 "+SAVE.meta.coins;
   drawAvatar($("avMenu"));
@@ -783,7 +940,9 @@ const ACH=[
  {id:"coin500",n:"코인 부자",d:"누적 코인 500",ok:M=>M.totalCoins>=500,coin:50},
  {id:"towermax",n:"타워 마스터",d:"타워 하나를 Lv3까지",ok:M=>M.towers.some(l=>l>=3),coin:50},
  {id:"allmax",n:"완전 무장",d:"타워 4종 모두 Lv3",ok:M=>M.towers.every(l=>l>=3),coin:100},
- {id:"master",n:"몬스터 박사",d:"한 종류의 몬스터를 30마리 격파",ok:M=>Object.values(M.dex).some(v=>v>=30),coin:40}
+ {id:"master",n:"몬스터 박사",d:"한 종류의 몬스터를 30마리 격파",ok:M=>Object.values(M.dex).some(v=>v>=30),coin:40},
+ {id:"hard1",n:"단답 도전자",d:"HARD 스테이지 1개 클리어",ok:()=>Object.values(SAVE.hard.rec).some(r=>r.cleared),coin:50},
+ {id:"hardall",n:"단답 마스터",d:"HARD 스테이지 8개 모두 클리어",ok:()=>[0,1,2,3,4,5,6,7].every(i=>SAVE.hard.rec[i]&&SAVE.hard.rec[i].cleared),coin:200}
 ];
 const CARDS=[
  {ic:"🛡",n:"방어막 +1",d:"오답 1회의 HP 피해를 막아요",ok:()=>true,f:()=>{RUN.shield++;}},
@@ -919,8 +1078,9 @@ function buildList(si){
   return shuffle(st.items);
 }
 function startStage(si){ startRun({ kind:"stage", si, list:buildList(si), title:ALL_STAGES[si].name }); }
+function startHard(li){ startRun({ kind:"hard", si:li, list:shuffle(HARD[li].items), title:`HARD ${li+1} · ${QUESTIONS.stages[li].name.replace(/^\d+\.\s*/,"")}` }); }
 function startReview(ids, title){
-  const list=shuffle(ids.map(i=>BY_ID[i]).filter(Boolean));
+  const list=shuffle(ids.map(i=>GET_Q(i)).filter(Boolean));
   if(!list.length) return;
   startRun({ kind:"review", si:-1, list, title:title||"오답노트 재도전" });
 }
@@ -1066,11 +1226,11 @@ function nextQuestion(){
   const q=RUN.list[RUN.idx]; RUN.q=q; RUN.locked=true; RUN.curKind=q.type;
   updateHud(); $("flash").textContent=""; $("flash").className="flash";
   $("qanswer").textContent=""; $("qcode").textContent="";
-  $("qbadge").textContent = {mcq:"4지선다 · 정답 타워를 선택",ox:"OX 판정 · 타워를 선택",classify:"분류 배치 · 적 군단을 알맞은 유형에 배치",essay:"서술 · 직접 쓰고 채점 기준으로 스스로 채점 (기준 충족 60% 이상 격파)"}[q.type]+(RUN.timerLimit?` · ${RUN.timerLimit}초`:"");
+  $("qbadge").textContent = {mcq:"4지선다 · 정답 타워를 선택",ox:"OX 판정 · 타워를 선택",classify:"분류 배치 · 적 군단을 알맞은 유형에 배치",essay:"서술 · 직접 쓰고 채점 기준으로 스스로 채점 (기준 충족 60% 이상 격파)",short:"HARD 단답형 · 정답을 직접 입력 (공백·대소문자 무시)"}[q.type]+(RUN.timerLimit?` · ${RUN.timerLimit}초`:"");
   $("qtext").textContent = q.type==="classify" ? q.prompt : q.q;
   if(q.code){ const pre=el("pre","code",q.code); $("qcode").appendChild(pre); }
   FX.n = q.type==="classify" ? Math.min(q.cards.length,5) : 1;
-  FX.towers = q.type==="mcq" ? q.choices.length : (q.type==="ox"?2:(q.type==="essay"?1:q.buckets.length));
+  FX.towers = q.type==="mcq" ? q.choices.length : (q.type==="ox"?2:((q.type==="essay"||q.type==="short")?1:q.buckets.length));
   const we=RUN.waveEnds?RUN.waveEnds[RUN.wave]:RUN.idx+1, ws=(RUN.waveEnds&&RUN.wave>0)?RUN.waveEnds[RUN.wave-1]:0;
   FX.behind=Math.max(0,we-RUN.idx-1); FX.from=(!RUN.waveEnds||RUN.idx===ws)?184:26;
   setFx("approach",900,()=>{ buildAnswerUI(q); RUN.locked=false; startTimer(); });
@@ -1093,6 +1253,8 @@ function buildAnswerUI(q){
       const b=el("button","btn",t); b.addEventListener("click",()=>answer(v===q.answer,i)); wrap.appendChild(b);
     });
     box.appendChild(wrap);
+  } else if(q.type==="short"){
+    buildShortUI(q,box);
   } else if(q.type==="essay"){
     buildEssayUI(q,box);
   } else {
@@ -1113,6 +1275,17 @@ function buildAnswerUI(q){
     confirm.addEventListener("click",()=>{ if(confirm.disabled) return; const ok=q.cards.every((c,i)=>picks[i]===c.bucket); answer(ok, ok?Math.max(0,picks[0]):0); });
     box.appendChild(list); box.appendChild(confirm);
   }
+}
+/* ---------- HARD 단답형: 입력 → 자동 채점 ---------- */
+function buildShortUI(q,box){
+  const wrap=el("div","short-box");
+  const inp=el("input","short-in"); inp.type="text"; inp.id="shortInput"; inp.maxLength=60; inp.autocomplete="off"; inp.autocapitalize="off"; inp.spellcheck=false; inp.placeholder="정답을 입력하세요 (Enter)";
+  const go=el("button","btn primary","제출 ▶"), skip=el("button","btn","모르겠어요");
+  const submit=()=>{ if(RUN.locked) return; if(!inp.value.trim()){ inp.focus(); return; } answer(shortOk(q,inp.value),0); };
+  inp.addEventListener("keydown",e=>{ if(e.key==="Enter"&&!e.isComposing&&e.keyCode!==229){ e.preventDefault(); submit(); } });
+  go.addEventListener("click",submit); skip.addEventListener("click",()=>{ if(!RUN.locked) answer(false,0); });
+  wrap.appendChild(inp); wrap.appendChild(go); wrap.appendChild(skip); box.appendChild(wrap);
+  inp.focus({preventScroll:true});
 }
 /* ---------- 서술: 작성 → 제출 → 채점 기준 체크 ---------- */
 function buildEssayUI(q,box){
@@ -1213,6 +1386,8 @@ function answer(ok,towerPos,timeout,frac){
     const es=SAVE.essay; es.stats.t++; es.stats.c+=frac;
     if(es.best[q.id]==null || frac>es.best[q.id]) es.best[q.id]=frac;
     RUN.scores[q.id]=frac;
+  } else if(q.hard){
+    const hs=SAVE.hard.stats[q.stage]||(SAVE.hard.stats[q.stage]={c:0,t:0}); hs.t++; if(ok) hs.c++;
   } else {
     const sk = RUN.kind==="stage" ? RUN.si : q.stage;
     const s=SAVE.stats[sk]||(SAVE.stats[sk]={c:0,t:0}); s.t++; if(ok) s.c++;
@@ -1226,7 +1401,7 @@ function answer(ok,towerPos,timeout,frac){
     if(isEssay){ RUN.essayPass=(RUN.essayPass||0)+1; SAVE.essay.wrong=SAVE.essay.wrong.filter(x=>x!==q.id); M.stats.essayPass=(M.stats.essayPass||0)+1; }
     else SAVE.wrong=SAVE.wrong.filter(x=>x!==q.id);
     // 코인: 기본 5(+연속 보너스, 충전기 레벨). 이미 맞힌 적 있는 문제는 절반
-    let coin=isEssay?15:5+Math.min(RUN.streak,5)+M.towers[2];
+    let coin=isEssay?15:(q.hard?10:5)+Math.min(RUN.streak,5)+M.towers[2];
     if(M.seen[q.id]) coin=Math.max(1,Math.floor(coin/2));
     coin*=(RUN.boostCoin||1); M.seen[q.id]=1; addCoins(coin); FX.gain="+"+coin;
     $("flash").textContent=(isEssay?`✔ 격파! (${Math.round(frac*100)}%)`:"✔ 격파!")+` +${coin}🪙`; $("flash").className="flash ok";
@@ -1251,6 +1426,7 @@ function answer(ok,towerPos,timeout,frac){
   }
 }
 function answerText(q){
+  if(q.type==="short"){ const alt=q.answers.slice(1,4); return q.answers[0]+(alt.length?`\n(이렇게 써도 인정: ${alt.join(", ")})`:""); }
   if(q.type==="mcq") return q.choices[q.answer];
   if(q.type==="ox") return q.answer?"O (맞다)":"X (틀리다)";
   return q.buckets.map((bn,bi)=>bn+": "+q.cards.filter(c=>c.bucket===bi).map(c=>c.text).join(" / ")).join("\n");
@@ -1278,6 +1454,12 @@ function finishRun(){
     if(survived && (rec.best==null || acc>rec.best)) rec.best=acc;
     const was=!!rec.cleared;
     if(passed){ rec.cleared=true; addCoins(was?50:100); if(acc>=1) SAVE.meta.stats.perfect=1; }
+  } else if(RUN.kind==="hard"){
+    const rec=SAVE.hard.rec[RUN.si]||(SAVE.hard.rec[RUN.si]={});
+    rec.attempts=(rec.attempts||0)+1;
+    if(survived && (rec.best==null || acc>rec.best)) rec.best=acc;
+    const was=!!rec.cleared;
+    if(passed){ rec.cleared=true; addCoins(was?30:100); }
   }
   checkAch();
   persist(); renderResult();
@@ -1288,7 +1470,7 @@ function renderResult(){
   const ess=RUN.kind==="essay";
   if(RUN.kind==="review"||ess){ t.textContent=RUN.hp>0?"TRAINING COMPLETE":"GAME OVER"; t.className="big "+(RUN.hp>0?"win":"lose"); }
   else { t.textContent=RUN.passed?"STAGE CLEAR!":(RUN.hp<=0?"GAME OVER":"TRY AGAIN"); t.className="big "+(RUN.passed?"win":"lose"); }
-  $("rSub").textContent = RUN.title + (RUN.kind==="stage" ? (RUN.passed?" · 클리어!":` · 클리어 조건: 체력이 남고 정답률 ${Math.round(QUESTIONS.passRate*100)}% 이상`) : "");
+  $("rSub").textContent = RUN.title + ((RUN.kind==="stage"||RUN.kind==="hard") ? (RUN.passed?" · 클리어!":` · 클리어 조건: 체력이 남고 정답률 ${Math.round(QUESTIONS.passRate*100)}% 이상`) : "");
   const kv=$("rKv"); kv.textContent="";
   const rank=!RUN.survived0&&RUN.hp<=0?"D":RUN.acc>=1?"S":RUN.acc>=0.85?"A":RUN.acc>=0.7?"B":"C";
   [["RANK",rank],[ess?"평균 점수":"정답률",Math.round(RUN.acc*100)+"%"],[ess?"60% 이상":"정답",ess?`${RUN.essayPass||0}/${RUN.list.length}`:`${RUN.correct}/${RUN.list.length}`],["남은 HP",String(Math.max(0,RUN.hp))],["점수",String(RUN.score)]].forEach(([k,v])=>{
@@ -1301,7 +1483,7 @@ function renderResult(){
   RUN.wrong.forEach(id=>{ const q=GET_Q(id); w.appendChild(el("div","wrong-li",`✘ ${qTitle(q)}`+(ess&&RUN.scores[id]!=null?` (${Math.round(RUN.scores[id]*100)}%)`:""))); });
   $("r-wrong").disabled=RUN.wrong.length===0;
   $("r-next").style.display = (RUN.kind==="stage" && RUN.passed && RUN.si<ALL_STAGES.length-1)?"":"none";
-  $("r-retry").style.display = RUN.kind==="stage"?"":"none";
+  $("r-retry").style.display = (RUN.kind==="stage"||RUN.kind==="hard")?"":"none";
   $("r-notes").disabled=RUN.wrong.length===0;
 }
 function qTitle(q){ return q.type==="classify"?q.prompt:q.q; }
@@ -1335,6 +1517,12 @@ function renderNotes(){
     if(onlyWrong && !SAVE.essay.wrong.includes(q.id)) return;
     n++; list.appendChild(noteItem(q));
   });
+  HARD_LIST.forEach(q=>{
+    if(sv!=="all" && Number(sv)!==q.stage) return;
+    if(NOTE_IDS && !NOTE_IDS.includes(q.id)) return;
+    if(onlyWrong && !SAVE.wrong.includes(q.id)) return;
+    n++; list.appendChild(noteItem(q));
+  });
   $("n-count").textContent=`${n}문항`;
   if(!n) list.appendChild(el("div","sub","표시할 문제가 없어요."));
 }
@@ -1349,6 +1537,9 @@ function noteItem(q){
     const ul=el("ul",""); q.choices.forEach((c,i)=>{ const li=el("li",i===q.answer?"right":"",(i===q.answer?"✔ ":"")+c); ul.appendChild(li); }); b.appendChild(ul);
   } else if(q.type==="ox"){
     b.appendChild(el("div","ans","정답: "+(q.answer?"O (맞다)":"X (틀리다)")));
+  } else if(q.type==="short"){
+    b.appendChild(el("div","ans","[HARD 단답형] 정답: "+q.answers[0]));
+    if(q.answers.length>1) b.appendChild(el("div","sub","인정 답안: "+q.answers.join(", ")));
   } else if(q.type==="essay"){
     b.appendChild(el("div","ans","[서술] 모범 답안"));
     b.appendChild(el("div","",q.model));
@@ -1373,7 +1564,7 @@ $("e-start").addEventListener("click",()=>{ const v=$("e-scope").value; const l=
 $("b-reset").addEventListener("click",()=>{ if(confirm("모든 진행 기록과 오답노트를 지울까요?")){ SAVE=freshSave(); persist(); renderMenu(); } });
 $("b-quit").addEventListener("click",()=>{ if(RUN){ RUN.done=true; cancelAnimationFrame(timerRaf); FX.onDone=null; } renderMenu(); show("s-menu"); });
 $("r-menu").addEventListener("click",()=>{ renderMenu(); show("s-menu"); });
-$("r-retry").addEventListener("click",()=>startStage(RUN.si));
+$("r-retry").addEventListener("click",()=>RUN.kind==="hard"?startHard(RUN.si):startStage(RUN.si));
 $("r-wrong").addEventListener("click",()=>{ if(RUN.kind==="essay") startEssay(shuffle(RUN.wrong.map(i=>ESSAY_BY_ID[i]).filter(Boolean)),"서술 연습 · 미달 다시"); else startReview(RUN.wrong.slice(),"틀린 문제만 다시"); });
 $("r-next").addEventListener("click",()=>startStage(RUN.si+1));
 $("r-notes").addEventListener("click",()=>{ openNotes(RUN.wrong.slice()); NOTE_BACK="s-result"; });

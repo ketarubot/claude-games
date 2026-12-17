@@ -39,3 +39,5 @@
 - 캔버스 `frame()`: 대기열(`FX.behind`, `FX.from`), 타워 레벨 점(★ 대신 노란 점), 캐릭터(`drawAdmin`), 방어막 연출(`FX.shield`), 코인 팝업(`FX.gain`)
 - 기지 화면 `<section id="s-base">`: `renderBase`가 탭별(`baseTower/baseStyle/baseDex/baseAch`) DOM 생성. 토스트 `#toasts`
 
+- HARD(2026-12-17): `HARD`(레벨별 `items`, 헬퍼 `S(q,answers,explain,concept)`), `HARD_LIST/HARD_BY_ID`, `GET_Q`가 HARD도 해석. 채점 `shortOk(q,input)`(`shortNorm`). UI `buildShortUI`, 실행 `startHard(li)`(RUN.kind="hard", 1웨이브), 메뉴 `renderHardMenu`
+- 저장 `SAVE.hard = {rec:{레벨:{best,attempts,cleared}}, stats:{레벨:{c,t}}}` — `loadSave`가 없으면 기본값으로 채움(저장 키 불변). 해설 노트는 HARD 문제를 스테이지 필터(레벨)와 오답 필터에 포함

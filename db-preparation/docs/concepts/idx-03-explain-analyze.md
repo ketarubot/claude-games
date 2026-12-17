@@ -18,3 +18,4 @@ EXPLAIN은 예고, EXPLAIN ANALYZE는 실제 실행 후 단계별 실제 시간�
 
 ## 출제한 문제
 - s1-q12, s1-q13
+- HARD: h1-4
