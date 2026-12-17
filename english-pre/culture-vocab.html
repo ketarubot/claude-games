@@ -1,0 +1,80 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Culture Focuses 단어장</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="common.css">
+<style>
+h1{font-size:28px;margin:4px 0 14px;letter-spacing:-.5px}
+.tools{display:flex;gap:8px;flex-wrap:wrap;margin-bottom:16px}
+.tools input{flex:1;min-width:160px;font:inherit;padding:11px 14px;border-radius:12px;border:1.5px solid var(--line);background:#fff}
+.tools .btn{padding:11px 14px;font-size:14px}
+.tools .on{background:var(--ink);color:#fff}
+.list{display:grid;gap:12px}
+.w{background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:16px 18px}
+.w .h{display:flex;gap:10px;align-items:baseline}
+.w .n{font-size:13px;font-weight:800;color:var(--accent);min-width:24px}
+.w .en{font-size:19px;font-weight:800;line-height:1.35}
+.w .ko{margin:4px 0 0 34px;color:#333;font-weight:700}
+.w .def{margin:10px 0 0 34px;font-family:Georgia,"Times New Roman",serif;font-size:15.5px;line-height:1.65;color:#222}
+.w .defko{margin:6px 0 0 34px;font-size:14px;line-height:1.6;color:var(--dim)}
+.w .cases{margin:12px 0 0 34px;padding:0;list-style:none;display:grid;gap:8px;font-size:14.5px;line-height:1.6;color:#444}
+.w .cases li{padding-left:12px;border-left:3px solid var(--line)}
+.w .cases b{font-size:12px;color:var(--blue);display:block}
+.hide-ko .ko,.hide-ko .defko{filter:blur(7px);cursor:pointer;user-select:none}
+.hide-ko .w.open .ko,.hide-ko .w.open .defko{filter:none}
+.noex .cases{display:none}
+.count{color:var(--dim);font-size:13px;margin:0 0 10px}
+.empty{text-align:center;color:var(--dim);padding:30px}
+@media print{.topbar,.tools{display:none}.w{break-inside:avoid}.hide-ko .ko,.hide-ko .defko{filter:none}}
+</style>
+</head>
+<body>
+<div class="wrap" id="root">
+  <div class="topbar"><a href="./">← 영어 시험 대비</a><a href="culture.html">🎮 퀴즈 풀기</a></div>
+  <h1>📖 Culture Focuses 단어장</h1>
+  <div class="tools">
+    <input id="q" type="search" placeholder="개념 또는 뜻 검색">
+    <button class="btn ghost" id="tHide">뜻 가리기</button>
+    <button class="btn ghost" id="tEx">사례 숨기기</button>
+    <button class="btn ghost" id="tShuf">섞기</button>
+  </div>
+  <p class="count" id="count"></p>
+  <div class="list" id="list"></div>
+  <p style="text-align:center;margin-top:28px"><a class="btn accent" href="culture.html">퀴즈로 복습하기 ▶</a></p>
+</div>
+<script src="culture.js"></script>
+<script>
+const W = window.CULTURE.map((w, i) => ({ ...w, n: i + 1 }));
+const $ = id => document.getElementById(id);
+const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const hl = t => esc(t).replace(/\[\[(.+?)\]\]/g, "<span class='hl'>$1</span>");
+let order = W.slice(), shuffled = false;
+function render() {
+  const q = $("q").value.trim().toLowerCase();
+  const rows = order.filter(w => !q || w.en.toLowerCase().includes(q) || w.ko.includes(q) || w.defKo.includes(q));
+  $("count").textContent = `${rows.length} / ${W.length}개 개념`;
+  $("list").innerHTML = rows.length ? rows.map(w => `
+    <div class="w"><div class="h"><span class="n">${w.n}</span><span class="en">${esc(w.en)}</span></div>
+    <div class="ko">${esc(w.ko)}</div>
+    <div class="def">${hl(w.def)}</div>
+    <div class="defko">${esc(w.defKo)}</div>
+    <ul class="cases">${w.cases.map((c, j) => `<li><b>사례 ${j + 1}</b>${hl(c)}</li>`).join("")}</ul></div>`).join("")
+    : `<div class="empty">검색 결과가 없어요.</div>`;
+}
+$("q").oninput = render;
+$("tHide").onclick = e => { const on = $("root").classList.toggle("hide-ko"); e.target.classList.toggle("on", on); e.target.textContent = on ? "뜻 보이기" : "뜻 가리기"; };
+$("tEx").onclick = e => { const on = $("root").classList.toggle("noex"); e.target.classList.toggle("on", on); e.target.textContent = on ? "사례 보이기" : "사례 숨기기"; };
+$("tShuf").onclick = e => {
+  shuffled = !shuffled;
+  order = shuffled ? W.slice().sort(() => Math.random() - .5) : W.slice();
+  e.target.textContent = shuffled ? "순서대로" : "섞기"; e.target.classList.toggle("on", shuffled); render();
+};
+$("list").addEventListener("click", e => { const w = e.target.closest(".w"); if (w) w.classList.toggle("open"); });
+render();
+</script>
+</body>
+</html>

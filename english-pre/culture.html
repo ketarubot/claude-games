@@ -1,0 +1,222 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Culture Focuses 퀴즈</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/pretendard@1.3.9/dist/web/variable/pretendardvariable-dynamic-subset.min.css">
+<link rel="stylesheet" href="common.css">
+<meta name="claude:search" content="Culture concepts quiz: match English definitions or Korean cultural examples to concepts such as cultural relativism, accumulation, sharedness, transformation and dynamics. Study game, quiz game.">
+<style>
+h1{font-size:28px;margin:4px 0 6px;letter-spacing:-.5px}
+.sub{color:var(--dim);margin:0 0 22px;line-height:1.6}
+.menu{display:grid;gap:10px;margin-top:6px}
+.stat{display:flex;gap:10px;margin-top:14px;font-size:14px;color:var(--dim)}
+.stat b{color:var(--ink)}
+.legend{margin:14px 0 0;padding:12px 14px;border-radius:12px;background:var(--bg);font-size:13px;line-height:1.7;color:var(--dim)}
+.legend b{color:var(--ink)}
+.hud{display:flex;justify-content:space-between;align-items:center;font-weight:700;font-size:14px;margin-bottom:10px}
+.bar{height:8px;background:var(--line);border-radius:99px;overflow:hidden;margin-bottom:16px}
+.bar i{display:block;height:100%;width:0;background:var(--accent);transition:width .3s}
+.combo{color:var(--accent);min-height:1.2em}
+.q{font-size:13px;color:var(--dim);font-weight:700;letter-spacing:.5px;margin-bottom:8px}
+.tag{display:inline-block;font-size:12px;font-weight:800;padding:3px 10px;border-radius:99px;background:var(--ink);color:#fff;margin-left:8px}
+.tag.case{background:var(--blue)}
+.text{font-size:18px;line-height:1.7;font-weight:500;margin:6px 0 4px;word-break:keep-all}
+.text.en{font-size:17px;font-family:Georgia,"Times New Roman",serif;word-break:normal}
+mark.ul{background:none;color:inherit;text-decoration:underline;text-decoration-thickness:3px;text-underline-offset:4px;text-decoration-color:var(--accent);font-weight:700}
+.choices{display:grid;gap:10px;margin-top:18px}
+.ch{font:inherit;font-size:16px;font-weight:700;text-align:left;padding:13px 16px;border-radius:12px;border:1.5px solid var(--line);background:#fff;cursor:pointer;display:flex;gap:12px;align-items:center;color:var(--ink)}
+.ch small{display:block;font-weight:500;color:var(--dim);font-size:13px}
+.ch:hover:not(:disabled){border-color:var(--ink)}
+.ch kbd{font:700 12px var(--f);background:var(--bg);border:1px solid var(--line);border-radius:6px;padding:2px 7px;color:var(--dim)}
+.ch.ok{background:var(--okbg);border-color:var(--ok)}
+.ch.bad{background:var(--badbg);border-color:var(--bad)}
+.ch:disabled{cursor:default}
+.fb{margin-top:16px;padding:14px 16px;border-radius:12px;line-height:1.6;font-size:15px}
+.fb.ok{background:var(--okbg)}
+.fb.bad{background:var(--badbg)}
+.fb strong{display:block;font-size:16px;margin-bottom:2px}
+.fb .tr{margin:8px 0 2px;padding-top:8px;border-top:1px dashed #0002}
+.row{display:flex;gap:10px;margin-top:16px}
+.row .btn{flex:1}
+.score{font-size:64px;font-weight:800;letter-spacing:-2px;margin:6px 0}
+.rank{font-size:18px;font-weight:700;margin-bottom:14px}
+.wl{margin:14px 0 0;padding:0;list-style:none;display:grid;gap:8px}
+.wl li{border:1.5px solid var(--line);border-radius:10px;padding:10px 12px;font-size:14px;line-height:1.5;background:#fff}
+.wl b{display:block;font-size:15px}
+.hidden{display:none}
+</style>
+</head>
+<body>
+<div class="wrap">
+  <div class="topbar"><a href="./">← 영어 시험 대비</a><a href="culture-vocab.html">📖 단어장</a></div>
+
+  <section id="home">
+    <h1>Culture Focuses 퀴즈</h1>
+    <p class="sub">노션의 <b>6개 문화 개념</b>이 범위예요.<br>영어 정의를 보고 개념을 맞히거나, 한국어 사례에 가장 맞는 개념을 고르세요.</p>
+    <div class="card">
+      <div class="menu">
+        <button class="btn accent" id="startAll">전체 도전 (24문제)</button>
+        <button class="btn" id="startDef">정의 → 개념 (6문제)</button>
+        <button class="btn" id="startCase">사례 → 개념 (18문제)</button>
+        <button class="btn ghost" id="startWrongDef">정의 복습 <span id="nwd">0</span>개</button>
+        <button class="btn ghost" id="startWrongCase">사례 복습 <span id="nwc">0</span>개</button>
+        <a class="btn ghost" href="culture-vocab.html">📖 단어장 보기</a>
+      </div>
+      <div class="legend"><b>💡 힌트</b>를 누르면 핵심 부분에 밑줄이 생겨요.<br>밑줄 없이 맞히면 <b>2점</b>, 힌트를 쓰고 맞히면 <b>1점</b>이에요.<br>틀렸거나 힌트를 쓰고 맞힌 문제는 복습 노트에 들어가요.</div>
+      <div class="stat"><span>최고 점수 <b id="best">-</b></span></div>
+    </div>
+  </section>
+
+  <section id="play" class="hidden">
+    <div class="hud"><span id="prog">1 / 24</span><span class="combo" id="combo"></span><span>점수 <b id="pts">0</b></span></div>
+    <div class="bar"><i id="barfill"></i></div>
+    <div class="card">
+      <div class="q"><span id="qlabel"></span><span class="tag" id="tag"></span></div>
+      <div class="text" id="text"></div>
+      <div class="choices" id="choices"></div>
+      <div class="fb hidden" id="fb"></div>
+      <div class="row">
+        <button class="btn ghost" id="hint">💡 힌트 (밑줄)</button>
+        <button class="btn accent hidden" id="next">다음 ▶</button>
+      </div>
+    </div>
+  </section>
+
+  <section id="end" class="hidden">
+    <div class="card" style="text-align:center">
+      <div class="q">RESULT</div>
+      <div class="score"><span id="rs">0</span><small style="font-size:24px;color:var(--dim)"> / <span id="rt">0</span>점</small></div>
+      <div style="color:var(--dim);font-size:14px;margin-bottom:6px">정답 <b id="rc">0</b> / <span id="rn">0</span>문제</div>
+      <div class="rank" id="rank"></div>
+      <div class="row">
+        <button class="btn accent" id="again">다시 도전</button>
+        <button class="btn ghost" id="retryWrong">복습할 것만 다시</button>
+      </div>
+      <div class="row"><button class="btn ghost" id="toHome">처음으로</button><a class="btn ghost" href="culture-vocab.html">📖 단어장</a></div>
+    </div>
+    <h3 style="margin:22px 0 0" id="wtitle"></h3>
+    <ul class="wl" id="wlist"></ul>
+  </section>
+</div>
+<script src="culture.js"></script>
+<script>
+const C = window.CULTURE, NC = 3;
+const $ = id => document.getElementById(id);
+const KEY_B = "cf-best";
+const wkey = t => "cf-wrong-" + t;           // t: "def" | "case"
+const load = (k, d) => { try { return JSON.parse(localStorage.getItem(k)) ?? d; } catch { return d; } };
+const save = (k, v) => { try { localStorage.setItem(k, JSON.stringify(v)); } catch {} };
+const shuffle = a => { a = a.slice(); for (let i = a.length - 1; i > 0; i--) { const j = Math.floor(Math.random() * (i + 1)); [a[i], a[j]] = [a[j], a[i]]; } return a; };
+const esc = s => s.replace(/[&<>]/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;" }[c]));
+const show = id => ["home", "play", "end"].forEach(s => $(s).classList.toggle("hidden", s !== id));
+const render = (t, on) => esc(t).replace(/\[\[(.+?)\]\]/g, (_, a) => on ? `<mark class="ul">${a}</mark>` : a);
+
+// 문제 id: 정의 = 개념 인덱스(0~5), 사례 = 개념*3 + 사례번호
+const defItems = () => C.map((_, i) => ({ t: "def", c: i, k: i }));
+const caseItems = () => C.flatMap((_, i) => [...Array(NC)].map((_, j) => ({ t: "case", c: i, j, k: i * NC + j })));
+let queue, qi, pts, corr, combo, answered, curr, hinted, wrongRun, mode;
+
+function refreshHome() {
+  $("best").textContent = load(KEY_B + "-all", null) ?? "-";
+  const nd = load(wkey("def"), []).length, nc = load(wkey("case"), []).length;
+  $("nwd").textContent = nd; $("nwc").textContent = nc;
+  $("startWrongDef").disabled = nd === 0; $("startWrongCase").disabled = nc === 0;
+}
+
+function start(m, items) { if (!items.length) { refreshHome(); show("home"); return; } mode = m; queue = items; qi = 0; pts = 0; corr = 0; combo = 0; wrongRun = []; show("play"); ask(); }
+
+function textOf(it) { return it.t === "def" ? C[it.c].def : C[it.c].cases[it.j]; }
+
+function ask() {
+  answered = false; hinted = false;
+  curr = queue[qi];
+  $("qlabel").textContent = curr.t === "def" ? "다음 정의에 해당하는 개념은?" : "이 사례에 가장 부합하는 개념은?";
+  const tag = $("tag"); tag.textContent = curr.t === "def" ? "정의" : "사례"; tag.className = "tag " + curr.t;
+  $("text").className = "text" + (curr.t === "def" ? " en" : "");
+  $("text").innerHTML = render(textOf(curr), false);
+  $("choices").innerHTML = shuffle(C.map((_, i) => i)).map((id, i) => `<button class="ch" data-id="${id}"><kbd>${i + 1}</kbd><span>${esc(C[id].en)}<small>${esc(C[id].ko)}</small></span></button>`).join("");
+  $("choices").querySelectorAll(".ch").forEach(b => b.onclick = () => pick(+b.dataset.id));
+  $("fb").classList.add("hidden"); $("next").classList.add("hidden");
+  $("hint").classList.remove("hidden");
+  $("prog").textContent = `${qi + 1} / ${queue.length}`;
+  $("barfill").style.width = (qi / queue.length * 100) + "%";
+  $("pts").textContent = pts;
+  $("combo").textContent = combo >= 2 ? `🔥 ${combo} COMBO` : "";
+}
+
+function hint() {
+  if (answered || hinted) return;
+  hinted = true;
+  $("text").innerHTML = render(textOf(curr), true);
+  $("hint").classList.add("hidden");
+}
+
+function pick(id) {
+  if (answered) return; answered = true;
+  const ok = id === curr.c;
+  [...$("choices").children].forEach(b => { b.disabled = true; if (+b.dataset.id === curr.c) b.classList.add("ok"); else if (+b.dataset.id === id) b.classList.add("bad"); });
+  $("text").innerHTML = render(textOf(curr), true);
+  const gain = ok ? (hinted ? 1 : 2) : 0;
+  let wrong = load(wkey(curr.t), []);
+  const review = !ok || hinted;
+  if (ok) { combo++; corr++; pts += gain; } else combo = 0;
+  if (review) { wrongRun.push(curr); if (!wrong.includes(curr.k)) wrong.push(curr.k); }
+  else wrong = wrong.filter(x => x !== curr.k);
+  save(wkey(curr.t), wrong);
+  const c = C[curr.c];
+  const fb = $("fb");
+  fb.className = "fb " + (ok ? "ok" : "bad");
+  fb.innerHTML = `<strong>${ok ? `정답! 🎉 +${gain}점${hinted ? " (힌트 사용)" : ""}` : "아쉬워요 😢"}<br>${esc(c.en)}</strong>${esc(c.ko)}<div class="tr">💬 ${esc(c.defKo)}</div>`;
+  $("pts").textContent = pts;
+  $("combo").textContent = combo >= 2 ? `🔥 ${combo} COMBO` : "";
+  $("hint").classList.add("hidden");
+  $("next").classList.remove("hidden");
+  $("next").textContent = qi === queue.length - 1 ? "결과 보기 ▶" : "다음 ▶";
+  $("next").focus({ preventScroll: true });
+}
+
+function next() { if (qi < queue.length - 1) { qi++; ask(); } else finish(); }
+
+function finish() {
+  show("end");
+  const t = queue.length, max = t * 2;
+  $("rs").textContent = pts; $("rt").textContent = max; $("rc").textContent = corr; $("rn").textContent = t;
+  const r = pts / max;
+  $("rank").textContent = r >= .9 ? "🏆 완벽해요! 개념이 머릿속에 쏙 들어왔네요" : r >= .6 ? "🥇 훌륭해요!" : r >= .35 ? "🥈 좋아요, 조금만 더!" : "🥉 단어장을 한 번 더 훑어볼까요?";
+  if (mode === "all" || mode === "def" || mode === "case") { const bk = KEY_B + "-" + mode, b = load(bk, null); if (b === null || pts > b) save(bk, pts); }
+  const seen = new Set(), uniq = wrongRun.filter(it => !seen.has(it.t + it.k) && seen.add(it.t + it.k));
+  $("wtitle").textContent = uniq.length ? `이번에 복습할 개념 (${uniq.length}) — 오답, 힌트를 쓰고 맞힌 문제` : "";
+  $("wlist").innerHTML = uniq.map(it => `<li><b>${esc(C[it.c].en)} <span style="font-weight:500;color:var(--dim)">(${it.t === "def" ? "정의" : "사례"})</span></b>${esc(C[it.c].ko)}</li>`).join("");
+  $("retryWrong").disabled = !(load(wkey("def"), []).length || load(wkey("case"), []).length);
+  $("barfill").style.width = "100%";
+}
+
+const reviewItems = t => { const ks = load(wkey(t), []); return shuffle((t === "def" ? defItems() : caseItems()).filter(it => ks.includes(it.k))); };
+$("startAll").onclick = () => start("all", shuffle([...defItems(), ...caseItems()]));
+$("startDef").onclick = () => start("def", shuffle(defItems()));
+$("startCase").onclick = () => start("case", shuffle(caseItems()));
+$("startWrongDef").onclick = () => start("wrongdef", reviewItems("def"));
+$("startWrongCase").onclick = () => start("wrongcase", reviewItems("case"));
+$("again").onclick = () => $({ all: "startAll", def: "startDef", case: "startCase", wrongdef: "startWrongDef", wrongcase: "startWrongCase" }[mode]).onclick();
+$("retryWrong").onclick = () => {
+  // 이번에 푼 유형의 복습 노트를 우선, 비어 있으면 다른 유형
+  const pref = mode === "def" || mode === "wrongdef" ? ["def", "case"] : ["case", "def"];
+  const t = pref.find(x => load(wkey(x), []).length);
+  if (t) start(t === "def" ? "wrongdef" : "wrongcase", reviewItems(t));
+};
+$("toHome").onclick = () => { refreshHome(); show("home"); };
+$("hint").onclick = hint;
+$("next").onclick = next;
+document.addEventListener("keydown", e => {
+  if ($("play").classList.contains("hidden")) return;
+  if (!answered && /^[1-6]$/.test(e.key)) { const b = $("choices").children[+e.key - 1]; if (b && !b.disabled) b.click(); }
+  else if (!answered && (e.key === "h" || e.key === "H")) hint();
+  else if (answered && (e.key === "Enter" || e.key === " ")) { e.preventDefault(); next(); }
+});
+refreshHome(); show("home");
+</script>
+</body>
+</html>
