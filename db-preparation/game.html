@@ -201,7 +201,7 @@ details.note[open]{border-color:var(--cyan)}
       <li>적(느린 쿼리 몬스터)이 서버(DB)를 향해 다가오고, 적마다 문제가 하나씩 붙어 있어요.</li>
       <li><b>정답 타워</b>를 고르면 격파! <b>오답</b>이면 적이 서버에 닿아 <b>체력 -1</b> (스테이지당 체력 5).</li>
       <li>4지선다는 정답 타워 선택, OX는 판정 타워, 분류 문제는 적 군단을 알맞은 유형에 배치해요.</li>
-      <li>정답률 70% 이상 + 체력이 남아 있으면 클리어, 다음 스테이지가 열려요.</li>
+      <li>정답률 70% 이상 + 체력이 남아 있으면 클리어예요. 스테이지는 순서와 상관없이 아무거나 골라서 바로 도전할 수 있어요.</li>
       <li>스테이지는 <b>웨이브</b>로 나뉘어요. 맞힐 때마다 <b>코인</b>을 얻고, 웨이브가 끝나면 보상 카드를 골라요. 메뉴의 <b>기지</b>에서 타워 강화·캐릭터 꾸미기·도감·업적을 볼 수 있어요.</li>
       <li>틀리면 <b>정답</b>을 확인하고 넘어가요. 자세한 해설은 끝난 뒤 <b>해설 노트</b>에서 볼 수 있어요.</li>
       <li>메뉴의 <b>서술 연습</b>에서는 직접 쓴 답안을 채점 기준으로 스스로 채점해요(스테이지와 별개).</li>
@@ -705,7 +705,7 @@ const pct = (c,t)=> t? Math.round(c/t*100):0;
 
 /* ---------- 메뉴 ---------- */
 function stageCount(si){ return ALL_STAGES[si].boss ? QUESTIONS.stages.length*BOSS.perStage : ALL_STAGES[si].items.length; }
-function isUnlocked(si){ return si===0 || !!(SAVE.stages[si-1] && SAVE.stages[si-1].cleared); }
+function isUnlocked(si){ return true; }  // 스테이지는 서로 독립: 순서와 상관없이 바로 도전 가능 (2026-12-17 사용자 결정)
 function renderMenu(){
   const g=$("stageGrid"); g.textContent="";
   ALL_STAGES.forEach((st,si)=>{
@@ -1288,7 +1288,7 @@ function renderResult(){
   const ess=RUN.kind==="essay";
   if(RUN.kind==="review"||ess){ t.textContent=RUN.hp>0?"TRAINING COMPLETE":"GAME OVER"; t.className="big "+(RUN.hp>0?"win":"lose"); }
   else { t.textContent=RUN.passed?"STAGE CLEAR!":(RUN.hp<=0?"GAME OVER":"TRY AGAIN"); t.className="big "+(RUN.passed?"win":"lose"); }
-  $("rSub").textContent = RUN.title + (RUN.kind==="stage" ? (RUN.passed?(RUN.si<ALL_STAGES.length-1?" · 다음 스테이지가 열렸어요":" · 모든 스테이지 정복!"):` · 클리어 조건: 체력이 남고 정답률 ${Math.round(QUESTIONS.passRate*100)}% 이상`) : "");
+  $("rSub").textContent = RUN.title + (RUN.kind==="stage" ? (RUN.passed?" · 클리어!":` · 클리어 조건: 체력이 남고 정답률 ${Math.round(QUESTIONS.passRate*100)}% 이상`) : "");
   const kv=$("rKv"); kv.textContent="";
   const rank=!RUN.survived0&&RUN.hp<=0?"D":RUN.acc>=1?"S":RUN.acc>=0.85?"A":RUN.acc>=0.7?"B":"C";
   [["RANK",rank],[ess?"평균 점수":"정답률",Math.round(RUN.acc*100)+"%"],[ess?"60% 이상":"정답",ess?`${RUN.essayPass||0}/${RUN.list.length}`:`${RUN.correct}/${RUN.list.length}`],["남은 HP",String(Math.max(0,RUN.hp))],["점수",String(RUN.score)]].forEach(([k,v])=>{
