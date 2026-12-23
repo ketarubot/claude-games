@@ -1,7 +1,7 @@
 # 이정우 문명 타이쿤
 
 ## 핵심 목표
-야생 이정우를 채찍으로 낚아채 일터에 배치하고, 딴짓하는 이정우를 채찍으로 깨우며 문명을 끝없이 발전시키는 3D 방치형 타이쿤.
+야생 이정우를 채찍으로 낚아채 도시의 건물에 배치하고, 딴짓하는 이정우를 채찍으로 깨우며 작은 마을을 점점 큰 도시로 키우는 끝없는 3D 방치형 타이쿤.
 
 ## 커밋 전 검증 (필수)
 **커밋하기 전에 반드시 `whip-jeongwoo-verify` 스킬을 실행하고, 통과하지 못하면 커밋하지 않는다.**
@@ -24,7 +24,8 @@
 | 조작, 낚아채기, 배치, 딴짓 규칙 | docs/design/gameplay.md |
 | 시대, 성장, 오프라인 보상 | docs/design/progression.md |
 | 얼굴, 28종, 시대 옷차림, 변이 | docs/design/characters.md |
-| 일터 8곳 | docs/design/workplaces.md |
+| 도시 확장, 터, 건설, 건물 성장 | docs/design/city.md |
+| 건물 8종의 직업과 효과 | docs/design/workplaces.md |
 | 채찍 10종 | docs/design/whips.md |
 | 코드와 저장 구조 | docs/design/implementation.md |
 | 수치의 의도와 기준 | docs/design/balance.md |
