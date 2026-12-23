@@ -96,3 +96,36 @@ DESIGN.silk = {
   anim(w) { const f = w.hitT >= 0 && w.hitT < 0.5 ? 26 : 9; for (const g of w.wings) { const a = Math.sin(w.t * f - g.k * 0.7); g.rotation.z = g.s * a * 0.38; g.rotation.y = g.s * a * -0.35; } },
   hit(at, w, t) { fx.burst([at[0], at[1] + 0.8, at[2]], { kind: 'leaf', color: ['#ffffff', '#ffeaf5', '#ffb3da'], n: 14 + t * 6, up: 1.6, speed: 1.7, g: 1.1, life: 1.5, size: 1.3, spread: 1.2 }); },
 };
+
+/* ── 강철 체인: 톱니바퀴와 증기 굴뚝, 쇠사슬 ── */
+const gear = (r, c, n = 10) => part(b => { b.add(cyl(r * 0.8, r * 0.8, 0.12, 18), c, [0, 0, 0], [PI / 2, 0, 0]).add(cyl(r * 0.3, r * 0.3, 0.17, 10), '#d6a545', [0, 0, 0], [PI / 2, 0, 0]); for (let i = 0; i < n; i++) { const a = i / n * PI * 2; b.add(box(r * 0.3, r * 0.32, 0.11), c, [Math.cos(a) * r * 0.9, Math.sin(a) * r * 0.9, 0], [0, 0, a]); } for (let i = 0; i < 4; i++) { const a = i * PI / 2 + 0.4; b.add(cyl(r * 0.13, r * 0.13, 0.13, 8), '#4e555e', [Math.cos(a) * r * 0.54, Math.sin(a) * r * 0.54, 0], [PI / 2, 0, 0]); } });
+DESIGN.chain = {
+  len: 0.26, taper: false, gap: 1, wave: 0.07, twist: turn(PI / 2),
+  seg(b, c, t) { b.add(torus(0.12, t === 2 ? 0.052 : 0.042, 10), c, [0, 0, 0], [0, 0, 0], [0.8, 1.5, 1]); },
+  handle(b, c, t, w) {
+    b.add(cyl(0.15, 0.15, 0.85, 9), '#5b626c'); for (const y of [-0.4, 0, 0.4]) b.add(cyl(0.18, 0.18, 0.09, 9), '#d6a545', [0, y, 0]);
+    for (let k = 0; k < (t === 2 ? 2 : 1); k++) { const s = k ? 1 : -1; b.add(cyl(0.09, 0.11, 0.5, 8), '#3d434b', [s * 0.28, 0.22, 0]).add(cyl(0.13, 0.1, 0.1, 8), '#d6a545', [s * 0.28, 0.5, 0]).add(box(0.2, 0.1, 0.14), '#3d434b', [s * 0.18, 0, 0]); }
+    w.gears = [[0, 0.12, 0.34 + t * 0.06], ...(t === 2 ? [[0.42, -0.14, 0.24], [-0.36, -0.3, 0.2]] : [])].map(([x, y, r], i) => { const g = gear(r, i ? '#d6a545' : c); g.position.set(x, y, 0.2 + i * 0.02); g.v = i % 2 ? -1.45 : i ? 1.7 : 1; return g; }); w.puff = 0; return w.gears;
+  },
+  tip(b, c, t) { b.add(torus(0.1, 0.04, 10), c, [0, 0.03, 0]).add(ico(0.23 + t * 0.03, 1), '#6b747f', [0, 0.32, 0]); for (let i = 0; i < 6; i++) { const a = i / 6 * PI * 2; b.add(sph(0.05, 6, 5), '#d6a545', [Math.cos(a) * 0.23, 0.32, Math.sin(a) * 0.23]); } },
+  anim(w, dt) {
+    const v = w.hitT >= 0 && w.hitT < 0.6 ? 16 : 3.5; for (const g of w.gears) g.rotation.z -= dt * v * g.v;
+    if (w.g.parent && (w.puff -= dt) < 0) { w.puff = 0.07; const p = new THREE.Vector3(-0.28, 0.6, 0).applyQuaternion(w.handle.quaternion).multiplyScalar(w.handle.scale.x).add(w.handle.position); fx.burst(p.toArray(), { color: ['#ffffff', '#e6ebf0'], n: 1, up: 1.6, speed: 0.4, g: -0.5, life: 0.6, size: 1.5 }); }
+  },
+  hit(at, w, t) { fx.burst(at, { color: ['#ffffff', '#dfe6ec'], n: 12 + t * 4, up: 2.2, speed: 2, g: -0.4, life: 0.8, size: 2.1, spread: 0.6 }); fx.burst(at, { kind: 'star', color: ['#ffe27a', '#ffb347'], n: 8, up: 4, speed: 4, life: 0.45, size: 0.8 }); },
+};
+
+/* ── 고무: 끝에 커다란 만화 장갑 손 ── */
+const glove = (s = 1) => part(b => {
+  b.add(cyl(0.2, 0.17, 0.14, 12), '#ff8a1f', [0, 0.02, 0]).add(torus(0.19, 0.055, 14), '#ffffff', [0, 0.11, 0], [PI / 2, 0, 0]).add(sph(0.3, 12, 9), '#ffffff', [0, 0.38, 0], [0, 0, 0], [1.05, 1, 0.62]);
+  for (let i = 0; i < 3; i++) b.add(capsule(0.1, 0.24), '#ffffff', [(i - 1) * 0.2, 0.74 - Math.abs(i - 1) * 0.05, 0], [0, 0, (1 - i) * 0.24]); b.add(capsule(0.1, 0.2), '#ffffff', [s * 0.36, 0.42, 0], [0, 0, s * -1]);
+  for (let i = 0; i < 3; i++) b.add(capsule(0.018, 0.13), '#2a1f1a', [(i - 1) * 0.12, 0.42, 0.185], [-0.1, 0, 0]);
+});
+DESIGN.rubber = {
+  len: 0.16, thick: 1.25, taper: false, gap: 1.35, wave: 0.3, word: '뽀용!',
+  seg(b, c, t) { b.add(cyl(0.09, 0.09, 0.17, 9), c); if (t === 2) b.add(cyl(0.1, 0.1, 0.05, 9), '#ffd84d'); },
+  handle(b, c, t) { b.add(capsule(0.17, 0.55, 12), '#3f7be0').add(cyl(0.2, 0.2, 0.13, 12), '#ffd84d', [0, 0.36, 0]).add(sph(0.2, 10, 8), c, [0, -0.45, 0]); for (let i = 0; i < 3; i++) b.add(torus(0.18, 0.035, 12), '#2c5cb0', [0, -0.2 + i * 0.18, 0], [PI / 2, 0, 0]); },
+  tip(b, c, t, w) { w.hands = (t === 2 ? [-1, 1] : [1]).map(s => { const g = glove(s); if (t === 2) { g.position.x = s * 0.33; g.rotation.z = s * -0.3; } g.scale.setScalar(1.05 + t * 0.12); return g; }); return w.hands; },
+  anim(w) { const k = w.hitT < 0 ? Math.sin(w.t * 12) * 0.05 : Math.sin(w.hitT * 34) * 0.4 * Math.exp(-w.hitT * 5); w.hands.forEach((g, i) => { const z = (w.tier === 2 ? 1.05 : 1.1) + w.tier * 0.1; g.scale.set(z * (1 + k), z * (1 - k), z); }); },
+  hit(at, w, t) { fx.burst(at, { color: ['#ff8a1f', '#ffc48a', '#ffd84d'], n: 12 + t * 4, up: 5, speed: 3, g: 12, size: 1.4 }); },
+};
