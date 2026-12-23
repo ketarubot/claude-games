@@ -1,42 +1,48 @@
 /* 마을 장면 */
 import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, setSky, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
-import { BUILD, SEAT_X, SEAT_Z } from './buildings.js';
+import { BUILD, SEAT_X, SEAT_Z, hall } from './buildings.js';
 import { SIZE_SCALE, SLACKS } from './data.js';
 import { Jeongwoo, SPARK } from './jeongwoo.js';
-import { placed, workerById, lotCount } from './sim.js';
+import { placed, workerById, lotCount, cityLevel } from './sim.js';
 import { sparkle } from './field.js';
 import { burst } from './fx.js';
 
 export const scene = new THREE.Scene();
-export const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 220);
+export const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ── 카메라 ── */
-const cam = { x: 0, z: 0, dist: 40, min: 14, max: 70, pitch: 0.92 };
+const cam = { x: 0, z: 0, dist: 40, min: 14, max: 70, pitch: 0.92, vh: 1 }, HALF = Math.tan(camera.fov * Math.PI / 360);
 export let portrait = false;
+let area = null, goal = null;                               // 열린 땅의 범위, 카메라가 옮겨 갈 곳
 export function resize(w, h) {
   const was = portrait; portrait = w / h < 0.9;
-  camera.aspect = w / h; camera.updateProjectionMatrix();
-  cam.vh = h; fit(); return was !== portrait;
+  camera.aspect = w / h; camera.updateProjectionMatrix(); cam.vh = h;
+  if (area) fit(true); return was !== portrait;
 }
-/* 여덟 일터가 모두 보이는 거리 */
-function fit() {
-  const t = Math.tan(camera.fov * Math.PI / 360), halfW = portrait ? 16.5 : 32.5, halfZ = portrait ? 32 : 16;
-  cam.full = Math.max(halfW / (t * camera.aspect), halfZ * Math.sin(cam.pitch) / t) + 4;
-  cam.max = cam.full * 1.15; cam.dist = cam.full; cam.x = 0; cam.z = portrait ? 1.5 : 1;
+/* 도시 전체가 보이는 거리. 이정우를 누르기 어려울 만큼 작아지면 거기서 멈추고 나머지는 끌어서 본다 */
+const MIN_PX = 11;                                          // 땅 1칸이 화면에서 차지하는 최소 픽셀
+function fit(now) {
+  const { x, z, w, d } = area, near = Math.min(d, 16) * Math.cos(cam.pitch) * 0.5, full = Math.max(w / (HALF * camera.aspect), d * Math.sin(cam.pitch) / (HALF * (1 - 110 / cam.vh))) + near + 2;   // 앞줄은 더 크게 보이고, 아래쪽은 탭이 가린다
+  cam.full = Math.min(full, cam.vh / (2 * HALF * MIN_PX)); cam.max = full * 1.15; goal = { x, z: z + (portrait ? 0.5 : 30 * 2 * cam.full * HALF / cam.vh), dist: cam.full };
+  if (now) { Object.assign(cam, goal); goal = null; }
+  const s = Math.max(w, d) + 5; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s }); sun.shadow.camera.updateProjectionMatrix();
 }
+const pxUnit = () => cam.vh / (2 * cam.dist * HALF);
 export function drag(dx, dy) {
-  const k = 2 * cam.dist * Math.tan(camera.fov * Math.PI / 360) / cam.vh, lx = portrait ? 16 : 32, lz = portrait ? 31 : 16;
-  cam.x = clamp(cam.x - dx * k, -lx, lx); cam.z = clamp(cam.z - dy * k / Math.sin(cam.pitch), -lz, lz);
+  goal = null; const k = 1 / pxUnit(), { x, z, w, d } = area;
+  cam.x = clamp(cam.x - dx * k, x - w, x + w); cam.z = clamp(cam.z - dy * k / Math.sin(cam.pitch), z - d, z + d);
 }
-export function zoom(f) { cam.dist = clamp(cam.dist * f, cam.min, cam.max); }
+export function zoom(f) { goal = null; cam.dist = clamp(cam.dist * f, cam.min, cam.max); }
+export function lookAt(x, z, dist = cam.dist) { goal = { x, z, dist: clamp(dist, cam.min, cam.max) }; }
 const shakeV = { t: 0, p: 0 };
 export function shake(p) { shakeV.t = 0.35; shakeV.p = p; }
 export const view = cam;
 
 export function update(dt, S) {
-  Jeongwoo.iconSize = clamp(cam.dist * (portrait ? 0.036 : 0.032), 1.2, 2.3); updateUnits(dt, S);
+  if (goal) { const k = 1 - Math.exp(-dt * 3.5); let far = 0; for (const n in goal) { const v = goal[n] - cam[n]; cam[n] += v * k; far = Math.max(far, Math.abs(v)); } if (far < 0.02) goal = null; }
+  Jeongwoo.iconSize = clamp(cam.dist * (portrait ? 0.032 : 0.032), 1.2, 2.7); updateUnits(dt, S);
   shakeV.t = Math.max(0, shakeV.t - dt); const s = shakeV.t > 0 ? shakeV.p * shakeV.t / 0.35 : 0;
   camera.position.set(cam.x + (Math.random() - 0.5) * s, Math.sin(cam.pitch) * cam.dist, cam.z + Math.cos(cam.pitch) * cam.dist + (Math.random() - 0.5) * s);
   camera.lookAt(cam.x, 0, cam.z);
@@ -45,11 +51,11 @@ export function update(dt, S) {
 /* ── 빛 ── */
 const hemi = new THREE.HemisphereLight('#ffffff', '#b59a78', 1.7);
 const sun = new THREE.DirectionalLight('#fff1d6', 2.1);
-sun.position.set(-16, 30, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
-Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 90 });
+sun.position.set(-24, 45, 21); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
+Object.assign(sun.shadow.camera, { near: 1, far: 130 });
 scene.add(hemi, sun);
 
-/* ── 지형 ── */
+/* ── 지형: 열린 칸마다 둥근 땅을 하나씩 이어 붙여 도시가 터 단위로 자란다 ── */
 export const PLOT = { w: 9.4, d: 9 };
 const CW = 10.6, CD = 10.4;
 /* 가운데 두 칸은 도시 회관. 나머지 칸을 가까운 순서로 번호 매긴다. 같은 거리면 앞쪽, 왼쪽이 먼저다 */
@@ -59,37 +65,51 @@ const grid = (cols, rows) => {
 };
 const TALL = grid(3, 6), WIDE = grid(6, 3);
 export const plotPos = n => (portrait ? TALL : WIDE)[n];
+const hallCells = () => portrait ? [[0, -CD / 2], [0, CD / 2]] : [[-CW / 2, 0], [CW / 2, 0]];
 let ground = null;
 const seeded = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-export function buildGround(era) {
+const RX = 6.9, RZ = 6.8, inside = (x, z, [cx, cz], k) => Math.abs((x - cx) / RX) ** 4 + Math.abs((z - cz) / RZ) ** 4 < k ** 4;
+/* now: 카메라를 바로 옮긴다. 아니면 새 땅이 보이게 천천히 물러난다 */
+export function buildGround(S, now = true) {
   if (ground) disposeGroup(ground);
-  const c = palette(era), b = new Builder(), R = seeded(97 + era * 31), rx = portrait ? 20 : 37, rz = portrait ? 37 : 20;
-  b.add(slab(rx, rz, 0.9), c.ground).add(slab(rx * 0.985, rz * 0.98, 4), c.edge, [0, -0.9, 0]);
-  /* 가장자리 장식 */
-  const N = 54;
-  for (let i = 0; i < N; i++) {
-    const a = i / N * Math.PI * 2 + R() * 0.1, k = 0.93 + R() * 0.03, [x, z] = superPt(a, rx * k, rz * k), s = 0.7 + R() * 0.6;
-    if (i % 5 === 4) { b.add(ico(0.55), c.edge, [x, 0.25, z], [R() * 3, R() * 3, 0], [s * 1.2, s * 0.8, s]); continue; }
-    const kind = c.deco, big = z < 0 || Math.abs(x) > rx * 0.8 ? 1 : 0.6, h = s * big;
-    if (kind === 'cypress' || kind === 'pine') {
-      b.add(cyl(0.12, 0.16, 0.8, 6), c.trunk, [x, 0.4 * h, z], [0, 0, 0], h);
-      if (kind === 'pine') for (let j = 0; j < 3; j++) b.add(cone(0.95 - j * 0.24, 1.1, 7), c.leaf, [x, (1.1 + j * 0.62) * h, z], [0, j, 0], h);
-      else b.add(sph(0.5, 7, 6), c.leaf, [x, 1.8 * h, z], [0, 0, 0], [h * 0.9, h * 2.6, h * 0.9]);
-    } else if (kind === 'crater') {
-      if (i % 3) { b.add(cone(0.35, 1.7, 5), i % 2 ? c.leaf : c.trim, [x, 0.7 * h, z], [0.2 * (R() - 0.5), R() * 3, 0.3 * (R() - 0.5)], h); b.add(cone(0.22, 1, 5), c.roof, [x + 0.35 * h, 0.4 * h, z + 0.1], [0, 0, -0.35], h); }
-      else b.add(torus(0.7, 0.22, 10), c.edge, [x, 0, z], [Math.PI / 2, 0, 0], h);
-    } else if (kind === 'rock' && i % 3 === 0) {
-      b.add(cone(0.5, 1.9, 5), '#a59c8a', [x, 0.8 * h, z], [0, R() * 3, 0.12], h);
-    } else if ((kind === 'chimney' || kind === 'lamp') && i % 4 === 0) {
-      if (kind === 'chimney') { b.add(cyl(0.28, 0.42, 2.8, 8), c.wall, [x, 1.4 * h, z], [0, 0, 0], h); b.add(cyl(0.34, 0.34, 0.25, 8), c.roof, [x, 2.7 * h, z], [0, 0, 0], h); }
-      else { b.add(cyl(0.06, 0.09, 2.6, 6), '#59636e', [x, 1.3, z]); b.glow(sph(0.24, 8, 6), '#fff3b0', [x, 2.65, z]); }
-    } else {
-      b.add(cyl(0.13, 0.2, 1, 6), c.trunk, [x, 0.5 * h, z], [0, 0, 0], h);
-      b.add(ico(0.95), c.leaf, [x, 1.6 * h, z], [R() * 3, R() * 3, 0], h); b.add(ico(0.6), c.leaf, [x + 0.5 * h, 1.25 * h, z + 0.3 * h], [R() * 3, 0, 0], h);
+  const era = S.era, c = palette(era), b = new Builder(), R = seeded(97 + era * 31), cells = [...hallCells(), ...Array.from({ length: lotCount(S) }, (_, i) => plotPos(i))];
+  const xs = cells.map(p => p[0]), zs = cells.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  area = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: (x1 - x0) / 2 + 6.2, d: (z1 - z0) / 2 + 6.4 }; fit(now);
+  /* 집이 들어설 자리의 비율. 시대가 바뀌고 확장할수록 나무 사이에 집이 늘어난다 */
+  const homes = Math.min(0.5, 0.05 + era * 0.04 + cityLevel(S) * 0.025);
+  cells.forEach(([cx, cz], n) => {
+    b.add(slab(RX, RZ, 0.9), c.ground, [cx, 0, cz]).add(slab(RX * 0.97, RZ * 0.96, 3.4), c.edge, [cx, -0.9, cz]);
+    b.add(box(1, 0.04, 1), c.path, [cx, 0.02, cz + 4.75], [0, 0, 0], [CW + 1.2, 1, 1.1]);
+    const side = Math.sign(cx) || (n % 2 ? 1 : -1); b.add(box(1, 0.04, 1), c.path, [cx - side * CW / 2, 0.025, cz], [0, 0, 0], [1.2, 1, CD + 0.6]);
+    const N = 20;
+    for (let i = 0; i < N; i++) {
+      const [px, pz] = superPt(i / N * Math.PI * 2 + R() * 0.12, RX * 0.92, RZ * 0.92), x = cx + px, z = cz + pz, s = 0.7 + R() * 0.5, r = R();
+      if (cells.some((o, k) => k !== n && inside(x, z, o, 1.03))) continue;
+      const back = pz < 0 || Math.abs(px) > RX * 0.8;
+      if (r < homes && i % 2 && back) { hall(b, c, era, x, z, 1.7, 1.3, 0.95); continue; }
+      deco(b, c, R, i, x, z, s * (back ? 1 : 0.6));
     }
-  }
+  });
   ground = b.build({ shadow: true }); scene.add(ground);
   setSky(scene, ...c.sky); shadowsDirty();
+}
+function deco(b, c, R, i, x, z, h) {
+  const kind = c.deco;
+  if (i % 5 === 4) b.add(ico(0.55), c.edge, [x, 0.25, z], [R() * 3, R() * 3, 0], [h * 1.2, h * 0.8, h]);
+  else if (kind === 'cypress' || kind === 'pine') {
+    b.add(cyl(0.12, 0.16, 0.8, 6), c.trunk, [x, 0.4 * h, z], [0, 0, 0], h);
+    if (kind === 'pine') for (let j = 0; j < 3; j++) b.add(cone(0.95 - j * 0.24, 1.1, 7), c.leaf, [x, (1.1 + j * 0.62) * h, z], [0, j, 0], h);
+    else b.add(sph(0.5, 7, 6), c.leaf, [x, 1.8 * h, z], [0, 0, 0], [h * 0.9, h * 2.6, h * 0.9]);
+  } else if (kind === 'crater') {
+    if (i % 3) { b.add(cone(0.35, 1.7, 5), i % 2 ? c.leaf : c.trim, [x, 0.7 * h, z], [0.2 * (R() - 0.5), R() * 3, 0.3 * (R() - 0.5)], h); b.add(cone(0.22, 1, 5), c.roof, [x + 0.35 * h, 0.4 * h, z + 0.1], [0, 0, -0.35], h); }
+    else b.add(torus(0.7, 0.22, 10), c.edge, [x, 0, z], [Math.PI / 2, 0, 0], h);
+  } else if (kind === 'rock' && i % 3 === 0) b.add(cone(0.5, 1.9, 5), '#a59c8a', [x, 0.8 * h, z], [0, R() * 3, 0.12], h);
+  else if (kind === 'chimney' && i % 4 === 0) { b.add(cyl(0.28, 0.42, 2.8, 8), c.wall, [x, 1.4 * h, z], [0, 0, 0], h); b.add(cyl(0.34, 0.34, 0.25, 8), c.roof, [x, 2.7 * h, z], [0, 0, 0], h); }
+  else if (kind === 'lamp' && i % 4 === 0) { b.add(cyl(0.06, 0.09, 2.6, 6), '#59636e', [x, 1.3, z]); b.glow(sph(0.24, 8, 6), '#fff3b0', [x, 2.65, z]); }
+  else {
+    b.add(cyl(0.13, 0.2, 1, 6), c.trunk, [x, 0.5 * h, z], [0, 0, 0], h);
+    b.add(ico(0.95), c.leaf, [x, 1.6 * h, z], [R() * 3, R() * 3, 0], h); b.add(ico(0.6), c.leaf, [x + 0.5 * h, 1.25 * h, z + 0.3 * h], [R() * 3, 0, 0], h);
+  }
 }
 
 /* ── 일터 ── */
@@ -109,6 +129,7 @@ export function syncPlots(S) {
     }
     p.m = b.build({ shadow: true }); p.g.add(p.m); scene.add(p.g);
   }
+  while (plots.length > lotCount(S)) { const p = plots.pop(); disposeGroup(p.m); p.g.removeFromParent(); }
   shadowsDirty();
 }
 

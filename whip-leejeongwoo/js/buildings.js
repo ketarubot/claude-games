@@ -42,7 +42,7 @@ const GALAXY_HALLS = [
   (b, c, x, z, w, d, h) => { for (let i = 0; i < 3; i++) { const k = 1 - i * 0.26; b.add(cyl(0.5, 0.44, 1, 6), i % 2 ? c.roof : c.wall, [x, h * (0.28 + i * 0.52), z], [0, i * 0.5, 0], [w * k, h * 0.42, d * 1.15 * k]); b.glow(cyl(0.47, 0.47, 0.07, 6), c.trim, [x, h * (0.53 + i * 0.52), z], [0, i * 0.5, 0], [w * k, 1, d * 1.15 * k]); } b.glow(ico(0.3), c.trim, [x, h * 1.85, z], [0, 0, 0], [0.8, 1.6, 0.8]); },
   (b, c, x, z, w, d, h) => { b.add(cyl(0.45, 0.5, 0.3, 14), c.trim, [x, 0.15, z], [0, 0, 0], [w, 1, d]); b.add(sph(0.5, 16, 11), c.wall, [x, h * 0.95, z], [0, 0, 0], [w * 0.72, h * 1.25, d]); b.add(sph(0.5, 16, 11), c.roof, [x, h * 1.02, z], [0, 0, 0], [w * 1.12, h * 0.32, d * 1.45]); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; b.glow(sph(0.09, 7, 5), c.trim, [x + Math.cos(a) * w * 0.5, h * 0.98, z + Math.sin(a) * d * 0.66]); } },
 ];
-const hall = (b, c, era, ...a) => (era < HALLS.length ? HALLS[era] : GALAXY_HALLS[(galaxyNo(era) - 1) % 3])(b, c, ...a);
+export const hall = (b, c, era, ...a) => (era < HALLS.length ? HALLS[era] : GALAXY_HALLS[(galaxyNo(era) - 1) % 3])(b, c, ...a);
 const flat = (c, era) => era >= 5 ? c.wall : c.trim;            // 밝은 시대에는 바닥이 튀지 않게 한다
 const pad = (b, c, color) => b.add(box(9.2, 0.08, 7.6), color, [0, 0.03, -0.3]);
 /* 자리마다 앞에 놓는 물건 */

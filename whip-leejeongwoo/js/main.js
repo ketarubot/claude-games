@@ -22,7 +22,7 @@ catch (e) { clearTimeout(window.bootTimer); window.showFail('이 브라우저에
 const saved = store.load(), S = saved.S;
 initAudio(() => S.settings.mute);
 let view = village;
-const rebuild = () => { village.buildGround(S.era); village.syncPlots(S); village.syncWorkers(S); field.build(S); };
+const rebuild = (now = true) => { village.buildGround(S, now); village.syncPlots(S); village.syncWorkers(S); field.build(S); };
 let sharp = 2;                                              // 화면 선명도 상한. 느린 기기에서는 낮춘다
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, sharp)); renderer.setSize(innerWidth, innerHeight, false);
@@ -35,12 +35,12 @@ bindInput(canvas, { tap: (x, y) => view.tap?.(x, y), drag: (x, y) => view.drag?.
 ui.init(S, {
   advance() {
     if (!M.advanceEra(S)) return; ui.close(); if (view !== village) ui.start('village');
-    village.changeClothes(S); rebuild(); trimLooks(S.era); ui.refresh(); ui.eraBanner(); sfx('era'); if (S.settings.shake) village.shake(0.5);
+    village.changeClothes(S); rebuild(false); trimLooks(S.era); ui.refresh(); ui.eraBanner(); sfx('era'); if (S.settings.shake) village.shake(0.5);
   },
   wpLv(n) { if (M.buyWpLv(S, +n)) sfx('buy'); },
   seat(n) { if (M.buySeat(S, +n)) { village.syncPlots(S); village.syncWorkers(S); sfx('buy'); } },
   build(n, type) { if (!M.build(S, +n, type)) return; village.syncPlots(S); village.syncWorkers(S); sfx('buy'); fx.toast(`${WP[type].icon} ${WP[type].name}${josa(WP[type].name)} 지었어요!`); },
-  expand() { const k = M.expand(S); if (!k) return; village.syncPlots(S); village.syncWorkers(S); sfx('era'); fx.toast(k === 'lot' ? '도시가 넓어졌어요! 새 터에 건물을 지어 보세요.' : `도시 외곽이 넓어졌어요! 생산량 +${Math.round(B.city.outerBonus * 100)}%`); },
+  expand() { const k = M.expand(S); if (!k) return; village.buildGround(S, false); village.syncPlots(S); village.syncWorkers(S); sfx('era'); fx.toast(k === 'lot' ? '도시가 넓어졌어요! 새 터에 건물을 지어 보세요.' : `도시 외곽이 넓어졌어요! 생산량 +${Math.round(B.city.outerBonus * 100)}%`); },
   assign(id, lot, i) { M.assign(S, id, lot, i); village.syncWorkers(S); sfx('put'); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
   charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { throwNow(); }, throwCancel() { field.cancel(); },
