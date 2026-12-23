@@ -24,11 +24,11 @@ export const BAL = {
   throwMin: 0.3, catchRadius: 3.4, gaugeTime: 1.15,
 
   /* 시대 발전 비용: 앞쪽은 표, 은하 단계는 배율로 이어 간다 */
-  eraCost: [600, 9e3, 1.1e5, 1.3e6, 1.4e7, 1.4e8, 1.2e9], galaxyCostGrowth: 6.6,
+  eraCost: [2.2e4, 4e6, 4.5e8, 7e9, 3e11, 4.4e12, 5.2e13, 7e14], galaxyCostGrowth: 8,
 
   wp: {
     perLv: 0.2, seats: 3,
-    lvBase: 25, lvGrowth: 1.5, seatBase: 120, seatGrowth: 5, eraMul: 6.5,   // eraMul^해금 시대
+    lvBase: 25, lvGrowth: 1.5, seatBase: 120, seatGrowth: 5, eraMul: 25,   // eraMul^해금 시대
     baseMul: { mine: 1.4 }, slackW: { mine: 1.8 },
   },
   /* 고유 효과 = 힘(q) × per, cap까지. q는 배치한 이정우 등급과 일터 레벨에서 나온다 */
@@ -40,15 +40,15 @@ export const BAL = {
 
   slack: {
     out: 0.25, every: [4, 7], self: [25, 40], maxBase: 1, perWorkers: 6, max: 4,
-    hitSec: 2, comboStep: 0.1, comboMax: 15, comboTime: 9, sulk: 5, sulkOut: 0.4, boost: 5, boostMul: 1.5,
+    hitSec: 1.6, comboStep: 0.1, comboMax: 10, comboTime: 9, sulk: 5, sulkOut: 0.4, boost: 5, boostMul: 1.5,
   },
-  overseer: { max: 10, from: 22, per: 1.7, bonus: 0.25, cost: 400, growth: 5 },
+  overseer: { max: 10, from: 22, per: 1.7, bonus: 0.25, cost: 3000, growth: 12 },
 
   /* 채찍: 길이 = len × lenGrowth^순서 × (1 + perLv × 강화) */
   whip: {
     len: 12, lenGrowth: 1.25, perLv: 0.035, bonus: 0.15, bonusPerLv: 0.03, max: 10,
-    price: [0, 90, 1.6e3, 2e4, 2.2e5, 2.2e6, 6e6, 2.6e7, 2.2e8, 2.4e9],
-    upBase: 18, upFrac: 0.1, upGrowth: 1.38,
+    price: [0, 1200, 2.5e5, 3e7, 4e8, 1.2e10, 4e10, 3e11, 3.5e12, 5e13],
+    upBase: 30, upFrac: 0.1, upGrowth: 1.42,
     gauge: 0.25, radius: 0.3, bronze: 0.25, sulk: 0.3, boost: 0.5, color: 0.5, size: 0.5, twin: 0.08,   // ×(1, 1.5, 2) 강화 단계
   },
   dex: 0.01,
