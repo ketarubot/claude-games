@@ -118,7 +118,7 @@ function openDex() {
 const pc = v => `${Math.round(v * 1000) / 10}%`;
 function abilityText(id) {
   const w = M.whipStats(S, id);
-  return { leather: `게이지가 ${pc(w.gaugeTime / B.gaugeTime - 1)} 느려져서 맞히기 쉬워요`, straw: `잡는 범위가 ${pc(w.radius / B.catchRadius - 1)} 넓어져요`, bronze: `딴짓 보너스가 ${pc(B.whip.bronze * w.k)} 더 붙어요`, silk: `잘못 때려도 삐지는 시간이 ${pc(1 - w.sulkMul)} 짧아요`, chain: `${w.chainRange.toFixed(0)}m 안에서 딴짓하는 1명도 깨워요`, rubber: `빈손이면 튕겨서 ${pc(w.bounceRadius)} 범위에서 다시 잡아요`, neon: `명중 후 빨라지는 시간이 ${pc(w.boostMul - 1)} 길어져요`, laser: `새로 나타나는 이정우의 색 변이 확률 ×${w.colorMul}`, blackhole: `크기 변이 확률 ×${w.sizeMul}, ${pc(w.twin)} 확률로 2명을 낚아요`,
+  return { leather: `힘이 ${pc(w.might)}p 더 실려요(100%까지)`, straw: `${pc(w.free)} 확률로 도시락을 쓰지 않아요`, bronze: `딴짓 보너스가 ${pc(B.whip.bronze * w.k)} 더 붙어요`, silk: `잘못 때려도 삐지는 시간이 ${pc(1 - w.sulkMul)} 짧아요`, chain: `${w.chainRange.toFixed(0)}m 안에서 딴짓하는 1명도 깨워요`, rubber: `${pc(w.bounce)} 확률로 튕겨서 한 구역 더 먼 곳에서 뽑아요`, neon: `명중 후 빨라지는 시간이 ${pc(w.boostMul - 1)} 길어져요`, laser: `뽑을 때 색 변이 확률 ×${w.colorMul}`, blackhole: `크기 변이 확률 ×${w.sizeMul}, ${pc(w.twin)} 확률로 한 번에 2명을 뽑아요`,
     vine: '기본 채찍이에요' }[id] || WHIP[id].ability;
 }
 /* 강화 단계 막대. 블랙홀은 10단계를 넘으면 숫자만 오른다 */
@@ -164,7 +164,7 @@ function expandLine() {
 const zoneNote = () => { const r = M.reach(S), z = M.zoneAt(r), next = B.zoneFrom[z + 1]; return next ? `${ZONES[z + 1]}까지 ${Math.ceil(next - r)}m` : '가장 먼 구역까지 닿아요'; };
 function mightLine() {
   const p = M.mightPct(S), top = S.might >= B.might.max;
-  return line('💪', `힘 ${pct(p)}`, `채찍 길이의 ${pct(p)}만큼 던져요. 지금 ${M.reach(S).toFixed(1)}m, <b>${ZONES[M.zoneAt(M.reach(S))]}</b><br><span class="dim">${zoneNote()}${top ? '' : ` · 다음 ${pct(M.mightPct(S, S.might + 1))}`}</span>`, costBtn('might', '강화', M.mightCost(S), 'go'));
+  return line('💪', `힘 ${pct(p)}`, `채찍 길이의 ${pct(M.throwPct(S))}만큼 던져요${M.throwPct(S) > p ? '(채찍 능력 포함)' : ''}. 지금 ${M.reach(S).toFixed(1)}m, <b>${ZONES[M.zoneAt(M.reach(S))]}</b><br><span class="dim">${zoneNote()}${top ? '' : ` · 다음 ${pct(M.mightPct(S, S.might + 1))}`}</span>`, costBtn('might', '강화', M.mightCost(S), 'go'));
 }
 /* 새참 돌리기와 자동 새참 */
 function mealLine() {

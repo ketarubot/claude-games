@@ -70,15 +70,15 @@ export const hallName = era => HALL_NAMES[Math.min(era, HALL_NAMES.length - 1)];
 
 export const WHIPS = [
   { id: 'vine', name: '덩굴 채찍', era: 0, color: '#4caf50', trail: '#8be78f', ability: '없음' },
-  { id: 'leather', name: '가죽 채찍', era: 0, color: '#8a5a33', trail: '#d9a873', ability: '게이지가 느려져요' },
-  { id: 'straw', name: '새끼줄 채찍', era: 1, color: '#e2c46c', trail: '#fff0b0', ability: '잡는 범위가 넓어져요' },
+  { id: 'leather', name: '가죽 채찍', era: 0, color: '#8a5a33', trail: '#d9a873', ability: '힘이 더 실려요' },
+  { id: 'straw', name: '새끼줄 채찍', era: 1, color: '#e2c46c', trail: '#fff0b0', ability: '가끔 도시락을 쓰지 않아요' },
   { id: 'bronze', name: '청동 채찍', era: 2, color: '#3f9c86', trail: '#d28a4a', ability: '딴짓 잡기 보너스가 커져요' },
   { id: 'silk', name: '비단 채찍', era: 3, color: '#e8388f', trail: '#ffb3da', ability: '잘못 때려도 금방 풀려요' },
   { id: 'chain', name: '강철 체인 채찍', era: 4, color: '#a9b4c0', trail: '#eef3f8', ability: '근처에서 딴짓하는 1명도 깨워요' },
-  { id: 'rubber', name: '고무 채찍', era: 4, color: '#ff8a1f', trail: '#ffc48a', ability: '빈손이면 한 번 튕겨요' },
+  { id: 'rubber', name: '고무 채찍', era: 4, color: '#ff8a1f', trail: '#ffc48a', ability: '가끔 튕겨서 더 먼 구역에서 뽑아요' },
   { id: 'neon', name: '네온 전기 채찍', era: 5, color: '#f4ff2b', trail: '#ffffc0', ability: '명중 후 더 오래 빨라져요' },
   { id: 'laser', name: '레이저 채찍', era: 6, color: '#ff2436', trail: '#ff8f98', ability: '색 변이 확률이 올라요' },
-  { id: 'blackhole', name: '블랙홀 채찍', era: 7, color: '#14101f', trail: '#a34dff', ability: '크기 변이 확률이 오르고 가끔 2명을 낚아요' },
+  { id: 'blackhole', name: '블랙홀 채찍', era: 7, color: '#14101f', trail: '#a34dff', ability: '크기 변이 확률이 오르고 가끔 2명을 뽑아요' },
 ];
 export const WHIP = Object.fromEntries(WHIPS.map(w => [w.id, w]));
 

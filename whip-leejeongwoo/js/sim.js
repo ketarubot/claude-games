@@ -156,10 +156,9 @@ export function whipStats(S, id = S.whip) {
     i, lv, k,                                               // k: 고유 능력의 강화 단계(1, 1.5, 2)
     len: Math.min(B.fieldEnd, W.len * W.lenGrowth ** i * (1 + W.perLv * lv)),
     bonus: (1 + W.bonus * i) * (1 + W.bonusPerLv * lv) * (1 + W.bronze * has('bronze')),
-    gaugeTime: B.gaugeTime * (1 + W.gauge * has('leather')),
-    radius: B.catchRadius * (1 + W.radius * has('straw')),
+    gaugeTime: B.gaugeTime, radius: B.catchRadius,
+    might: W.might * has('leather'), free: W.free * has('straw'), bounce: W.bounce * has('rubber'),
     sulkMul: 1 - W.sulk * has('silk'), chain: has('chain') > 0, chainRange: 7 * has('chain'),
-    bounce: has('rubber') > 0, bounceRadius: 1 + 0.5 * has('rubber'),
     boostMul: 1 + W.boost * has('neon'),
     colorMul: 1 + W.color * has('laser'), sizeMul: 1 + W.size * has('blackhole'), twin: W.twin * has('blackhole'),
   };
@@ -169,10 +168,11 @@ export function whipStats(S, id = S.whip) {
 export const mightPct = (S, lv = S.might) => Math.min(1, B.might.base + B.might.per * lv);
 export const mightCost = S => S.might >= B.might.max ? Infinity : cap(eraCostAt(Math.floor(S.might / 2)) * B.might.frac[S.might % 2] * discount(S));
 export const buyMight = S => pay(S, mightCost(S)) && !!++S.might;
-/* 지금 닿는 거리(m) */
-export const reach = S => whipStats(S).len * mightPct(S);
+/* 채찍 능력까지 더한 힘과 지금 닿는 거리(m) */
+export const throwPct = S => Math.min(1, mightPct(S) + whipStats(S).might);
+export const reach = S => whipStats(S).len * throwPct(S);
 
-/* ── 낚아채기 ── */
+/* ── 던져서 뽑기 ── */
 export const zoneAt = d => { let z = 0; B.zoneFrom.forEach((f, i) => { if (d >= f) z = i; }); return z; };
 const pickW = ws => { let r = rng.f() * ws.reduce((a, b) => a + b, 0); for (let i = 0; i < ws.length; i++) { r -= ws[i]; if (r < 0) return i; } return ws.length - 1; };
 export function chances(S) {
@@ -184,7 +184,7 @@ export function chances(S) {
   size[0] = 1 - size.reduce((a, b) => a + b, 0);
   return { color, size };
 }
-/* 등장할 때 등급·색·크기가 정해진다 */
+/* 구역의 확률로 한 명을 정한다 */
 export function rollWild(S, zone) {
   const r = rng.f(), n = B.spawnGen;
   let gen = r < n.now ? S.era : r < n.now + n.prev ? S.era - 1 : Math.floor(rand(Math.max(0, S.era - 4), S.era));
@@ -203,6 +203,18 @@ export function catchWild(S, wild) {
   let fresh = false;
   for (const k of dexKeys(w)) if (!S.dex[k]) { S.dex[k] = 1; fresh = true; }
   return { w, fresh };
+}
+
+/* 던질 수 없는 이유. 던질 수 있으면 null */
+export const throwBlock = S => bagFull(S) ? 'bag' : S.lunch >= 1 ? null : 'lunch';
+/* 한 번 던진다. 도시락을 쓰고 그 자리에서 뽑아 보관함에 넣는다. 실패는 없다.
+   반환: { got: [{ w, fresh }], zone, from: 처음 닿은 구역, free: 도시락을 아꼈는지 } / 던질 수 없으면 null */
+export function throwWhip(S) {
+  if (throwBlock(S)) return null;
+  const st = whipStats(S), from = zoneAt(reach(S)), free = rng.f() < st.free, zone = from < B.zoneFrom.length - 1 && rng.f() < st.bounce ? from + 1 : from;
+  if (!free) payLunch(S, 1); S.stats.throws++;
+  const got = [catchWild(S, rollWild(S, zone))]; if (rng.f() < st.twin && !bagFull(S)) got.push(catchWild(S, rollWild(S, zone)));
+  return { got, zone, from, free };
 }
 
 /* ── 배치 ── */

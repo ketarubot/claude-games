@@ -63,7 +63,7 @@ export const BAL = {
     len: 12, lenGrowth: 1.25, perLv: 0.035, bonus: 0.15, bonusPerLv: 0.03, max: 10,
     price: [0, 1200, 2.5e5, 3e7, 4e8, 1.2e10, 4e10, 3e11, 3.5e12, 5e13],
     upBase: 30, upFrac: 0.1, upGrowth: 1.42,
-    gauge: 0.25, radius: 0.3, bronze: 0.25, sulk: 0.3, boost: 0.5, color: 0.5, size: 0.5, twin: 0.08,   // ×(1, 1.5, 2) 강화 단계
+    might: 0.1, free: 0.2, bounce: 0.25, bronze: 0.25, sulk: 0.3, boost: 0.5, color: 0.5, size: 0.5, twin: 0.08,   // ×(1, 1.5, 2) 강화 단계
   },
   dex: 0.01,
   offline: { rate: 0.6, capSec: 8 * 3600, min: 30 },
