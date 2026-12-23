@@ -3,8 +3,9 @@ import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, dispose
 import { palette } from './palette.js';
 import { BUILD, SEAT_X, SEAT_Z } from './buildings.js';
 import { WORKPLACES, SIZE_SCALE, SLACKS } from './data.js';
-import { Jeongwoo } from './jeongwoo.js';
+import { Jeongwoo, SPARK } from './jeongwoo.js';
 import { placed, workerById } from './sim.js';
+import { sparkle } from './field.js';
 
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 220);
@@ -141,6 +142,7 @@ function updateUnits(dt, S) {
     else { if (u.walk) { u.walk = false; g.position.set(u.x, 0, u.z); } g.position.y = lift[u.wp] || 0; g.rotation.y = 0; u.j.setPose(u.hit > 0 ? 'hit' : sl ? sl.kind : sulk ? 'sulk' : u.wp); }
     if (u.hit > 0) u.hit -= dt;
     u.j.icon(u.hit > 0 || u.walk ? null : sl ? (sl.kind === 'phone' && S.era < 4 ? k.old : k.icon) : sulk ? '💢' : null);
+    if (SPARK[u.j.w.color] && Math.random() < dt * 0.9) sparkle(u.j);
     u.j.update(dt, R.boost[u.id] > 0 ? 1.9 : 1);
   }
 }

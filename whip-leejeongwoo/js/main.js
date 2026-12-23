@@ -6,6 +6,7 @@ import * as field from './field.js';
 import * as M from './sim.js';
 import * as ui from './ui.js';
 import * as fx from './fx.js';
+import { tickMaterials } from './jeongwoo.js';
 import { swing, updateSwings } from './whips.js';
 import { HIT_LINES, SULK_LINES, workerName } from './data.js';
 
@@ -75,7 +76,7 @@ let last = performance.now(), uiT = 0;
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   for (const e of M.tick(S, dt)) onEvent(e);
-  fx.update(dt); updateSwings(dt);
+  tickMaterials(dt); fx.update(dt); updateSwings(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); ui.badge('village', view === village ? 0 : Object.keys(S.rt.slack).length); }
   view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt); else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.charging() ? field.gauge() : null, field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
   renderer.render(view.scene, view.camera);

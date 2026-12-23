@@ -1,7 +1,7 @@
 /* 이정우 모델: 몸체 + 시대 옷차림 층 + 종류 소품 층 + 변이 색. 부위별로 하나의 지오메트리로 합쳐 캐시한다.
    얼굴 규칙(필수): 반뿔테 안경과 살짝 튀어나온 광대는 어떤 조합에서도 유지한다. */
 import { THREE, MAT, Builder, box, sph, dome, cyl, capsule, torus, disc, ico } from './gfx.js';
-import { SIZE_SCALE } from './data.js';
+import { SIZE_SCALE, GRADE_COLORS, GIANT } from './data.js';
 
 export const SKIN = '#f3c49b', CHEEK = '#f9cfa8', HAIR = '#2b211d', INK = '#1d1a1c';
 
@@ -108,10 +108,32 @@ function lean(p, a) {
   for (const k of ['armL', 'armR']) { p[k].position.y -= dy * 0.8; p[k].position.z += dz * 0.8; }
 }
 
+/* ── 색 변이: 몸과 옷의 색·재질을 바꾼다. 안경은 따로 그려서 검은 테가 그대로 남는다 ── */
+const lum = c => c.r * 0.3 + c.g * 0.59 + c.b * 0.11, ca = new THREE.Color(), cb = new THREE.Color();
+const ramp = (dark, light) => c => { const l = lum(c); if (l < 0.02) return; c.copy(ca.set(dark)).lerp(cb.set(light), Math.min(1, Math.sqrt(l) * 1.1)); };
+const TINT = { gold: ramp('#7a4300', '#ffd33d'), diamond: ramp('#2b6fa8', '#d8fbff'), rainbow: c => { const l = lum(c); if (l >= 0.02) c.setScalar(0.35 + Math.sqrt(l) * 0.65); } };
+const rainbowT = { value: 0 };
+const rainbow = new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 60, specular: '#666' });
+rainbow.onBeforeCompile = sh => {
+  sh.uniforms.uT = rainbowT;
+  sh.vertexShader = sh.vertexShader.replace('#include <common>', '#include <common>\nvarying float vHue;').replace('#include <begin_vertex>', '#include <begin_vertex>\nvec4 wj = modelMatrix * vec4(position, 1.0); vHue = wj.y * 0.42 + wj.x * 0.12;');
+  sh.fragmentShader = sh.fragmentShader.replace('#include <common>', '#include <common>\nvarying float vHue; uniform float uT;')
+    .replace('#include <color_fragment>', '#include <color_fragment>\nvec3 rb = clamp(abs(fract(vHue - uT * 0.35 + vec3(0.0, 0.667, 0.333)) * 6.0 - 3.0) - 1.0, 0.0, 1.0); if (vColor.r > 0.3 || vColor.g > 0.3) diffuseColor.rgb *= mix(vec3(1.0), rb * 0.95 + 0.08, 0.78);');
+};
+const SKINMAT = {
+  none: MAT.solid, rainbow, gold: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 90, specular: '#fff0a8', emissive: '#3a2200' }),
+  diamond: new THREE.MeshPhongMaterial({ vertexColors: true, shininess: 140, specular: '#ffffff', emissive: '#0f3550', flatShading: true }),
+};
+export const tickMaterials = dt => { rainbowT.value += dt; };
+export const SPARK = { gold: ['#ffe27a', '#fff8d0'], diamond: ['#bff3ff', '#ffffff'], rainbow: ['#ff6b8b', '#ffe27a', '#7be0b5', '#7cb8ff'] };
+
+/* 발밑 고리: 등급 색. 자이언트부터는 굵고 두 겹이다 */
+const ringGeo = new THREE.RingGeometry(0.6, 0.74, 32).rotateX(-Math.PI / 2), bigGeo = new THREE.RingGeometry(0.8, 0.87, 32).rotateX(-Math.PI / 2), ringMats = GRADE_COLORS.map(c => new THREE.MeshBasicMaterial({ color: c, transparent: true, opacity: 0.95, depthWrite: false }));
+
 const cache = new Map();
 function lookGeo(sp, era, color) {
   const key = `${sp}|${era}|${color}`; if (cache.has(key)) return cache.get(key);
-  const o = outfitOf(era), B = {}; for (const p of PARTS) B[p] = new Builder();
+  const o = outfitOf(era), B = {}; for (const p of PARTS) B[p] = new Builder(TINT[color]);
   o.torso(B.torso, era); o.head(B.head, era);
   for (const [k, s] of [['L', -1], ['R', 1]]) { o.arm(B['arm' + k], s, era); o.leg(B['leg' + k], s, era); }
   const g = {}; for (const p of PARTS) g[p] = B[p].geometry();
@@ -139,7 +161,7 @@ export class Jeongwoo {
     this.scale = SIZE_SCALE[w.size]; this.g.scale.setScalar(this.scale);
     const sh = new THREE.Mesh(shadowGeo, shadowMat); sh.position.y = 0.05; sh.userData.shared = true; this.shadow = sh; this.g.add(sh);
     this.p = {};
-    for (const p of PARTS) { const m = new THREE.Mesh(undefined, MAT.solid); m.position.set(...PIVOT[p]); m.userData.shared = true; this.p[p] = m; }
+    for (const p of PARTS) { const m = new THREE.Mesh(undefined, SKINMAT[w.color]); m.position.set(...PIVOT[p]); m.userData.shared = true; this.p[p] = m; }
     this.rig.add(...Object.values(this.p));
     GL ||= { frame: glassesGeo(), lens: lensGeo() };
     this.glasses = new THREE.Group();
@@ -155,6 +177,10 @@ export class Jeongwoo {
     this.glasses.position.set(0, 0.41, 0.475); this.glasses.rotation.set(0, 0, 0);
   }
   setPose(n) { if (this.pose !== n) { this.pose = n; this.pt = 0; } }
+  ring() {
+    const mk = g => { const m = new THREE.Mesh(g, ringMats[this.w.grade]); m.position.y = 0.055; m.userData.shared = true; this.g.add(m); };
+    if (this.w.grade || this.w.size >= GIANT) mk(ringGeo); if (this.w.size >= GIANT) mk(bigGeo);
+  }
   /* 머리 위 말풍선 아이콘. 없애려면 null */
   icon(ch) {
     if (this.ic === ch) return; this.ic = ch; this.sp?.removeFromParent(); this.sp = null;

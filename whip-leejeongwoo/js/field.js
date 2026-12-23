@@ -2,9 +2,10 @@
 import { THREE, Builder, box, sph, cyl, cone, ico, torus, disposeGroup, skyTexture } from './gfx.js';
 import { palette, hsl } from './palette.js';
 import { BAL as B } from './balance.js';
-import { ZONES } from './data.js';
+import { ZONES, GIANT } from './data.js';
+import { burst } from './fx.js';
 import * as M from './sim.js';
-import { Jeongwoo } from './jeongwoo.js';
+import { Jeongwoo, SPARK } from './jeongwoo.js';
 import { Whip } from './whips.js';
 
 export const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.3, 260);
@@ -53,16 +54,18 @@ const PER = () => aspect < 0.9 ? [3, 4, 3, 3, 4] : [5, 5, 4, 4, 5], wilds = [], 
 const spot = i => { const z = rnd(Math.max(3, zoneZ(i) + 0.6), Math.min(zEnd, zoneZ(i + 1) - 0.8)), h = halfW(z) * 0.85; return [rnd(-h, h), -z]; };
 function spawn(i) {
   const w = M.rollWild(S, i), j = new Jeongwoo(w, S.era), [x, z] = spot(i);
-  j.g.position.set(x, 0, z); j.g.rotation.y = rnd(0, 6); scene.add(j.g);
+  j.g.position.set(x, 0, z); j.g.rotation.y = rnd(0, 6); j.ring(); if (w.size >= GIANT) j.icon(w.size > GIANT ? '👑' : '⭐'); scene.add(j.g);
   wilds.push({ w, j, zone: i, tx: x, tz: z, wait: rnd(0, 3), life: rnd(45, 90), born: 0 });
 }
 export const wildList = () => wilds;
 function clearWilds() { wilds.forEach(o => o.j.dispose()); wilds.length = 0; }
 function refill() { const per = PER(); for (let i = 0; i < 5; i++) for (let n = wilds.filter(o => o.zone === i).length; n < per[i]; n++) spawn(i); }
 const FUN = ['idle', 'idle', 'dance', 'snack', 'nap'];
+export function sparkle(j) { const p = j.g.position, k = j.scale; burst([p.x, p.y + 1.3 * k, p.z + 0.3], { kind: 'star', color: SPARK[j.w.color], n: 2, speed: 0.7, up: 0.8, g: 0.5, size: 0.7, spread: 1.5 * k, life: 0.8 }); }
 function updateWilds(dt) {
   for (let i = wilds.length - 1; i >= 0; i--) {
     const o = wilds[i], g = o.j.g; o.born += dt;
+    if (SPARK[o.w.color] && Math.random() < dt * 2.2) sparkle(o.j);
     if (o.held) { o.j.update(dt); continue; }
     o.life -= dt; if (o.life <= 0 && o.w.size < 3) { g.scale.multiplyScalar(1 - Math.min(1, dt * 6)); if (g.scale.x < 0.05) { o.j.dispose(); wilds.splice(i, 1); } continue; }
     g.scale.setScalar(o.j.scale * Math.min(1, o.born * 2.5));
@@ -123,7 +126,7 @@ function updateGuide() {
   guide.instanceMatrix.needsUpdate = true;
   if (ring.visible) { const [x, z] = landAt(gauge()), k = M.whipStats(S).radius * U; ring.position.set(x, 0.09, z); ring.scale.set(k, 1, k); }
 }
-export function update(dt) { moveCam(dt); updateWilds(dt); updateThrow(dt); updateGuide(); }
+export function update(dt) { Jeongwoo.iconSize = 1.5; moveCam(dt); updateWilds(dt); updateThrow(dt); updateGuide(); }
 const v = new THREE.Vector3();
 export function toScreen(x, y, z) { v.set(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, ok: v.z < 1 }; }
 /* 구역 이름표 자리 */
