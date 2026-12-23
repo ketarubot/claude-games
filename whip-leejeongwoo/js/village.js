@@ -10,7 +10,7 @@ import { burst } from './fx.js';
 
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
-const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
+const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ── 카메라 ── */
 const cam = { x: 0, z: 0, dist: 40, min: 14, max: 70, pitch: 0.92, vh: 1 }, HALF = Math.tan(camera.fov * Math.PI / 360);
@@ -76,6 +76,20 @@ const hallCells = () => portrait ? [[0, -CD / 2], [0, CD / 2]] : [[-CW / 2, 0], 
 let ground = null;
 const seeded = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 const RX = 6.9, RZ = 6.8, inside = (x, z, [cx, cz], k) => Math.abs((x - cx) / RX) ** 4 + Math.abs((z - cz) / RZ) ** 4 < k ** 4;
+/* 은하 외곽: 도시 둘레에 떠 있는 섬. 세로 화면은 위쪽부터 위아래로, 가로 화면은 양옆에 번갈아 붙는다 */
+export const ISLES = 8;
+function islePos(i) { const s = (portrait ? i > 3 : i % 2) ? 1 : -1, k = [1, 2, 0, 3][portrait ? i % 4 : i >> 1] * 8.4 - 12.6; return portrait ? [k * 0.95, s * 37.6] : [s * 38.6, k]; }
+function isle(b, c, era, R, i) {
+  const [x, z] = islePos(i), y = -0.5 + (i % 3) * 0.35;
+  b.add(slab(3.3, 3.2, 0.7), c.ground, [x, y, z]).add(slab(3, 2.9, 1.4), c.edge, [x, y - 0.7, z]).add(cone(2.4, 2.6, 7), c.edge, [x, y - 3.2, z], [PI, i, 0]);
+  const H = [[-1.3, -1, 1.7, 1.5], [1.2, -1.2, 1.9, 1.1 + (i % 3) * 0.7], [0.2, 1, 1.5, 0.9]]; H.forEach(([hx, hz, w, h], k) => hall(shift(b, y), c, era, x + hx, z + hz, w, 1.3, h));
+  for (let k = 0; k < 3; k++) b.add(cone(0.3, 1.3, 5), k % 2 ? c.leaf : c.trim, [x + [-2.5, 2.5, -1.7][k], y + 0.6, z + [0.7, 1, 1.9][k]], [0, k, 0.1]);
+  for (let k = 0; k < 3; k++) { const t = (k + 1) / 4 * 5.2 + 2.6; b.glow(cyl(0.55, 0.55, 0.12, 6), c.trim, portrait ? [x, -0.15, z - Math.sign(z) * t] : [x - Math.sign(x) * t, -0.15, z]); }
+}
+/* 높이를 y만큼 옮겨 그리는 Builder */
+const shift = (b, y) => ({ add(g, c, p, r, s) { b.add(g, c, [p[0], p[1] + y, p[2]], r, s); return this; }, glow(g, c, p, r, s) { b.glow(g, c, [p[0], p[1] + y, p[2]], r, s); return this; } });
+/* 가장 최근에 생긴 섬에서 반짝인다 */
+export function popIsle(S) { const i = Math.min(ISLES, S.city.outer) - 1; if (i < 0) return; const [x, z] = islePos(i); burst([x, 2, z], { kind: 'star', color: ['#ffe27a', '#ffffff', '#9fe9ff'], n: 40, up: 6, speed: 5, g: 6, life: 1.4, size: 3, spread: 4 }); }
 /* 다음에 넓힐 수 있는 터의 자리. 지금 살 수 없으면 null */
 const nextSpot = S => { const x = nextExpand(S); return x.kind === 'lot' && x.cost < Infinity ? plotPos(lotCount(S)) : null; };
 /* now: 카메라를 바로 옮긴다. 아니면 새 땅이 보이게 천천히 물러난다 */
@@ -83,7 +97,8 @@ export function buildGround(S, now = true) {
   if (ground) disposeGroup(ground);
   const era = S.era, c = palette(era), b = new Builder(), R = seeded(97 + era * 31), cells = [...hallCells(), ...Array.from({ length: lotCount(S) }, (_, i) => plotPos(i))];
   const more = nextSpot(S), all = more ? [...cells, more] : cells, xs = all.map(p => p[0]), zs = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-  area = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: (x1 - x0) / 2 + 6.2, d: (z1 - z0) / 2 + 6.4 }; fit(now);
+  area = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: (x1 - x0) / 2 + 6.2, d: (z1 - z0) / 2 + 6.4 };
+  const isles = Math.min(ISLES, S.city.outer); if (isles) { if (portrait) area.d += 8; else area.w += 9; } fit(now); for (let i = 0; i < isles; i++) isle(b, c, era, R, i);
   /* 집이 들어설 자리의 비율. 시대가 바뀌고 확장할수록 나무 사이에 집이 늘어난다 */
   const homes = Math.min(0.5, 0.05 + era * 0.04 + cityLevel(S) * 0.025);
   cells.forEach(([cx, cz], n) => {

@@ -43,7 +43,7 @@ ui.init(S, {
   },
   seat(n) { if (M.buySeat(S, +n)) { village.syncPlots(S); village.syncWorkers(S); sfx('buy'); } },
   build(n, type) { if (!M.build(S, +n, type)) return; village.syncPlots(S); village.syncWorkers(S); village.pop(+n); sfx('build'); fx.toast(`${WP[type].icon} ${WP[type].name}${josa(WP[type].name)} 지었어요!`); },
-  expand() { const k = M.expand(S); if (!k) return; village.buildGround(S, false); village.syncPlots(S); village.syncWorkers(S); sfx('expand'); village.pop('hall', 0.7); if (k === 'lot') { village.pop(M.lotCount(S) - 1); const n = M.lotCount(S) - 1; const home = village.home(); village.focusLot(n, home); ui.openLot(n); } fx.toast(k === 'lot' ? '도시가 넓어졌어요! 새 터에 지을 건물을 골라 보세요.' : `도시 외곽이 넓어졌어요! 생산량 +${Math.round(B.city.outerBonus * 100)}%`); },
+  expand() { const k = M.expand(S); if (!k) return; village.buildGround(S, false); village.syncPlots(S); village.syncWorkers(S); sfx('expand'); village.pop('hall', 0.7); if (k === 'lot') { village.pop(M.lotCount(S) - 1); const n = M.lotCount(S) - 1; const home = village.home(); village.focusLot(n, home); ui.openLot(n); } else village.popIsle(S); fx.toast(k === 'lot' ? '도시가 넓어졌어요! 새 터에 지을 건물을 골라 보세요.' : `도시 외곽이 넓어졌어요! 생산량 +${Math.round(B.city.outerBonus * 100)}%`); },
   assign(id, lot, i) { M.assign(S, id, lot, i); village.syncWorkers(S); sfx('put'); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
   charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { throwNow(); }, throwCancel() { field.cancel(); },
