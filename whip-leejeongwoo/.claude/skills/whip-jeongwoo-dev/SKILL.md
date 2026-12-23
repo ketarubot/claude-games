@@ -22,7 +22,8 @@ description: 이정우 문명 타이쿤(whip-leejeongwoo)에 이정우 종류, �
 ## 일터
 1. `docs/design/workplaces.md`에 직업, 해금, 고유 효과, 동작을 적는다.
 2. `js/data.js`의 `WORKPLACES`, `js/balance.js`의 효과(상한 포함), `js/sim.js`의 계산을 고친다.
-3. `js/village.js`에 건물과 자리를 만든다. 모바일에서 다른 일터와 겹치지 않아야 한다.
+3. `js/buildings.js`의 `BUILD`에 성장 4단계 모양과 자리 앞 물건을 그린다. 터(9.4×9) 밖으로 나가지 않아야 한다. 규칙은 `docs/design/city.md`에 있다.
+4. `tools/gallery.html?mode=buildings`로 단계와 시대별 차이를 확인한다.
 
 ## 시대
 1. `docs/design/progression.md`와 `characters.md` 옷차림 표를 고친다.

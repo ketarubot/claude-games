@@ -29,10 +29,12 @@
 ```
 { v, power, total, era, nextId,
   workers: [{ id, sp, gen, grade, color, size, lv, lock }],   // 보유 전원
-  wp: { farm: { lv, seats: [id|null, …] }, … },               // 배치
+  city: { ext, outer, lots: [{ type, lv, seats: [id|null, …], spent } | null, …] },   // 터 번호 순서
   whip, whips: { vine: 0, … }, overseer, dex: {}, stats, settings }
 ```
 딴짓, 콤보, 가속 같은 순간 상태는 `S.rt`에 두고 저장하지 않는다.
+
+배치 위치는 `{ lot: 터 번호, i: 자리 번호 }`로 가리킨다. 저장 형식은 v2다. v1(종류별 일터 하나)은 열려 있던 일터를 터로 옮겨 읽고, 원본을 `whip-jeongwoo-v1-backup-v1`에 한 번 남긴다.
 
 ## 규칙
 - 모델은 몸체 + 시대 옷차림 층 + 종류 소품 층 + 변이 재질의 조합이다. 부위별로 지오메트리를 하나로 합치고 외형별로 캐시한다.
