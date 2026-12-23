@@ -4,6 +4,7 @@ import { WHIP } from './data.js';
 import * as fx from './fx.js';
 import { DESIGN } from './whip-designs.js';
 import { openSpace } from './space.js';
+import { whipSfx } from './audio.js';
 
 /* 기본 디자인. 채찍별 디자인은 whip-designs.js에 있다 */
 const BASE = {
@@ -37,7 +38,7 @@ export class Whip {
     p.x += Math.sin(x) * A; p.y += Math.cos(x * 0.8) * A * 0.8;
   }
   /* at을 때린 순간 */
-  strike(at) { this.hitT = 0; this.D.hit(at, this.w, this.tier, this); }
+  strike(at) { this.hitT = 0; whipSfx(this.w.id, this.tier); this.D.hit(at, this.w, this.tier, this); }
   /* 손잡이 위치, 휘는 점, 끝 위치로 모양을 잡는다. size는 굵기 */
   shape(size = 1, hs = size) {
     const { D, h, c, e } = this; let n = D.n;
