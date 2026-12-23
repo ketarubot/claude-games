@@ -14,7 +14,7 @@ const labels = [], more = {};
 export function init(state, actions) {
   S = state; act = actions;
   $('#ui').append(html(`<div id="top">
-    <div id="lt"><div id="power" class="card"><div class="n"><span id="pw">0</span><small>문명력</small></div><div class="r" id="pr"></div></div><button class="btn" id="gear" data-a="settings" aria-label="설정">⚙️</button></div>
+    <div id="lt"><div id="power" class="card"><div class="n"><span id="pw">0</span><small>문명력</small></div><div class="r" id="pr"></div><div class="l" id="lu"></div></div><button class="btn" id="gear" data-a="settings" aria-label="설정">⚙️</button></div>
     <div id="era" class="card"><div class="t"><b id="en"></b><span id="ep"></span></div><div class="bar"><i id="eb"></i></div><button class="btn go" id="eg"></button></div>
   </div>`));
   $('#ui').append(html('<div id="combo" hidden><b></b><div class="bar"><i></i></div></div>'));
@@ -30,10 +30,12 @@ export function init(state, actions) {
   tb.addEventListener('pointerup', () => act.throwIt()); tb.addEventListener('pointercancel', () => act.throwCancel()); tb.addEventListener('contextmenu', e => e.preventDefault());
   $('#panel .x').onclick = close; $('#ui').addEventListener('click', onAction);
 }
+const setHtml = (e, t) => { if (e._t !== t) e.innerHTML = e._t = t; };
 /* 1초에 10번쯤 부른다 */
 export function refresh() {
   const c = M.eraCost(S), k = Math.min(1, S.power / c);
   $('#pw').textContent = M.fmt(S.power); $('#pr').textContent = `초당 +${M.fmt(M.rate(S))}`;
+  setHtml($('#lu'), `🍱 <b>${Math.floor(S.lunch)}</b>/${M.lunchCap(S)} <small>${S.lunch >= M.lunchCap(S) ? '가득 참' : `분당 +${M.lunchRate(S).toFixed(1)}`}</small>`);
   $('#en').textContent = eraName(S.era); $('#ep').textContent = `${Math.floor(k * 100)}%`; $('#eb').style.transform = `scaleX(${k})`;
   const b = $('#eg'); b.textContent = `${eraName(S.era + 1).replace('은하 문명', '은하')}로 · ${M.fmt(c)}`; b.disabled = k < 1; combo(); redraw();
 }
@@ -180,8 +182,8 @@ export const grade = w => `<span class="gr" style="background:${GRADE_COLORS[w.g
 let pick = null;                                             // 배치할 사람을 고르는 자리
 const pct = v => `${Math.round(v * 100)}%`;
 function fxText(id) {
-  const v = M.effect(S, id);
-  return { farm: `딴짓 ${pct(v)} 감소`, workshop: `강화 비용 ${pct(v)} 할인`, fishing: `${B.fx.fishing.every}초마다 ${v.toFixed(1)}초치 대어`, plaza: `딴짓 보너스 +${pct(v)}`, mine: `기본 생산량 ×${B.wp.baseMul.mine}, 딴짓이 잦음`, lab: `도시 생산량 +${pct(v)}`, stage: `콤보 유지 +${v.toFixed(1)}초`, observatory: `변이 확률 +${pct(v)}` }[id];
+  const v = M.effect(S, id), box = M.makesLunch(id) ? `도시락 분당 ${M.lunchRate(S, true, id).toFixed(1)}개` : '';
+  return { farm: `${box} · 딴짓 ${pct(v)} 감소`, workshop: `강화 비용 ${pct(v)} 할인`, fishing: `${box} · ${B.fx.fishing.every}초마다 ${v.toFixed(1)}초치 대어`, plaza: `딴짓 보너스 +${pct(v)}`, mine: `기본 생산량 ×${B.wp.baseMul.mine}, 딴짓이 잦음`, lab: `도시 생산량 +${pct(v)}`, stage: `콤보 유지 +${v.toFixed(1)}초`, observatory: `변이 확률 +${pct(v)}` }[id];
 }
 /* 다음에 건물이 커지는 레벨 */
 const nextLook = lv => { const t = B.city.stages[M.stageOf(lv) + 1]; return `<br><span class="dim">${t ? `레벨 ${t}에 건물이 더 커져요` : '가장 큰 모습이에요'}</span>`; };
@@ -281,8 +283,8 @@ export function eraBanner() {
   const e = html(`<div id="banner" role="status"><b>${eraName(S.era)}</b><span>${news.length ? '새로 열림: ' + news.join(', ') : '새로운 이정우들이 들판에 나타났어요'}${M.lotCount(S) > M.lotEraCount(S) ? '<br>도시에 새 터가 하나 생겼어요' : ''}</span></div>`); $('#ui').append(e); setTimeout(() => e.remove(), 3800);
 }
 /* 다녀온 동안의 보상 */
-export function welcome({ sec, gain }) {
+export function welcome({ sec, gain, lunch }) {
   document.getElementById('back')?.remove(); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), best = [...S.workers].sort((a, b) => M.workerBase(b) - M.workerBase(a))[0];
-  const e = html(`<div id="back" class="card" role="dialog" aria-label="다녀온 동안의 보상">${best ? face(best) : ''}<h2>다녀오셨어요?</h2><p>${h ? h + '시간 ' : ''}${m}분 동안 이정우들이 일했어요.${sec >= B.offline.capSec ? `<br><span class="dim">보상은 최대 ${B.offline.capSec / 3600}시간까지 쌓여요.</span>` : ''}</p><div class="big">문명력 +${M.fmt(gain)}</div><button class="btn go wide">받기</button></div>`);
+  const e = html(`<div id="back" class="card" role="dialog" aria-label="다녀온 동안의 보상">${best ? face(best) : ''}<h2>다녀오셨어요?</h2><p>${h ? h + '시간 ' : ''}${m}분 동안 이정우들이 일했어요.${sec >= B.offline.capSec ? `<br><span class="dim">보상은 최대 ${B.offline.capSec / 3600}시간까지 쌓여요.</span>` : ''}</p><div class="big">문명력 +${M.fmt(gain)}</div>${lunch >= 1 ? `<p>🍱 도시락 +${Math.floor(lunch)}</p>` : ''}<button class="btn go wide">받기</button></div>`);
   e.querySelector('button').onclick = () => { sfx('welcome'); e.remove(); }; $('#ui').append(e);
 }

@@ -42,11 +42,11 @@ export const GIANT = 3;                                     // 이 크기부터 
 export const ZONES = ['풀밭', '숲', '언덕', '협곡', '신비의 땅'];
 
 export const WORKPLACES = [
-  { id: 'farm', name: '농장', job: 'food', era: 0, icon: '🌾', fx: '딴짓이 덜 일어나요',
+  { id: 'farm', name: '농장', job: 'food', era: 0, icon: '🌾', fx: '도시락을 만들고 딴짓이 덜 일어나요',
     names: ['채집터', '논밭', '포도밭', '장원 농장', '기계 농장', '스마트팜', '수경 농장', '은하 농원'] },
   { id: 'workshop', name: '공방', job: 'craft', era: 0, icon: '🔨', fx: '강화 비용 할인',
     names: ['석기 공방', '목공방', '주조소', '대장간', '공장', '자동차 공장', '로봇 공장', '별 제작소'] },
-  { id: 'fishing', name: '낚시터', job: 'food', era: 1, icon: '🎣', fx: '가끔 대어를 낚아요',
+  { id: 'fishing', name: '낚시터', job: 'food', era: 1, icon: '🎣', fx: '도시락을 만들고 가끔 대어를 낚아요',
     names: ['낚시터', '나루터', '부두', '항구', '마리나', '우주 양식장', '별고기 낚시터'] },
   { id: 'plaza', name: '광장', job: 'art', era: 1, icon: '📣', fx: '딴짓 잡기 보너스',
     names: ['마을 마당', '아고라', '장터 광장', '시민 광장', '미디어 광장', '홀로그램 광장', '은하 광장'] },

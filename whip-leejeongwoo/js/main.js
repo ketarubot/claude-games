@@ -117,7 +117,7 @@ function onEvent(e) {
 if (!S.workers.length) ui.start('field');                   // 처음에는 잡을 이정우가 있는 들판에서 시작한다
 /* 게임을 닫았거나 탭을 숨긴 동안의 보상. 시계가 뒤로 갔으면 0으로 처리한다 */
 function settle(sec) {
-  const r = M.offline(S, sec); if (r.gain > 0 && r.sec >= 60) ui.welcome(r); else if (sec > 0 && sec < B.offline.min) M.gain(S, M.rate(S, true) * B.offline.rate * sec);
+  const r = M.offline(S, sec); if (r.gain > 0 && r.sec >= 60) ui.welcome(r);
   save();
 }
 /* 3초 평균이 초당 40장보다 느리면 선명도를 한 단계 낮춘다 */

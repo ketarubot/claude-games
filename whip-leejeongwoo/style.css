@@ -18,6 +18,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #power .n { font-size: 26px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
 #power .n small { font-size: 12px; font-weight: 400; margin-left: 5px; }
 #power .r { font-size: 12px; color: var(--ok); }
+#power .l { font-size: 12px; margin-top: 2px; white-space: nowrap; } #power .l b { font-size: 15px; } #power .l small { opacity: .75; }
 #era { padding: 7px 8px 8px 12px; width: 250px; max-width: 54vw; }
 #era .t { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; font-weight: 700; gap: 6px; }
 #era .t span { font-size: 11px; font-weight: 400; white-space: nowrap; }

@@ -43,6 +43,9 @@ export const BAL = {
     lab: { per: 0.08, cap: 0.2 }, stage: { per: 1, cap: 3 }, observatory: { per: 0.35, cap: 1 },
   },
 
+  /* 도시락(개). 분당 생산 = 회관 + 자리마다 per × 등급 × 직업 × 건물 레벨, 농장과 낚시터는 합쳐서 max까지 */
+  lunch: { start: 10, hall: 1, per: 0.5, max: 6, from: ['farm', 'fishing'], cap: 30, capPer: 10 },
+
   slack: {
     out: 0.25, every: [4, 7], self: [25, 40], maxBase: 1, perWorkers: 6, max: 4,
     hitSec: 1.6, comboStep: 0.1, comboMax: 10, comboTime: 9, sulk: 5, sulkOut: 0.4, boost: 5, boostMul: 1.5,
