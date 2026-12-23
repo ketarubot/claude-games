@@ -172,9 +172,9 @@ function seatPos(S, lot, i) {
   return [Math.max(-4.4, Math.min(4.4, x)), SEAT_Z - (sc(i) - 1) * 0.75];
 }
 /* 시대가 바뀌면 모두 연기 속에서 차례로 옷을 갈아입는다. 그전까지는 옛 옷을 입고 있다 */
-/* 시대가 바뀔 때: 이정우들은 차례로 옷을 갈아입고, 건물은 차례로 솟아오른다 */
+/* 시대가 바뀔 때: 이정우들은 차례로 옷을 갈아입고, 건물은 화면이 번쩍인 뒤 차례로 솟아오른다 */
 export function changeClothes(S) {
-  [extra.hall, ...plots].forEach((p, i) => { if (p) { p.pop = -i * 0.08; p.from = 0.7; p.g.scale.y = 0.7; } });
+  [extra.hall, ...plots].forEach((p, i) => { if (p) { p.pop = -0.5 - i * 0.08; p.from = 0.7; p.g.scale.y = 0.7; } });
   let i = 0; for (const u of units.values()) { u.change = 0.25 + (i++ % 12) * 0.05; }
 }
 export function syncWorkers(S) {
