@@ -1,16 +1,59 @@
-/* 천문대. 해금 시대부터 차례로 그린다 */
-import { box, sph, dome, cyl, ico, torus } from '../gfx.js';
-import { SEAT_Z, flat, each } from './common.js';
+/* 천문대. 산업부터 은하까지 차례로 그린다. 일꾼 앞에는 언제나 하늘을 보는 망원경이 있다 */
+import { box, sph, dome, cyl, cone, ico, torus } from '../gfx.js';
+import { SEAT_Z, PI, flat, each, lamp, star } from './common.js';
 
-function all(b, c, n, st, era) {
-  b.add(cyl(1, 1.05, 0.14, 32), flat(c, era), [0, 0.03, -0.2], [0, 0, 0], [4.6, 1, 4]); const k = [0.68, 1, 1.05, 1.1][st], h = [1.3, 2.2, 2.7, 3.2][st], z = -2.3;
-  b.add(cyl(1.9 * k, 2.1 * k, h, 14), c.wall, [0, h / 2, z]); b.add(cyl(2.02 * k, 2.02 * k, 0.25, 14), c.trim, [0, h + 0.05, z]); b.add(dome(1.9 * k, 18, 8), c.roof, [0, h + 0.1, z]);
-  b.add(box(0.55 * k, 1.75 * k, 1.2 * k), '#221d33', [0, h + 1.15 * k, z + 0.95 * k], [-0.65, 0, 0]); b.add(cyl(0.24 * k, 0.32 * k, 2.3 * k, 10), st > 2 ? '#f2c94c' : '#e4e8f0', [0, h + 1.6 * k, z + 1.1 * k], [0.85, 0, 0]); b.glow(cyl(0.2 * k, 0.2 * k, 0.06, 10), '#9fe3ff', [0, h + 2.37 * k, z + 1.97 * k], [0.85, 0, 0]);
-  b.add(box(0.8, 1.2, 0.1), c.trunk, [0, 0.6, z + 2.08 * k]);
-  if (st > 1) for (const s of st > 2 ? [-1, 1] : [1]) { b.add(cyl(0.75, 0.85, 1.6, 12), c.wall, [s * 3, 0.8, -2.9]).add(cyl(0.82, 0.82, 0.14, 12), c.trim, [s * 3, 1.62, -2.9]).add(dome(0.75, 14, 6), c.roof, [s * 3, 1.66, -2.9]); b.glow(box(0.26, 0.4, 0.05), '#ffe27a', [s * 3, 0.95, -2.06]); }
-  if (st > 2) { b.glow(torus(2.7, 0.04, 40), '#9fe3ff', [0, h + 0.9, z], [1.25, 0.25, 0]); b.glow(torus(2.45, 0.03, 40), '#ffd84d', [0, h + 0.9, z], [1.8, -0.3, 0]); b.add(sph(0.26, 9, 7), '#ff9d6a', [2.6, h + 1.4, z]).add(sph(0.2, 9, 7), '#8fd0ff', [-2.4, h + 0.5, z + 0.5]); }
-  const orbs = [[-3.4, st > 2 ? -0.7 : -2, '#ffd76a'], [3.4, st > 1 ? -1.4 : -2.2, '#ff9d6a'], [3.3, -0.3, '#8fd0ff']]; for (const [x, Z, q] of st ? orbs : orbs.slice(0, 1)) { b.add(cyl(0.05, 0.05, 1.2, 5), c.trunk, [x, 0.6, Z]); b.add(sph(0.36, 10, 8), q, [x, 1.4, Z]); if (q === '#ffd76a') b.add(torus(0.55, 0.06, 16), c.trim, [x, 1.4, Z], [1.25, 0.3, 0]); }
-  each(n, x => { for (let i = 0; i < 3; i++) { const a = i * 2.1; b.add(cyl(0.03, 0.03, 1.15, 5), c.trunk, [x + Math.sin(a) * 0.2, 0.55, SEAT_Z + 0.95 + Math.cos(a) * 0.2], [Math.cos(a) * -0.35, 0, Math.sin(a) * 0.35]); } b.add(cyl(0.13, 0.17, 1.05, 8), '#d6a545', [x, 1.3, SEAT_Z + 0.95], [1.05, 0, 0]); });
-  if (st > 1) for (const s of [-1, 1]) for (let i = 0; i < 3; i++) b.add(ico(0.22), ['#ff6b8b', '#ffd84d', '#ffffff'][i], [s * (3.75 - i * 0.2), 0.24, 1 + i * 0.42]);
-}
-export default [all];
+const HALF = [PI / 2, 0, 0], Z = SEAT_Z + 0.95;
+const yard = (b, out, inn) => b.add(cyl(1, 1.05, 0.14, 32), out, [0, 0.03, -0.2], [0, 0, 0], [4.6, 1, 4]).add(cyl(1, 1, 0.12, 32), inn, [0, 0.06, -0.2], [0, 0, 0], [3.9, 1, 3.3]);
+/* 일꾼 앞의 망원경. tube(x, i)는 받침 위의 몸통이고 눈높이는 1.3 */
+const scopes = (b, n, leg, tube) => each(n, (x, i) => { for (let j = 0; j < 3; j++) { const a = j * 2.1; b.add(cyl(0.03, 0.03, 1.15, 5), leg, [x + Math.sin(a) * 0.2, 0.55, Z + Math.cos(a) * 0.2], [Math.cos(a) * -0.35, 0, Math.sin(a) * 0.35]); } tube(x, i); });
+/* 막대 위의 행성 모형 */
+const orb = (b, x, z, m, pole, ring) => { b.add(cyl(0.05, 0.05, 1.2, 5), pole, [x, 0.6, z]).add(sph(0.36, 10, 8), m, [x, 1.4, z]); if (ring) b.add(torus(0.55, 0.06, 16), ring, [x, 1.4, z], [1.25, 0.3, 0]); };
+/* 두 점을 잇는 막대 */
+const rod = (b, m, r, p, q) => { const d = q.map((v, i) => v - p[i]), l = Math.hypot(...d); b.add(cyl(r, r, l, 5), m, p.map((v, i) => v + d[i] / 2), [Math.atan2(d[2], d[1]), 0, -Math.asin(d[0] / l)]); };
+/* 접시 안테나. y는 접시 중심 높이, k는 크기, ry는 돌아선 각도 */
+const T = 0.8, on = (r, a, h) => { const x = Math.cos(a) * r, v = Math.sin(a) * r; return [x, 0.2 + Math.cos(T) * h - Math.sin(T) * v, Math.sin(T) * h + Math.cos(T) * v]; };
+const dish = (b, x, y, z, k, m, leg, tip, ry = 0) => {
+  b.add(cyl(0.16 * k, 0.42 * k, y, 8), leg, [x, y / 2, z]); b.at(x, y, z, ry, k); b.add(box(0.5, 0.45, 0.45), leg, [0, 0, 0]);
+  b.add(cone(1.45, 0.7, 20), '#cfd6dc', on(0, 0, 0.35), [PI + T, 0, 0]).add(torus(1.42, 0.09, 24), m, on(0, 0, 0.72), [PI / 2 + T, 0, 0]); [[1.36, '#dfe5ea'], [1.02, '#c6d0d9'], [0.68, '#aebbc7'], [0.34, '#96a5b4']].forEach(([r, q], i) => b.add(cyl(r, r, 0.03, 20), q, on(0, 0, 0.71 + i * 0.02), [T, 0, 0]));
+  const f = on(0, 0, 1.75); for (let i = 0; i < 4; i++) rod(b, leg, 0.035, on(1.36, PI / 4 + i * PI / 2, 0.74), f); b.add(cyl(0.2, 0.13, 0.26, 9), '#59636e', f, [T, 0, 0]).glow(sph(0.11, 7, 5), tip, on(0, 0, 1.95)); b.at();
+};
+
+export default [
+  (b, c, n, st, era) => {                                   // 천문대: 벽돌 탑과 놋쇠 망원경
+    yard(b, '#8f8478', '#d9c7a4'); const k = [0.68, 0.95, 1.02, 1.08][st], h = [1.3, 2, 2.5, 3][st], z = -2.2;
+    b.add(cyl(1.75 * k, 1.95 * k, h, 14), '#a8503c', [0, h / 2, z]).add(cyl(2 * k, 2.05 * k, 0.3, 14), '#d9c7a4', [0, 0.2, z]).add(cyl(1.95 * k, 1.95 * k, 0.22, 14), '#d9c7a4', [0, h, z]); for (let i = 0; i < 6; i++) { const a = PI * (i + 0.5) / 6; b.add(cyl(0.1, 0.1, h - 0.3, 6), '#d9c7a4', [Math.cos(a) * 1.92 * k, h / 2, z + Math.sin(a) * 1.92 * k]); }
+    b.add(dome(1.75 * k, 16, 7), '#5fa08c', [0, h + 0.08, z]).add(box(0.6 * k, 1.6 * k, 1.15 * k), '#22262e', [0, h + 1.02 * k, z + 0.9 * k], [-0.65, 0, 0]);
+    /* 놋쇠 망원경 */ const p = (d, r1, r2, l, m, how = 'add') => b[how](cyl(r1 * k, r2 * k, l * k, 12), m, [0, h + (1.15 + d * 0.66) * k, z + (0.85 + d * 0.75) * k], [0.85, 0, 0]); p(0, 0.27, 0.33, 1.5, '#d6a545'); p(0.95, 0.35, 0.3, 0.7, '#f2c94c'); p(0.45, 0.36, 0.36, 0.12, '#a87c26'); p(1.4, 0.29, 0.29, 0.06, '#bfe9ff', 'glow');
+    b.add(box(0.85, 1.15, 0.12), '#5a3a2a', [0, 0.65, z + 1.96 * k]).add(sph(0.07, 6, 5), '#f2c94c', [0.26, 0.65, z + 1.96 * k + 0.08]);
+    orb(b, -3.4, st > 1 ? -0.8 : -1.6, '#ffd76a', '#a87c26', '#d6a545'); if (st) orb(b, 3.4, st > 1 ? -0.8 : -1.6, '#c96a4a', '#a87c26');
+    if (st > 1) for (const s of st > 2 ? [-1, 1] : [1]) { b.add(cyl(0.72, 0.82, 1.6, 10), '#a8503c', [s * 3, 0.8, -2.7]).add(cyl(0.84, 0.84, 0.16, 10), '#d9c7a4', [s * 3, 1.62, -2.7]).add(dome(0.72, 12, 5), '#5fa08c', [s * 3, 1.68, -2.7]).add(cyl(0.1, 0.13, 0.9, 8), '#d6a545', [s * 3, 2.3, -2.2], [0.85, 0, 0]).glow(box(0.26, 0.4, 0.05), '#ffe27a', [s * 3, 0.95, -1.9]); }
+    if (st > 2) { /* 놋쇠 천구 고리 */ for (let i = 0; i < 2; i++) b.add(torus(2.2, 0.06, 32), i ? '#f2c94c' : '#d6a545', [0, h + 0.75, z], [1.25 + i * 0.55, i ? -0.3 : 0.25, 0]); star(b, 0, h + 2.2, z - 0.4, 1.2); for (const s of [-1, 1]) lamp(b, c, s * 4.2, 0.4, era); }
+    scopes(b, n, '#5a3a2a', x => b.add(cyl(0.13, 0.17, 1.05, 9), '#d6a545', [x, 1.3, Z], [1.05, 0, 0]).add(cyl(0.18, 0.18, 0.1, 9), '#a87c26', [x, 1.53, Z + 0.4], [1.05, 0, 0]));
+  },
+  (b, c, n, st, era) => {                                   // 전파 천문대: 커다란 접시 안테나
+    yard(b, '#c3cad1', '#eef1f4'); const k = [0.95, 1.3, 1.5, 1.7][st]; dish(b, 0, [1.1, 1.6, 2, 2.4][st], -2.7, k, '#ffffff', '#8f979f', '#ff5c5c', -0.45); b.add(cyl(0.95, 1.1, 0.4, 14), '#aab4c0', [0, 0.25, -2.7]);
+    /* 관제실 */ const w = 1.4 + st * 0.12; b.add(box(w, 0.95, 1.1), c.wall, [-3, 0.55, -1.8]).add(box(w + 0.2, 0.14, 1.3), c.roof, [-3, 1.08, -1.8]).glow(box(w - 0.3, 0.36, 0.05), '#8fd8ff', [-3, 0.7, -1.23]);
+    if (st) { dish(b, 3.05, 0.8, -2, 0.62, '#ffffff', '#8f979f', '#ffce3a', -0.45); /* 신호 화면 */ b.add(box(0.1, 0.9, 0.1), '#59636e', [3.5, 0.45, -0.7]).add(box(1.25, 0.75, 0.1), '#22262e', [3.5, 1.15, -0.7]); for (let i = 0; i < 7; i++) b.glow(box(0.09, 0.1 + Math.abs(Math.sin(i * 1.4)) * 0.42, 0.03), '#7be35c', [3.05 + i * 0.15, 1.15, -0.63]); }
+    if (st > 1) { dish(b, -3, 1.55, -2.6, 0.6, '#ffffff', '#8f979f', '#ffce3a', -0.45); for (const s of [-1, 1]) for (let i = 0; i < 3; i++) b.add(ico(0.24), i % 2 ? '#6fcf6a' : '#4fae5c', [s * (3.9 - i * 0.16), 0.26, 0.6 + i * 0.4]); }
+    if (st > 2) { /* 신호 물결 */ for (let i = 0; i < 3; i++) b.glow(torus(0.4 + i * 0.3, 0.045, 18, PI * 0.8), '#5fd0ff', [-1.15 - i * 0.22, 4.9 + i * 0.22, -0.9 + i * 0.1], [-0.3, 0, PI * 0.35]); for (const s of [-1, 1]) lamp(b, c, s * 4.3, 0, era); }
+    scopes(b, n, '#59636e', x => b.add(cyl(0.17, 0.17, 0.95, 10), '#ffffff', [x, 1.3, Z], [1.05, 0, 0]).add(cyl(0.185, 0.185, 0.16, 10), '#4a9fd8', [x, 1.48, Z + 0.31], [1.05, 0, 0]).add(box(0.2, 0.14, 0.05), '#22262e', [x + 0.22, 1.18, Z - 0.2]));
+  },
+  (b, c, n, st, era) => {                                   // 궤도 관측소: 위성과 태양판
+    yard(b, '#cfd6ea', '#6b7190'); b.glow(torus(3.6, 0.05, 40), c.trim, [0, 0.13, -0.2], HALF, [1, 0.85, 1]); const k = [0.72, 0.95, 1.08, 1.2][st], y = [2, 2.6, 3.1, 3.6][st], z = -2.6;
+    b.add(cyl(1.1, 1.35, 0.4, 16), '#f4f6ff', [0, 0.25, z]).glow(cyl(0.85, 0.85, 0.06, 16), c.trim, [0, 0.48, z]).glow(cone(0.75, y - 0.9, 12), '#a8fff5', [0, 0.5 + (y - 0.9) / 2, z], [PI, 0, 0], [0.7, 1, 0.7]);
+    /* 떠 있는 위성 */ b.at(0, y, z, 0.35, k); b.add(cyl(0.55, 0.55, 1.3, 12), '#f4f6ff', [0, 0, 0], [0.5, 0, 0]).add(cyl(0.57, 0.57, 0.25, 12), '#ff9d6a', [0, 0, 0], [0.5, 0, 0]).add(cyl(0.45, 0.45, 0.4, 12), '#3a4060', [0, 0.72, 0.4], [0.5, 0, 0]).glow(cyl(0.38, 0.38, 0.05, 12), '#9fe9ff', [0, 0.9, 0.5], [0.5, 0, 0]); for (const s of [-1, 1]) { b.add(box(0.5, 0.08, 0.08), '#8a93b5', [s * 0.75, 0, 0]); for (let i = 0; i < 2; i++) b.add(box(0.85, 0.06, 1.05), '#cfd6ea', [s * (1.4 + i * 0.95), 0, 0], [0.6, 0, 0]).add(box(0.76, 0.08, 0.96), i ? '#3a5fd0' : '#2f4fb8', [s * (1.4 + i * 0.95), 0, 0], [0.6, 0, 0]).add(box(0.76, 0.1, 0.04), '#8fb4ff', [s * (1.4 + i * 0.95), 0, 0], [0.6, 0, 0]); } b.at();
+    if (st) for (const s of st > 1 ? [-1, 1] : [1]) { /* 관측 돔 */ b.add(cyl(0.78, 0.86, 0.5, 14), '#f4f6ff', [s * 3.2, 0.3, -1.7]).add(dome(0.76, 14, 6), '#6c7bf0', [s * 3.2, 0.55, -1.7]).add(cyl(0.12, 0.15, 0.8, 8), '#f4f6ff', [s * 3.2, 1.25, -1.2], [0.85, 0, 0]).glow(torus(0.8, 0.04, 20), c.trim, [s * 3.2, 0.56, -1.7], HALF); }
+    if (st > 1) { /* 빛으로 된 행성들 */ for (const [x, m, r] of [[-3.7, '#ff9d6a', 0.26], [3.7, '#c77dff', 0.3]]) b.add(cyl(0.16, 0.24, 0.3, 8), '#8a93b5', [x, 0.25, 0.1]).glow(sph(r, 10, 7), m, [x, 0.95, 0.1]).glow(torus(r * 1.6, 0.025, 16), '#ffffff', [x, 0.95, 0.1], [1.25, 0.3, 0]); }
+    if (st > 2) { b.glow(torus(2.1, 0.05, 40), c.trim, [0, y, z], [1.3, 0.25, 0]); for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.5; b.add(box(0.26, 0.26, 0.26), '#ffe27a', [Math.cos(a) * 2.2, y + Math.sin(a) * 1.1, z + 0.3], [a, a, 0]); } for (const s of [-1, 1]) lamp(b, c, s * 4.3, -0.7, era); }
+    scopes(b, n, '#8a93b5', x => b.add(cyl(0.16, 0.2, 0.9, 10), '#f4f6ff', [x, 1.3, Z], [1.05, 0, 0]).glow(cyl(0.17, 0.17, 0.06, 10), '#9fe9ff', [x, 1.53, Z + 0.4], [1.05, 0, 0]).glow(torus(0.25, 0.03, 16), c.trim, [x, 1.38, Z + 0.14], [PI / 2 + 1.05, 0, 0]));
+  },
+  (b, c, n, st, era) => {                                   // 은하 관측소: 떠 있는 렌즈와 고리
+    yard(b, c.path, flat(c, era)); const R = [1.05, 1.35, 1.55, 1.75][st], y = 0.95 + R + st * 0.18, z = -2.5; b.add(cyl(0.8, 1.2, 0.5, 6), c.roof, [0, 0.3, z]).glow(cone(0.55, 0.6, 6), c.trim, [0, 0.8, z]);
+    /* 렌즈 */ b.add(torus(R, 0.16, 32), c.roof, [0, y, z], [-0.25, 0, 0]).glow(sph(1, 18, 10), '#bfeaff', [0, y, z], [-0.25, 0, 0], [R * 0.93, R * 0.93, 0.2]).glow(sph(R * 0.3, 10, 7), '#ffffff', [-R * 0.3, y + R * 0.35, z + 0.16], [-0.25, 0, 0], [1, 0.7, 0.3]); for (let i = 0; i < 12; i++) { const a = i * 0.75, r = R * (0.1 + i * 0.06); b.glow(ico(0.07 + (i % 3) * 0.03), i % 3 ? c.roof : c.trim, [Math.cos(a) * r, y + Math.sin(a) * r, z + 0.26 - Math.sin(a) * r * -0.25]); }
+    for (let i = 0; i < 1 + st; i++) b.glow(torus(R * (1.14 + i * 0.08), 0.04, 32), i % 2 ? c.leaf : c.trim, [0, y, z], [0.5 + i * 0.55, 0.4 - i * 0.5, 0], [1, 1, 0.8]);
+    if (st) for (const s of [-1, 1]) { b.add(cone(0.36, 1.4 + st * 0.3, 5), c.leaf, [s * 3.3, 0.8, -1.9], [0, 0, s * -0.12]).add(cone(0.24, 0.95, 5), c.roof, [s * 3.75, 0.5, -1.6], [0, 0, s * -0.3]); }
+    if (st > 1) for (const s of [-1, 1]) { b.add(torus(0.42, 0.08, 18), c.roof, [s * 3.7, 1.15, -0.2]).glow(sph(0.38, 10, 7), '#bfeaff', [s * 3.7, 1.15, -0.2], [0, 0, 0], [1, 1, 0.25]).glow(cone(0.2, 0.3, 6), c.trim, [s * 3.7, 0.35, -0.2]); }
+    if (st > 2) star(b, 0, y + R + 0.5, z, 1.4);
+    scopes(b, n, c.roof, x => { for (const [d, r] of [[-0.35, 0.13], [0, 0.18], [0.38, 0.24]]) b.add(torus(r, 0.04, 14), c.trunk, [x, 1.3 + d * 0.5, Z + d * 0.87], [PI / 2 + 1.05, 0, 0]); b.glow(sph(0.2, 9, 6), '#bfeaff', [x, 1.49, Z + 0.33], [1.05, 0, 0], [1, 0.25, 1]).glow(ico(0.08), c.trim, [x, 1.3, Z]); });
+  },
+];
