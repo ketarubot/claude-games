@@ -46,7 +46,7 @@ const look = new THREE.Vector3(0, 0, -5), pos = new THREE.Vector3(0, 8, 10), tl 
 export let aim = 0; const AIM = () => aspect < 0.9 ? 0.2 : 0.36;
 export function drag(dx) { aim = Math.max(-AIM(), Math.min(AIM(), aim + dx * (aspect < 0.9 ? 0.0018 : 0.0014))); }
 let shakeT = 0, shakeP = 0; export function shake(p, t = 0.6) { shakeT = t; shakeP = p; }
-const reach = () => M.whipStats(S).len * U;
+const reach = () => M.reach(S) * U;
 function moveCam(dt) {
   const r = reach(); tl.set(0, 0, -r * 0.5); tp.set(0, 5 + r * 0.42, 7 + r * 0.16);
   const k = 1 - Math.exp(-dt * 5); look.lerp(tl, k); pos.lerp(tp, k); camera.position.copy(pos); camera.lookAt(look);

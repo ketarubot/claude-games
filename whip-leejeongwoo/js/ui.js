@@ -160,6 +160,12 @@ function expandLine() {
   const desc = o ? `은하 외곽을 넓혀요. 도시 생산량 +${pct(B.city.outerBonus)}p<br><span class="dim">지금 +${pct(B.city.outerBonus * S.city.outer)}</span>` : '새 터가 하나 열려요.';
   return line('🏛️', `도시 확장 <small class="dim">터 ${M.lotCount(S)}/${B.city.lots}</small>`, wait ? `<span class="dim">${eraName(x.era)}가 되면 더 넓힐 수 있어요.</span>` : desc, wait ? '' : costBtn('expand', '확장', x.cost, 'go'));
 }
+/* 힘: 닿는 거리와 다음 구역까지 남은 거리 */
+const zoneNote = () => { const r = M.reach(S), z = M.zoneAt(r), next = B.zoneFrom[z + 1]; return next ? `${ZONES[z + 1]}까지 ${Math.ceil(next - r)}m` : '가장 먼 구역까지 닿아요'; };
+function mightLine() {
+  const p = M.mightPct(S), top = S.might >= B.might.max;
+  return line('💪', `힘 ${pct(p)}`, `채찍 길이의 ${pct(p)}만큼 던져요. 지금 ${M.reach(S).toFixed(1)}m, <b>${ZONES[M.zoneAt(M.reach(S))]}</b><br><span class="dim">${zoneNote()}${top ? '' : ` · 다음 ${pct(M.mightPct(S, S.might + 1))}`}</span>`, costBtn('might', '강화', M.mightCost(S), 'go'));
+}
 /* 새참 돌리기와 자동 새참 */
 function mealLine() {
   const c = M.mealCost(S), on = S.settings.autoMeal, full = M.mealFull(S);
@@ -170,15 +176,15 @@ const lots = () => { const r = []; M.eachLot(S, (l, n) => r.push([l, n])); retur
 function openUpgrades() {
   open('강화', () => {
     const o = S.overseer, at = n => (B.overseer.from - B.overseer.per * n).toFixed(1);
-    return line('📯', `감독관 ${o ? 'Lv.' + o : ''}`, `${o ? `딴짓 ${at(o)}초 만에 자동으로 깨워요.` : '오래 딴짓하는 이정우를 자동으로 깨워요.'} 콤보는 없어요.${o < B.overseer.max ? `<br><span class="dim">다음: ${at(o + 1)}초</span>` : ''}`, costBtn('overseer', o ? '강화' : '고용', M.overseerCost(S)))
+    return mightLine() + line('📯', `감독관 ${o ? 'Lv.' + o : ''}`, `${o ? `딴짓 ${at(o)}초 만에 자동으로 깨워요.` : '오래 딴짓하는 이정우를 자동으로 깨워요.'} 콤보는 없어요.${o < B.overseer.max ? `<br><span class="dim">다음: ${at(o + 1)}초</span>` : ''}`, costBtn('overseer', o ? '강화' : '고용', M.overseerCost(S)))
       + expandLine() + '<h3>건물</h3>' + lots().map(([l, n]) => `<div class="wk"><button class="btn ic" data-a="lot:${n}" aria-label="${wpName(l.type, S.era)} 열기">${WP[l.type].icon}</button><div class="i"><b>${wpName(l.type, S.era)} Lv.${l.lv}</b><br><span class="dim">${l.seats.filter(x => x != null).length}/${l.seats.length}명 · ${fxText(l.type)}</span></div>${l.seats.length < B.wp.seats ? costBtn('seat:' + n, '자리', M.seatCost(S, n)) : ''}${costBtn('wpLv:' + n, '강화', M.wpLvCost(S, n))}</div>`).join('') + odds();
   });
 }
 /* 지금 적용되는 실제 확률. 천문대와 채찍 능력이 포함된다 */
 function odds() {
-  const c = M.chances(S), p = v => { const x = v * 100; return (x >= 10 ? x.toFixed(1) : x.toFixed(2)) + '%'; }, far = M.whipStats(S).len;
+  const c = M.chances(S), p = v => { const x = v * 100; return (x >= 10 ? x.toFixed(1) : x.toFixed(2)) + '%'; }, far = M.reach(S);
   const tbl = (h, rows) => `<table><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
-  return `<h3>낚아채기 확률</h3><p class="dim">천문대와 지금 쓰는 채찍의 능력이 포함된 확률이에요. 지금 채찍은 ${far.toFixed(0)}m까지 닿아요.</p>`
+  return `<h3>뽑기 확률</h3><p class="dim">천문대와 지금 쓰는 채찍의 능력이 포함된 확률이에요. 지금 ${far.toFixed(1)}m까지 닿아서 <b>${ZONES[M.zoneAt(far)]}</b>의 확률로 뽑아요.</p>`
     + tbl(['크기', '확률', '생산량'], SIZES.map((z, i) => [z, p(c.size[i]), `×${B.worker.size[i]}`])) + tbl(['색', '확률', '생산량'], COLOR_KEYS.map(k => [COLORS[k] || '보통', p(c.color[k]), `×${B.worker.color[k]}`]))
     + tbl(['구역', ...GRADES], B.gradeByZone.map((r, i) => { const t = r.reduce((a, b) => a + b, 0); return [`${ZONES[i]}<br><small>${B.zoneFrom[i]}m~</small>`, ...r.map(x => x ? +(x / t * 100).toFixed(1) + '%' : '-')]; })) + `<p class="dim">등급별 생산량: ${GRADES.map((g, i) => `${g} ×${B.worker.grade[i]}`).join(', ')}</p>`;
 }

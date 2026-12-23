@@ -9,7 +9,7 @@ const cap = v => Number.isFinite(v) ? Math.min(v, B.max) : B.max;
 export const newBuilding = type => ({ type, lv: 0, seats: [null], spent: 0 });
 export function newState() {
   const S = {
-    v: 2, power: B.start, lunch: B.lunch.start, meal: 0, total: 0, era: 0, nextId: 1, workers: [], city: { ext: 0, outer: 0, lots: Array(B.city.lots).fill(null) }, whip: 'vine', whips: { vine: 0 }, overseer: 0, dex: {},
+    v: 2, power: B.start, lunch: B.lunch.start, meal: 0, might: 0, total: 0, era: 0, nextId: 1, workers: [], city: { ext: 0, outer: 0, lots: Array(B.city.lots).fill(null) }, whip: 'vine', whips: { vine: 0 }, overseer: 0, dex: {},
     stats: { catches: 0, throws: 0, hits: 0, wrong: 0, bestCombo: 0, time: 0 }, settings: { mute: false, shake: true, flash: true, autoMeal: false },
   };
   S.city.lots[0] = newBuilding('farm');
@@ -164,6 +164,13 @@ export function whipStats(S, id = S.whip) {
     colorMul: 1 + W.color * has('laser'), sizeMul: 1 + W.size * has('blackhole'), twin: W.twin * has('blackhole'),
   };
 }
+
+/* ── 힘: 던질 때 채찍 길이의 몇 %를 쓰는지 정한다 ── */
+export const mightPct = (S, lv = S.might) => Math.min(1, B.might.base + B.might.per * lv);
+export const mightCost = S => S.might >= B.might.max ? Infinity : cap(eraCostAt(Math.floor(S.might / 2)) * B.might.frac[S.might % 2] * discount(S));
+export const buyMight = S => pay(S, mightCost(S)) && !!++S.might;
+/* 지금 닿는 거리(m) */
+export const reach = S => whipStats(S).len * mightPct(S);
 
 /* ── 낚아채기 ── */
 export const zoneAt = d => { let z = 0; B.zoneFrom.forEach((f, i) => { if (d >= f) z = i; }); return z; };

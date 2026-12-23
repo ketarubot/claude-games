@@ -60,6 +60,7 @@ ui.init(S, {
   train(id) { if (M.levelWorker(S, +id)) sfx('buy'); },
   feed(id) { if (M.feedWorker(S, +id)) sfx('meal'); },
   meal() { if (M.serveMeal(S)) servedMeal(); },
+  might() { if (M.buyMight(S)) sfx('buy'); },
   overseer() { if (M.buyOverseer(S)) sfx('buy'); },
   auto() { M.autoAssign(S); village.syncWorkers(S); sfx('put'); },
 });

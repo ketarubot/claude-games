@@ -49,6 +49,9 @@ export const BAL = {
   meal: { mul: 1.5, sec: 120, max: 600, per: 4, min: 3 },
   feed: { base: 3, growth: 1.2 },               // 도시락을 먹여 레벨 올리기
 
+  /* 힘: 채찍 길이의 몇 %를 쓰는지. n번째 강화는 floor(n / 2)번째 시대 비용의 frac */
+  might: { base: 0.4, per: 0.04, max: 15, frac: [0.03, 0.08] },
+
   slack: {
     out: 0.25, every: [4, 7], self: [25, 40], maxBase: 1, perWorkers: 6, max: 4,
     hitSec: 1.6, comboStep: 0.1, comboMax: 10, comboTime: 9, sulk: 5, sulkOut: 0.4, boost: 5, boostMul: 1.5,
