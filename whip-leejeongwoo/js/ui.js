@@ -69,12 +69,15 @@ function abilityText(id) {
   const w = M.whipStats(S, id);
   return { leather: `게이지가 ${pc(w.gaugeTime / B.gaugeTime - 1)} 느려져요`, straw: `잡는 범위가 ${pc(w.radius / B.catchRadius - 1)} 넓어져요` }[id] || WHIP[id].ability;
 }
+/* 강화 단계 막대. 블랙홀은 10단계를 넘으면 숫자만 오른다 */
+const stars = (id, lv) => `<span class="st">${Array.from({ length: B.whip.max }, (_, i) => `<i class="${i < lv ? 'f' : ''} ${i === 4 || i === 9 ? 'k' : ''}"></i>`).join('')}</span>${lv < 5 ? '<small class="dim">+5에서 능력 강화</small>' : lv < 10 ? '<small class="dim">+10에서 완성형</small>' : id === 'blackhole' ? '<small class="dim">끝없이 강화할 수 있어요</small>' : ''}`;
 const whipIcon = d => `<span class="wi" style="--c:${d.color};--t:${d.trail}"></span>`;
 function openWhips() {
   open('채찍', () => WHIPS.map(d => {
     const own = S.whips[d.id] !== undefined, lock = S.era < d.era, st = M.whipStats(S, d.id), on = S.whip === d.id;
     const btns = own ? (on ? '<button class="btn" disabled>사용 중</button>' : `<button class="btn go" data-a="equip:${d.id}">사용</button>`) : lock ? '' : costBtn('buyWhip:' + d.id, '구매', M.whipPrice(S, d.id), 'go');
-    return `<div class="wk ${on ? 'on' : ''} ${lock ? 'lock' : ''}">${whipIcon(d)}<div class="i"><b>${d.name}${own && st.lv ? ` +${st.lv}` : ''}</b><br>${lock ? `<span class="dim">${eraName(d.era)}에 살 수 있어요</span>` : `길이 ${st.len.toFixed(1)}m · 딴짓 보너스 ×${st.bonus.toFixed(2)}`}<br><span class="dim">${abilityText(d.id)}</span></div><div class="b">${btns}</div></div>`;
+    const up = own ? costBtn('upWhip:' + d.id, M.whipMaxed(S, d.id) ? '강화 완료' : `강화 +${st.lv + 1}`, M.whipUpCost(S, d.id)) : '';
+    return `<div class="wk ${on ? 'on' : ''} ${lock ? 'lock' : ''}">${whipIcon(d)}<div class="i"><b>${d.name}${own && st.lv ? ` +${st.lv}` : ''}</b><br>${lock ? `<span class="dim">${eraName(d.era)}에 살 수 있어요</span>` : `길이 ${st.len.toFixed(1)}m · 딴짓 보너스 ×${st.bonus.toFixed(2)}`}<br><span class="dim">${abilityText(d.id)}</span>${own ? stars(d.id, st.lv) : ''}</div><div class="b">${btns}${up}</div></div>`;
   }).join(''));
 }
 /* ── 강화 ── */
