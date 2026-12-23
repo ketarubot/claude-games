@@ -81,3 +81,53 @@ export function fmt(v) {
   const n = v / 1e4 ** u;
   return (n < 100 ? Math.floor(n * 100) / 100 : n < 1000 ? Math.floor(n * 10) / 10 : Math.floor(n)).toLocaleString('en-US') + UNITS[u];
 }
+
+/* ── 채찍 ── */
+export function whipStats(S, id = S.whip) {
+  const W = B.whip, i = WHIPS.findIndex(w => w.id === id), lv = S.whips[id] || 0, k = lv >= 10 ? 2 : lv >= 5 ? 1.5 : 1;
+  const has = n => id === n ? k : 0;
+  return {
+    i, lv,
+    len: Math.min(B.fieldEnd, W.len * W.lenGrowth ** i * (1 + W.perLv * lv)),
+    bonus: (1 + W.bonus * i) * (1 + W.bonusPerLv * lv) * (1 + W.bronze * has('bronze')),
+    gaugeTime: B.gaugeTime * (1 + W.gauge * has('leather')),
+    radius: B.catchRadius * (1 + W.radius * has('straw')),
+    sulkMul: 1 - W.sulk * has('silk'), chain: has('chain') > 0, chainRange: 7 * has('chain'),
+    bounce: has('rubber') > 0, bounceRadius: 1 + 0.5 * has('rubber'),
+    boostMul: 1 + W.boost * has('neon'),
+    colorMul: 1 + W.color * has('laser'), sizeMul: 1 + W.size * has('blackhole'), twin: W.twin * has('blackhole'),
+  };
+}
+
+/* ── 낚아채기 ── */
+export const zoneAt = d => { let z = 0; B.zoneFrom.forEach((f, i) => { if (d >= f) z = i; }); return z; };
+const pickW = ws => { let r = rng.f() * ws.reduce((a, b) => a + b, 0); for (let i = 0; i < ws.length; i++) { r -= ws[i]; if (r < 0) return i; } return ws.length - 1; };
+export function chances(S) {
+  const obs = 1 + effect(S, 'observatory'), w = whipStats(S);
+  const color = {}, size = [0];
+  for (const k in B.colorChance) color[k] = B.colorChance[k] * obs * w.colorMul;
+  for (let i = 1; i < B.sizeChance.length; i++) size[i] = B.sizeChance[i] * obs * w.sizeMul;
+  color.none = 1 - Object.values(color).reduce((a, b) => a + b, 0);
+  size[0] = 1 - size.reduce((a, b) => a + b, 0);
+  return { color, size };
+}
+/* 등장할 때 등급·색·크기가 정해진다 */
+export function rollWild(S, zone) {
+  const r = rng.f(), n = B.spawnGen;
+  let gen = r < n.now ? S.era : r < n.now + n.prev ? S.era - 1 : Math.floor(rand(Math.max(0, S.era - 4), S.era));
+  gen = Math.max(0, Math.min(S.era, gen));
+  const pool = gen >= GALAXY_FROM ? SPECIES : SPECIES.filter(s => s.era === gen);
+  const c = chances(S), ck = Object.keys(c.color);
+  return { sp: pool[Math.floor(rng.f() * pool.length)].id, gen, grade: pickW(B.gradeByZone[zone]), color: ck[pickW(ck.map(k => c.color[k]))], size: pickW(c.size) };
+}
+export const bagFull = S => bagWorkers(S).length >= B.bag;
+export const dexKeys = w => [`${w.sp}:${w.color}`, `size:${w.size}`];
+/* 반환: { w, fresh } — fresh는 도감에 새로 등록됐는지 */
+export function catchWild(S, wild) {
+  if (bagFull(S)) return null;
+  const w = { id: S.nextId++, sp: wild.sp, gen: wild.gen, grade: wild.grade, color: wild.color, size: wild.size, lv: 0, lock: false };
+  S.workers.push(w); S.stats.catches++;
+  let fresh = false;
+  for (const k of dexKeys(w)) if (!S.dex[k]) { S.dex[k] = 1; fresh = true; }
+  return { w, fresh };
+}
