@@ -82,6 +82,8 @@ export const buyOverseer = S => pay(S, overseerCost(S)) && !!++S.overseer;
 const CT = B.city;
 /* 시대마다 하나, 확장을 살 때마다 하나씩 열린다 */
 export const lotCount = S => Math.min(CT.lots, CT.start + Math.min(S.era, CT.maxExt) + S.city.ext);
+/* 바로 앞 시대에 열려 있던 터의 수 */
+export const lotEraCount = S => lotCount({ ...S, era: Math.max(0, S.era - 1) });
 /* 그 터가 처음 열리는 시대. 바깥 터일수록 비싸다 */
 export function lotEra(n) { return n <= CT.start ? 0 : Math.min(CT.maxExt, Math.ceil((n - CT.start) / 2)); }
 /* 다음 확장. { kind: 'lot' 터 | 'outer' 은하 외곽, cost, era: 못 살 때 필요한 시대 } */

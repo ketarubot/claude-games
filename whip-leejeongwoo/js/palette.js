@@ -1,4 +1,4 @@
-/* 시대별 마을 색과 배경 종류. 은하 단계는 번호로 자동 생성한다 */
+/* 시대별 도시 색과 배경 종류. 은하 단계는 번호로 자동 생성한다 */
 import { GALAXY_FROM, galaxyNo } from './data.js';
 const P = [
   { ground: '#a5bf5e', edge: '#7a6a45', path: '#cdb98a', sky: ['#8ccbe8', '#f6e8c4'], leaf: '#6f9a3c', trunk: '#7a5535', wall: '#b79a72', roof: '#8c6b45', trim: '#e9dcc0', deco: 'rock' },

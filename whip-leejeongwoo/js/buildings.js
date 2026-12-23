@@ -1,4 +1,4 @@
-/* 일터 건물. 원점은 터의 가운데, 건물은 뒤쪽(-z), 일꾼 자리는 앞쪽(z=SEAT_Z) */
+/* 도시의 건물. 원점은 터의 가운데, 건물은 뒤쪽(-z), 일꾼 자리는 앞쪽(z=SEAT_Z) */
 import { galaxyNo } from './data.js';
 import { box, sph, dome, cyl, cone, ico, torus, capsule, pyr, gable, slab } from './gfx.js';
 export const SEAT_Z = 1.5, SEAT_X = [-2.75, 0, 2.75];

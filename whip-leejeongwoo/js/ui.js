@@ -58,7 +58,7 @@ export function onAction(e) {                                 // data-a="이름:
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   sfx('tap'); const [k, ...a] = b.dataset.a.split(':'); (ACT[k] || act[k])?.(...a); redraw(); refresh();
 }
-const TABS = [['village', '🏘️', '마을'], ['field', '🌿', '들판'], ['bag', '🎒', '보관함'], ['whip', '🪢', '채찍'], ['dex', '📖', '도감'], ['up', '⬆️', '강화']];
+const TABS = [['village', '🏙️', '도시'], ['field', '🌿', '들판'], ['bag', '🎒', '보관함'], ['whip', '🪢', '채찍'], ['dex', '📖', '도감'], ['up', '⬆️', '강화']];
 const PANELS = { up: openUpgrades, whip: openWhips, bag: openBag, dex: openDex };
 let tab = 'village';
 const ACT = {
@@ -78,7 +78,7 @@ function openBag() {
     const at = M.placed(S), l = [...S.workers].sort(SORTS[sort][1]), cell = w => `<button class="cell" style="--g:${GRADE_COLORS[w.grade]}" data-a="sel:${w.id}" aria-label="${workerName(w)}"><img src="${portrait(w, S.era)}" alt="">${badges(w)}<span>${M.fmt(M.workerBase(w))}</span></button>`;
     const bag = l.filter(w => !at.has(w.id)), work = l.filter(w => at.has(w.id));
     return `<div class="row sorts">${Object.entries(SORTS).map(([k, [n]]) => `<button class="btn ${sort === k ? 'go' : ''}" data-a="sort:${k}">${n}</button>`).join('')}</div>`
-      + (bag.length ? `<div class="grid">${bag.map(cell).join('')}</div>` : '<p class="dim">보관함이 비었어요. 들판에서 낚아채 오세요.</p>') + (work.length ? `<h3>일하는 중 ${work.length}명</h3><div class="grid">${work.map(cell).join('')}</div>` : '') + `<div class="row foot"><button class="btn" data-a="auto">자동 배치<br><small>마을 전체</small></button><button class="btn" data-a="sendAll" ${junk().length ? '' : 'disabled'}>한꺼번에 보내기<br><small>변이 없는 일반·희귀 ${junk().length}명</small></button></div>`;
+      + (bag.length ? `<div class="grid">${bag.map(cell).join('')}</div>` : '<p class="dim">보관함이 비었어요. 들판에서 낚아채 오세요.</p>') + (work.length ? `<h3>일하는 중 ${work.length}명</h3><div class="grid">${work.map(cell).join('')}</div>` : '') + `<div class="row foot"><button class="btn" data-a="auto">자동 배치<br><small>도시 전체</small></button><button class="btn" data-a="sendAll" ${junk().length ? '' : 'disabled'}>한꺼번에 보내기<br><small>변이 없는 일반·희귀 ${junk().length}명</small></button></div>`;
   });
 }
 function detail(w) {
@@ -105,7 +105,7 @@ function openDex() {
   open('도감', () => {
     const all = SPECIES.length * COLOR_KEYS.length + SIZES.length, n = Object.keys(S.dex).length;
     const cell = (s, c) => { const has = S.dex[`${s.id}:${c}`]; return `<div class="cell dx ${has ? '' : 'no'}"><img src="${portrait({ sp: s.id, gen: s.era, grade: 0, color: has ? c : 'none', size: 0 }, S.era)}" alt=""><span>${has ? COLORS[c] || '보통' : '?'}</span></div>`; };
-    return `<p><b>${n}/${all}</b> 발견 · 마을 생산량 <em>+${n}%</em><br><span class="dim">새로운 종류, 색, 크기를 낚아챌 때마다 생산량이 ${B.dex * 100}%씩 올라요.</span></p><h3>크기</h3><div class="row dxs">${SIZES.map((z, i) => `<span class="${S.dex['size:' + i] ? 'on' : ''}">${S.dex['size:' + i] ? z : '?'}</span>`).join('')}</div>`
+    return `<p><b>${n}/${all}</b> 발견 · 도시 생산량 <em>+${n}%</em><br><span class="dim">새로운 종류, 색, 크기를 낚아챌 때마다 생산량이 ${B.dex * 100}%씩 올라요.</span></p><h3>크기</h3><div class="row dxs">${SIZES.map((z, i) => `<span class="${S.dex['size:' + i] ? 'on' : ''}">${S.dex['size:' + i] ? z : '?'}</span>`).join('')}</div>`
       + ERAS.map((e, i) => `<h3>${e.name}</h3>` + SPECIES.filter(s => s.era === i).map(s => { const k = COLOR_KEYS.some(c => S.dex[`${s.id}:${c}`]); return `<div class="dr"><b>${k ? s.name + ' 이정우' : '???'}</b><small class="dim">${JOBS[s.job]}</small></div><div class="grid g4">${COLOR_KEYS.map(c => cell(s, c)).join('')}</div>`; }).join('')).join('');
   });
 }
@@ -160,7 +160,7 @@ function openUpgrades() {
   open('강화', () => {
     const o = S.overseer, at = n => (B.overseer.from - B.overseer.per * n).toFixed(1);
     return line('📯', `감독관 ${o ? 'Lv.' + o : ''}`, `${o ? `딴짓 ${at(o)}초 만에 자동으로 깨워요.` : '오래 딴짓하는 이정우를 자동으로 깨워요.'} 콤보는 없어요.${o < B.overseer.max ? `<br><span class="dim">다음: ${at(o + 1)}초</span>` : ''}`, costBtn('overseer', o ? '강화' : '고용', M.overseerCost(S)))
-      + expandLine() + '<h3>건물</h3>' + lots().map(([l, n]) => line(WP[l.type].icon, `${WP[l.type].name} Lv.${l.lv}`, `<span class="dim">${fxText(l.type)}</span>`, costBtn('wpLv:' + n, '강화', M.wpLvCost(S, n)))).join('') + odds();
+      + expandLine() + '<h3>건물</h3>' + lots().map(([l, n]) => `<div class="wk"><button class="btn ic" data-a="lot:${n}" aria-label="${WP[l.type].name} 열기">${WP[l.type].icon}</button><div class="i"><b>${WP[l.type].name} Lv.${l.lv}</b><br><span class="dim">${l.seats.filter(x => x != null).length}/${l.seats.length}명 · ${fxText(l.type)}</span></div>${l.seats.length < B.wp.seats ? costBtn('seat:' + n, '자리', M.seatCost(S, n)) : ''}${costBtn('wpLv:' + n, '강화', M.wpLvCost(S, n))}</div>`).join('') + odds();
   });
 }
 /* 지금 적용되는 실제 확률. 천문대와 채찍 능력이 포함된다 */
@@ -176,12 +176,12 @@ function odds() {
 export const face = (w, cls = '') => `<img class="face ${cls}" style="border-color:${GRADE_COLORS[w.grade]}" src="${portrait(w, S.era)}" alt="">`;
 export const grade = w => `<span class="gr" style="background:${GRADE_COLORS[w.grade]}">${GRADES[w.grade]}</span>`;
 
-/* ── 일터 ── */
+/* ── 건물 ── */
 let pick = null;                                             // 배치할 사람을 고르는 자리
 const pct = v => `${Math.round(v * 100)}%`;
 function fxText(id) {
   const v = M.effect(S, id);
-  return { farm: `딴짓 ${pct(v)} 감소`, workshop: `강화 비용 ${pct(v)} 할인`, fishing: `${B.fx.fishing.every}초마다 ${v.toFixed(1)}초치 대어`, plaza: `딴짓 보너스 +${pct(v)}`, mine: `기본 생산량 ×${B.wp.baseMul.mine}, 딴짓이 잦음`, lab: `마을 생산량 +${pct(v)}`, stage: `콤보 유지 +${v.toFixed(1)}초`, observatory: `변이 확률 +${pct(v)}` }[id];
+  return { farm: `딴짓 ${pct(v)} 감소`, workshop: `강화 비용 ${pct(v)} 할인`, fishing: `${B.fx.fishing.every}초마다 ${v.toFixed(1)}초치 대어`, plaza: `딴짓 보너스 +${pct(v)}`, mine: `기본 생산량 ×${B.wp.baseMul.mine}, 딴짓이 잦음`, lab: `도시 생산량 +${pct(v)}`, stage: `콤보 유지 +${v.toFixed(1)}초`, observatory: `변이 확률 +${pct(v)}` }[id];
 }
 let swap = null;                                             // 바꿔 짓기: null | 'list' | 바꿀 종류
 export function openLot(n) {
@@ -205,6 +205,7 @@ function swapBox(n, l) {
   const d = WP[swap], c = M.buildCost(S, n, swap), back = M.refundOf(l), who = l.seats.filter(x => x != null).length, net = c - back;
   return `<div class="ask"><b>${WP[l.type].name}${josa(WP[l.type].name)} 허물고 ${d.name}${josa(d.name)} 지을까요?</b><p>레벨 ${l.lv}과 늘린 자리는 사라져요.${who ? ` 일하던 ${who}명은 보관함으로 가요.` : ''}<br>건설 ${M.fmt(c)} − 돌려받기 ${M.fmt(back)} = <b>${net >= 0 ? M.fmt(net) + ' 필요' : M.fmt(-net) + ' 받음'}</b></p><div class="row"><button class="btn go" data-a="swapYes:${n}" ${c <= S.power + back ? '' : 'disabled'}>바꿔 짓기</button><button class="btn" data-a="swap:list">취소</button></div></div>`;
 }
+ACT.lot = n => { act.look(+n); openLot(+n); };
 ACT.swap = t => { swap = t || null; $('#panel .body').scrollTop = 0; };
 ACT.swapYes = n => { const t = swap; swap = null; act.build(n, t); };
 const seats = l => l.seats.map((x, i) => {
@@ -261,11 +262,11 @@ ACT.cardPut = () => { const b = M.bestSeat(S, card.w.id); if (b) act.assign(card
 export function dismissCard() { if (card) { queue.length = 0; nextCard(); } }
 export function flash(color) { if (!S.settings.flash) return; const e = html(`<div id="flash" style="background:${color}"></div>`); $('#ui').prepend(e); setTimeout(() => e.remove(), 700); }
 export const start = k => ACT.tab(k);
-/* 시대가 바뀐 순간의 알림. 새로 열린 일터와 채찍을 함께 보여 준다 */
+/* 시대가 바뀐 순간의 알림. 새로 열린 건물과 채찍을 함께 보여 준다 */
 export function eraBanner() {
   document.getElementById('banner')?.remove(); flash('#fff');
   const news = [...WORKPLACES.filter(d => d.era === S.era).map(d => `${d.icon} ${d.name}`), ...WHIPS.filter(d => d.era === S.era).map(d => `🪢 ${d.name}`)];
-  const e = html(`<div id="banner" role="status"><b>${eraName(S.era)}</b><span>${news.length ? '새로 열림: ' + news.join(', ') : '새로운 이정우들이 들판에 나타났어요'}</span></div>`); $('#ui').append(e); setTimeout(() => e.remove(), 3800);
+  const e = html(`<div id="banner" role="status"><b>${eraName(S.era)}</b><span>${news.length ? '새로 열림: ' + news.join(', ') : '새로운 이정우들이 들판에 나타났어요'}${M.lotCount(S) > M.lotEraCount(S) ? '<br>도시에 새 터가 하나 생겼어요' : ''}</span></div>`); $('#ui').append(e); setTimeout(() => e.remove(), 3800);
 }
 /* 다녀온 동안의 보상 */
 export function welcome({ sec, gain }) {

@@ -1,4 +1,4 @@
-/* 마을 장면 */
+/* 도시 장면 */
 import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, setSky, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
 import { BUILD, SEAT_X, SEAT_Z, hall, cityHall, nextSign, emptyLot } from './buildings.js';
@@ -25,18 +25,22 @@ export function resize(w, h) {
 const MIN_PX = 11;                                          // 땅 1칸이 화면에서 차지하는 최소 픽셀
 function fit(now) {
   const { x, z, w, d } = area, near = Math.min(d, 16) * Math.cos(cam.pitch) * 0.5, full = Math.max(w / (HALF * camera.aspect), d * Math.sin(cam.pitch) / (HALF * (1 - 110 / cam.vh))) + near + 2;   // 앞줄은 더 크게 보이고, 아래쪽은 탭이 가린다
-  cam.full = Math.min(full, cam.vh / (2 * HALF * MIN_PX)); cam.max = full * 1.15; goal = { x, z: z + (portrait ? 0.5 : 30 * 2 * cam.full * HALF / cam.vh), dist: cam.full };
-  if (now) { Object.assign(cam, goal); goal = null; }
+  cam.full = Math.min(full, cam.vh / (2 * HALF * MIN_PX)); cam.max = full * 1.15; goal = home();
+  if (now) { Object.assign(cam, goal); goal = null; } back = null;
   const s = Math.max(w, d) + 5; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s }); sun.shadow.camera.updateProjectionMatrix();
 }
 const pxUnit = () => cam.vh / (2 * cam.dist * HALF);
 export function drag(dx, dy) {
-  goal = null; const k = 1 / pxUnit(), { x, z, w, d } = area;
+  goal = back = null; const k = 1 / pxUnit(), { x, z, w, d } = area;
   cam.x = clamp(cam.x - dx * k, x - w, x + w); cam.z = clamp(cam.z - dy * k / Math.sin(cam.pitch), z - d, z + d);
 }
-export function zoom(f) { goal = null; cam.dist = clamp(cam.dist * f, cam.min, cam.max); }
+export function zoom(f) { goal = back = null; cam.dist = clamp(cam.dist * f, cam.min, cam.max); }
 /* 새 터를 잠깐 가까이 보여 준다. 패널이 가리지 않게 살짝 비켜 잡는다 */
-export function focusLot(n) { const [x, z] = plotPos(n), d = Math.min(cam.full, portrait ? 58 : 46); lookAt(x + (portrait ? 0 : d * 0.12), z + (portrait ? d * 0.2 : 0), d); }
+let back = null;                                            // 가까이 보기 전의 시점
+export function unfocus() { if (back) { goal = back; back = null; } }
+/* 도시 전체가 보이는 시점 */
+export const home = () => ({ x: area.x, z: area.z + (portrait ? 0.5 : 60 * cam.full * HALF / cam.vh), dist: cam.full });
+export function focusLot(n, from) { back = from || back || { x: cam.x, z: cam.z, dist: cam.dist }; const [x, z] = plotPos(n), d = Math.min(cam.full, portrait ? 58 : 46); lookAt(x + (portrait ? 0 : d * 0.12), z + (portrait ? d * 0.2 : 0), d); }
 export function lookAt(x, z, dist = cam.dist) { goal = { x, z, dist: clamp(dist, cam.min, cam.max) }; }
 const shakeV = { t: 0, p: 0 };
 export function shake(p) { shakeV.t = 0.35; shakeV.p = p; }
@@ -116,7 +120,7 @@ function deco(b, c, R, i, x, z, h) {
   }
 }
 
-/* ── 일터 ── */
+/* ── 건물 ── */
 const plots = [];                                           // 터 번호 → { g, key }
 export function syncPlots(S) {
   for (let i = 0; i < lotCount(S); i++) {

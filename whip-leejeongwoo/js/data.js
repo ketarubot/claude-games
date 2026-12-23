@@ -47,7 +47,7 @@ export const WORKPLACES = [
   { id: 'fishing', name: '낚시터', job: 'food', era: 1, icon: '🎣', fx: '가끔 대어를 낚아요' },
   { id: 'plaza', name: '광장', job: 'art', era: 1, icon: '📣', fx: '딴짓 잡기 보너스' },
   { id: 'mine', name: '광산', job: 'craft', era: 2, icon: '⛏️', fx: '많이 벌지만 딴짓이 잦아요' },
-  { id: 'lab', name: '연구소', job: 'study', era: 2, icon: '🔬', fx: '마을 전체 생산량' },
+  { id: 'lab', name: '연구소', job: 'study', era: 2, icon: '🔬', fx: '도시 전체 생산량' },
   { id: 'stage', name: '공연장', job: 'art', era: 3, icon: '🎭', fx: '콤보 유지 시간' },
   { id: 'observatory', name: '천문대', job: 'study', era: 4, icon: '🔭', fx: '변이 확률' },
 ];

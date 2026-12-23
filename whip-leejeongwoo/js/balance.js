@@ -36,7 +36,7 @@ export const BAL = {
     lvBase: 25, lvGrowth: 1.5, seatBase: 120, seatGrowth: 5, eraMul: 25,   // eraMul^해금 시대
     baseMul: { mine: 1.4 }, slackW: { mine: 1.8 },
   },
-  /* 고유 효과 = 힘(q) × per, cap까지. q는 배치한 이정우 등급과 일터 레벨에서 나온다 */
+  /* 고유 효과 = 힘(q) × per, cap까지. q는 배치한 이정우 등급과 건물 레벨에서 나온다 */
   fxGrade: [0.6, 0.8, 1, 1.3, 1.7], fxLvHalf: 10,
   fx: {
     farm: { per: 0.2, cap: 0.5 }, workshop: { per: 0.07, cap: 0.2 }, fishing: { per: 4, cap: 10, every: 45 }, plaza: { per: 0.2, cap: 0.5 },
