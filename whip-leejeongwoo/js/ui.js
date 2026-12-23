@@ -15,6 +15,7 @@ export function init(state, actions) {
     <div id="power" class="card"><div class="n"><span id="pw">0</span><small>문명력</small></div><div class="r" id="pr"></div></div>
     <div id="era" class="card"><div class="t"><b id="en"></b><span id="ep"></span></div><div class="bar"><i id="eb"></i></div><button class="btn go" id="eg"></button></div>
   </div>`));
+  $('#ui').append(html('<div id="combo" hidden><b></b><div class="bar"><i></i></div></div>'));
   $('#eg').onclick = () => act.advance();
   $('#ui').prepend(html('<div id="labels"></div>'));
   for (const d of WORKPLACES) { const e = html(`<button class="lab" data-id="${d.id}"></button>`); e.onclick = () => openWorkplace(d.id); $('#labels').append(e); labels[d.id] = e; }
@@ -26,9 +27,15 @@ export function refresh() {
   const c = M.eraCost(S), k = Math.min(1, S.power / c);
   $('#pw').textContent = M.fmt(S.power); $('#pr').textContent = `초당 +${M.fmt(M.rate(S))}`;
   $('#en').textContent = eraName(S.era); $('#ep').textContent = `${Math.floor(k * 100)}%`; $('#eb').style.transform = `scaleX(${k})`;
-  const b = $('#eg'); b.textContent = `${eraName(S.era + 1)}로 · ${M.fmt(c)}`; b.disabled = k < 1; redraw();
+  const b = $('#eg'); b.textContent = `${eraName(S.era + 1)}로 · ${M.fmt(c)}`; b.disabled = k < 1; combo(); redraw();
 }
 
+let shown = 0;
+export function combo() {
+  const n = S.rt.combo, el = $('#combo'); el.hidden = n < 2; if (n < 2) { shown = n; return; }
+  if (n !== shown) { shown = n; el.querySelector('b').innerHTML = `${n} 콤보 <small>보너스 ×${M.comboMul(S).toFixed(1)}</small>`; el.classList.remove('pop'); void el.offsetWidth; el.classList.add('pop'); el.classList.toggle('max', n >= B.slack.comboMax); }
+  el.querySelector('i').style.transform = `scaleX(${Math.max(0, S.rt.comboT / M.comboTime(S))})`;
+}
 /* ── 패널: draw()가 만든 HTML이 바뀔 때만 다시 그린다 ── */
 export function open(title, draw, cls = '') { cur = { title, draw }; sig = ''; const p = $('#panel'); p.hidden = false; p.className = 'card ' + cls; $('#panel .body').scrollTop = 0; redraw(); act.onPanel?.(); }
 export function close() { cur = null; $('#panel').hidden = true; act.onPanel?.(); }

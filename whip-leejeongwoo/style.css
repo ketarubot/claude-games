@@ -58,3 +58,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #toasts { position: absolute; top: 112px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; width: max-content; max-width: 92vw; }
 #toasts .card { padding: 6px 12px; font-size: 13px; animation: in .2s ease-out; } @keyframes in { from { opacity: 0; transform: translateY(-8px); } }
 @media (prefers-reduced-motion: reduce) { .ft, #toasts .card { animation-timing-function: step-end; } }
+#combo { position: absolute; left: 50%; top: 76px; transform: translateX(-50%); text-align: center; width: 190px; }
+#combo b { font-size: 22px; color: #fff; -webkit-text-stroke: 5px var(--ink); paint-order: stroke fill; white-space: nowrap; } #combo small { font-size: 13px; } #combo.max b { color: #ffd84d; }
+#combo.pop b { display: inline-block; animation: pop .22s ease-out; } @keyframes pop { 0% { transform: scale(1.45) rotate(-3deg); } 100% { transform: none; } }
+#combo .bar { margin: 2px 30px 0; }
+@media (max-width: 700px) { #combo { top: 102px; } #toasts { top: 150px; } }
