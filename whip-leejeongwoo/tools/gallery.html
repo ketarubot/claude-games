@@ -1,0 +1,25 @@
+<!doctype html>
+<html lang="ko"><head><meta charset="utf-8"><title>외형 확인</title><link rel="icon" href="/favicon.svg">
+<style>body{margin:0;overflow:hidden}canvas{display:block}</style>
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script></head>
+<body><canvas id="c"></canvas>
+<script type="module">
+/* ?mode=face | species&era=3 | eras&sp=axe | variants | poses */
+import { initRenderer, THREE } from '../js/gfx.js';
+import { Jeongwoo } from '../js/jeongwoo.js';
+import * as D from '../js/data.js';
+const q = new URLSearchParams(location.search), mode = q.get('mode') || 'face', era = +(q.get('era') || 0), sp = q.get('sp') || 'axe';
+const R = initRenderer(document.getElementById('c')), scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe3ea');
+scene.add(new THREE.HemisphereLight('#fff', '#b59a78', 1.7)); const sun = new THREE.DirectionalLight('#fff1d6', 2.1); sun.position.set(-6, 10, 8); scene.add(sun);
+const list = [], W = o => ({ sp, gen: 0, grade: 0, color: 'none', size: 0, ...o });
+const put = (w, e, x, y, ry = 0, pose) => { const j = new Jeongwoo(w, e); j.g.position.set(x, y, 0); j.g.rotation.y = ry; if (pose) { j.pose = pose; if (j.setPose) j.setPose(pose); } scene.add(j.g); list.push(j); };
+let w = 10, h = 4;
+if (mode === 'face') { [0, 0.6, 1.1, Math.PI / 2].forEach((a, i) => put(W({ grade: i === 1 ? 3 : 0 }), era, i * 1.8 - 2.7, 0, a)); w = 7.4; h = 2.7; }
+if (mode === 'species') { D.SPECIES.forEach((s, i) => put(W({ sp: s.id, gen: s.era }), era, (i % 14) * 1.75 - 11.4, i < 14 ? 3.1 : 0, 0.35)); w = 25; h = 6.2; }
+if (mode === 'eras') { for (let e = 0; e < 14; e++) put(W({}), e, (e % 7) * 1.75 - 5.25, e < 7 ? 3.1 : 0, 0.35); w = 12.6; h = 6.2; }
+if (mode === 'variants') { D.COLOR_KEYS.forEach((c, i) => put(W({ color: c }), era, i * 1.7 - 9, 0, 0.35)); let x = -1.5; [0, 1, 2, 3, 4].forEach(z => { put(W({ size: z }), era, x += D.SIZE_SCALE[z] * 0.85, 0, 0.35); x += D.SIZE_SCALE[z] * 0.85; }); w = 26; h = 7; }
+if (mode === 'poses') { (q.get('poses') || 'idle').split(',').forEach((p, i, a) => put(W({}), era, (i - (a.length - 1) / 2) * 1.9, 0, 0.35, p)); w = 1.9 * (q.get('poses') || 'a').split(',').length + 1; h = 3.2; }
+const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h - 0.2, -0.2, 0.1, 60); cam.position.set(0, 3, 20); cam.rotation.x = -0.13; cam.position.y = 2.6;
+const k = innerWidth / w; R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(innerWidth, k * h);
+let last = performance.now(); R.setAnimationLoop(n => { const dt = (n - last) / 1000; last = n; list.forEach(j => j.update?.(dt)); R.render(scene, cam); });
+</script></body></html>
