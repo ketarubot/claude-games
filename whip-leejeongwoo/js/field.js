@@ -100,9 +100,9 @@ function endThrow() { if (!T) return; const t = T; T = null; t.w.dispose(); t.go
 function grab(o) { const r = M.catchWild(S, o.w); if (!r) return; o.held = true; o.j.icon(null); o.j.setPose('hit'); o.from = o.j.g.position.clone(); T.got.push({ o, r }); }
 function land() {
   const { to } = T, st = M.whipStats(S), R = st.radius * U, o = near(to.x, to.z, T.first ? 1e9 : R);
-  if (!o && st.bounce && !T.bounced) { const n = near(to.x, to.z, R * st.bounceRadius); if (n) { T.bounced = true; T.b0 = to.clone(); T.b1 = n; T.w.D.hit([to.x, 0.6, to.z], T.w.w, T.w.tier); cb.bounce?.(); return 'bounce'; } }
+  if (!o && st.bounce && !T.bounced) { const n = near(to.x, to.z, R * st.bounceRadius); if (n) { T.bounced = true; T.b0 = to.clone(); T.b1 = n; T.w.strike([to.x, 0.6, to.z]); cb.bounce?.(); return 'bounce'; } }
   if (o) { grab(o); if (T.got.length && Math.random() < st.twin) { const n = near(to.x, to.z, R * 2.5); if (n) grab(n); } }
-  T.w.D.hit([to.x, 1, to.z], T.w.w, T.w.tier); cb.land?.(T.got.map(g => g.o)); return T.got.length ? 'grip' : 'back';
+  T.w.strike([to.x, 1, to.z]); cb.land?.(T.got.map(g => g.o)); return T.got.length ? 'grip' : 'back';
 }
 const HAND = new THREE.Vector3(1, 1.1, 1.2), ez = x => x * x * (3 - 2 * x), FLY = 0.42, GRIP = 0.22, PULL = 0.75, BACK = 0.4;
 function updateThrow(dt) {

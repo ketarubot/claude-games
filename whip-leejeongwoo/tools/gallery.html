@@ -4,10 +4,12 @@
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script></head>
 <body><canvas id="c"></canvas>
 <script type="module">
-/* ?mode=face | species&era=3 | eras&sp=axe | variants | poses */
+/* ?mode=face | species&era=3 | eras&sp=axe | variants | poses | whips */
 import { initRenderer, THREE } from '../js/gfx.js';
 import { Jeongwoo } from '../js/jeongwoo.js';
 import * as D from '../js/data.js';
+import { Whip } from '../js/whips.js';
+import * as fx from '../js/fx.js';
 const q = new URLSearchParams(location.search), mode = q.get('mode') || 'face', era = +(q.get('era') || 0), sp = q.get('sp') || 'axe';
 const R = initRenderer(document.getElementById('c')), scene = new THREE.Scene(); scene.background = new THREE.Color('#cfe3ea');
 scene.add(new THREE.HemisphereLight('#fff', '#b59a78', 1.7)); const sun = new THREE.DirectionalLight('#fff1d6', 2.1); sun.position.set(-6, 10, 8); scene.add(sun);
@@ -19,6 +21,13 @@ if (mode === 'species') { D.SPECIES.forEach((s, i) => put(W({ sp: s.id, gen: s.e
 if (mode === 'eras') { for (let e = 0; e < 14; e++) put(W({}), e, (e % 7) * 1.75 - 5.25, e < 7 ? 3.1 : 0, 0.35); w = 12.6; h = 6.2; }
 if (mode === 'variants') { D.COLOR_KEYS.forEach((c, i) => put(W({ color: c }), era, i * 1.7 - 9, 0, 0.35)); let x = -1.5; [0, 1, 2, 3, 4].forEach(z => { put(W({ size: z }), era, x += D.SIZE_SCALE[z] * 0.85, 0, 0.35); x += D.SIZE_SCALE[z] * 0.85; }); w = 26; h = 7; }
 if (mode === 'poses') { (q.get('poses') || 'idle').split(',').forEach((p, i, a) => put(W({}), era, (i - (a.length - 1) / 2) * 1.9, 0, 0.35, p)); w = 1.9 * (q.get('poses') || 'a').split(',').length + 1; h = 3.2; }
+/* whips&tier=0|5|10&id= : 채찍을 나란히. hit=1이면 때린 순간의 연출도 보인다 */
+if (mode === 'whips') {
+  const ids = (q.get('id') || D.WHIPS.map(x => x.id).join()).split(','), cols = Math.min(5, ids.length), rows = Math.ceil(ids.length / cols); scene.add(fx.group);
+  ids.forEach((id, i) => { const v = new Whip(id, +(q.get('tier') || 0)), x = (i % cols - (cols - 1) / 2) * 5.2, y = (rows - 1 - Math.floor(i / cols)) * 4.4 + 0.9; scene.add(v.g); v.h.set(x - 1.7, y, 0); v.c.set(x - 0.6, y + 4, 0); v.e.set(x + 1.5, y + 0.8, 0); let t = 0;
+    list.push({ update(dt) { v.update(dt); v.shape(1.15); t -= dt; if (q.get('hit') && t < 0) { t = 0.9; v.strike([v.e.x, v.e.y, 0.5]); } } }); });
+  list.push({ update: dt => fx.update(dt) }); w = cols * 5.2; h = rows * 4.4 + 0.2;
+}
 const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h - 0.2, -0.2, 0.1, 60); cam.position.set(0, 3, 20); cam.rotation.x = -0.13; cam.position.y = 2.6;
 const k = innerWidth / w; R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(innerWidth, k * h);
 let last = performance.now(); R.setAnimationLoop(n => { const dt = (n - last) / 1000; last = n; list.forEach(j => j.update?.(dt)); R.render(scene, cam); });
