@@ -45,6 +45,12 @@ const SFX = {
   whistle() { tone(2300, 0.24, { type: 'square', vol: 0.06, vib: [38, 190] }); },
   fish() { noise(0.28, { f: 700, to: 2400, q: 0.8, vol: 0.24, a: 0.03 }); arp([659, 880, 1175], 0.07, 0.16, { type: 'triangle', vol: 0.14, at: 0.12 }); },
   era() { arp([392, 523, 659, 784, 1047], 0.12, 0.5, { type: 'triangle', vol: 0.2 }); for (const f of [523, 659, 784]) tone(f, 1.1, { type: 'sawtooth', vol: 0.05, at: 0.6, a: 0.05 }); noise(0.9, { type: 'highpass', f: 5000, vol: 0.07, at: 0.6 }); },
+  /* 뚝딱뚝딱 짓고 종이 울린다 */
+  build() { for (const t of [0, 0.11, 0.26]) { noise(0.045, { f: 1500, q: 1.5, vol: 0.4, at: t }); tone(230, 0.06, { type: 'triangle', to: 150, vol: 0.3, at: t }); } arp([659, 988], 0.09, 0.3, { type: 'triangle', vol: 0.18, at: 0.4 }); },
+  /* 건물이 한 단계 커진다 */
+  grow() { tone(140, 0.4, { type: 'triangle', to: 420, vol: 0.3 }); noise(0.35, { type: 'lowpass', f: 500, vol: 0.3, a: 0.1 }); arp([523, 659, 784, 1047], 0.07, 0.28, { type: 'triangle', vol: 0.17, at: 0.28 }); },
+  /* 땅이 우르릉 솟아오른다 */
+  expand() { noise(0.7, { type: 'lowpass', f: 180, to: 520, vol: 0.55, a: 0.25 }); tone(55, 0.7, { to: 110, vol: 0.4, a: 0.2 }); arp([392, 523, 659, 784], 0.1, 0.4, { type: 'triangle', vol: 0.18, at: 0.5 }); },
   home() { arp([784, 659, 523], 0.09, 0.18, { type: 'triangle', vol: 0.15 }); },
   welcome() { arp([523, 659, 784, 1047], 0.09, 0.25, { type: 'triangle', vol: 0.17 }); },
 };

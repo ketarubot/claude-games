@@ -222,10 +222,16 @@ ACT.put = (n, w) => { act.assign(+w, +n, pick); pick = null; };
 ACT.leave = id => act.unassign(+id);
 /* 이름표: at(번호)는 화면 좌표. 보이지 않으면 null */
 function label(e, p, t) { e.hidden = !p; if (!p) return; if (e._t !== t) e.innerHTML = e._t = t; e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; }
-export function placeLabels(at) {
+/* 화면 밖에서 딴짓하는 이정우를 가리키는 화살표. 누르면 그쪽으로 간다 */
+const arr = [];
+export function arrows(l) {
+  while (arr.length < l.length) { const e = html('<button class="arrow" aria-label="화면 밖에서 딴짓하는 이정우 보기"><i>➤</i><span>💤</span></button>'); e.onclick = () => act.goTo(e._id); $('#labels').append(e); arr.push(e); }
+  arr.forEach((e, i) => { const p = l[i]; e.hidden = !p; if (!p) return; e._id = p.id; e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; e.firstChild.style.transform = `rotate(${p.a.toFixed(2)}rad) translateX(20px)`; });
+}
+export function placeLabels(at, small) {
   const open = M.lotCount(S), x = M.nextExpand(S);
-  labels.forEach((e, n) => { const l = M.lotAt(S, n), d = l && WP[l.type]; label(e, n < open && at(n), l ? `${d.icon} ${d.name} <small>${l.lv}</small>` : '＋ 짓기'); e.classList.toggle('new', !l); });
-  label(more.hall, at('hall'), '🏛️ 도시 회관'); label(more.next, at('next'), `넓히기 <small>${M.fmt(x.cost)}</small>`); more.next.classList.toggle('new', x.cost <= S.power);
+  labels.forEach((e, n) => { const l = M.lotAt(S, n), d = l && WP[l.type]; label(e, n < open && at(n), l ? `${d.icon}${small ? '' : ' ' + d.name} <small>${l.lv}</small>` : small ? '＋' : '＋ 짓기'); e.classList.toggle('new', !l); });
+  label(more.hall, at('hall'), small ? '🏛️' : '🏛️ 도시 회관'); label(more.next, at('next'), `넓히기 <small>${M.fmt(x.cost)}</small>`); more.next.classList.toggle('new', x.cost <= S.power);
 }
 /* 도시 회관: 지금 도시의 크기와 다음 확장 */
 export function openHall() {

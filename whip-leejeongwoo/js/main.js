@@ -37,10 +37,13 @@ ui.init(S, {
     if (!M.advanceEra(S)) return; ui.close(); if (view !== village) ui.start('village');
     village.changeClothes(S); rebuild(false); trimLooks(S.era); ui.refresh(); ui.eraBanner(); sfx('era'); if (S.settings.shake) village.shake(0.5);
   },
-  wpLv(n) { if (M.buyWpLv(S, +n)) sfx('buy'); },
+  wpLv(n) {
+    const l = S.city.lots[n], was = M.stageOf(l.lv); if (!M.buyWpLv(S, +n)) return; if (M.stageOf(l.lv) === was) return sfx('buy');
+    village.syncPlots(S); village.pop(+n, 0.7); sfx('grow'); fx.toast(`${WP[l.type].icon} ${WP[l.type].name}${josa(WP[l.type].name, '이', '가')} 더 커졌어요!`);
+  },
   seat(n) { if (M.buySeat(S, +n)) { village.syncPlots(S); village.syncWorkers(S); sfx('buy'); } },
-  build(n, type) { if (!M.build(S, +n, type)) return; village.syncPlots(S); village.syncWorkers(S); sfx('buy'); fx.toast(`${WP[type].icon} ${WP[type].name}${josa(WP[type].name)} 지었어요!`); },
-  expand() { const k = M.expand(S); if (!k) return; village.buildGround(S, false); village.syncPlots(S); village.syncWorkers(S); sfx('era'); if (k === 'lot') { const n = M.lotCount(S) - 1; const home = village.home(); village.focusLot(n, home); ui.openLot(n); } fx.toast(k === 'lot' ? '도시가 넓어졌어요! 새 터에 지을 건물을 골라 보세요.' : `도시 외곽이 넓어졌어요! 생산량 +${Math.round(B.city.outerBonus * 100)}%`); },
+  build(n, type) { if (!M.build(S, +n, type)) return; village.syncPlots(S); village.syncWorkers(S); village.pop(+n); sfx('build'); fx.toast(`${WP[type].icon} ${WP[type].name}${josa(WP[type].name)} 지었어요!`); },
+  expand() { const k = M.expand(S); if (!k) return; village.buildGround(S, false); village.syncPlots(S); village.syncWorkers(S); sfx('expand'); village.pop('hall', 0.7); if (k === 'lot') { village.pop(M.lotCount(S) - 1); const n = M.lotCount(S) - 1; const home = village.home(); village.focusLot(n, home); ui.openLot(n); } fx.toast(k === 'lot' ? '도시가 넓어졌어요! 새 터에 지을 건물을 골라 보세요.' : `도시 외곽이 넓어졌어요! 생산량 +${Math.round(B.city.outerBonus * 100)}%`); },
   assign(id, lot, i) { M.assign(S, id, lot, i); village.syncWorkers(S); sfx('put'); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
   charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { throwNow(); }, throwCancel() { field.cancel(); },
@@ -48,6 +51,7 @@ ui.init(S, {
   look(n) { if (view === village) village.focusLot(n); },
   equip(id) { if (S.whips[id] !== undefined) S.whip = id; }, buyWhip(id) { if (M.buyWhip(S, id)) { sfx('buy'); fx.toast(`${WHIP[id].name}을 샀어요!`); } },
   upWhip(id) { if (!M.upWhip(S, id)) return; sfx('buy'); if ((S.whips[id] === 5 || S.whips[id] === 10)) fx.toast(S.whips[id] === 10 ? `${WHIP[id].name} 완성형!` : id === 'vine' ? `${WHIP[id].name}이 화려해졌어요!` : `${WHIP[id].name}의 능력이 세졌어요!`); },
+  goTo(id) { village.goTo(id); },
   onPanel() { if (!ui.isOpen()) village.unfocus(); },
   onLookClose() { view.scene.add(fx.group); },
   released(n, g) { village.syncWorkers(S); if (n) sfx('home'); if (n) fx.toast(`${n}명이 집에 갔어요. 문명력 +${M.fmt(g)}`); },
@@ -130,7 +134,7 @@ renderer.setAnimationLoop(now => {
   for (let left = gap > 3 ? dt : Math.max(dt, Math.min(3, real)); left > 1e-6; left -= 0.1) for (const e of M.tick(S, Math.min(0.1, left))) onEvent(e);
   tickMaterials(dt); fx.update(dt); updateSwings(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); ui.badge('village', view === village ? 0 : Object.keys(S.rt.slack).length); }
-  view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt); else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.charging() ? field.gauge() : null, field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
+  view.update(dt, S); if (view === village) { ui.placeLabels(village.labelAt, village.compact()); ui.arrows(village.hidden(S)); } else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.charging() ? field.gauge() : null, field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
   updateSpace(dt, view.scene, view.camera); renderer.render(view.scene, view.camera);
 });
 if (saved.broken) fx.toast('저장을 읽지 못해 새로 시작했어요. 예전 저장은 따로 남겨 두었어요.');

@@ -31,10 +31,11 @@ function fit(now) {
 }
 const pxUnit = () => cam.vh / (2 * cam.dist * HALF);
 export function drag(dx, dy) {
-  goal = back = null; const k = 1 / pxUnit(), { x, z, w, d } = area;
-  cam.x = clamp(cam.x - dx * k, x - w, x + w); cam.z = clamp(cam.z - dy * k / Math.sin(cam.pitch), z - d, z + d);
+  goal = back = null; const k = 1 / pxUnit(); cam.x -= dx * k; cam.z -= dy * k / Math.sin(cam.pitch); hold();
 }
-export function zoom(f) { goal = back = null; cam.dist = clamp(cam.dist * f, cam.min, cam.max); }
+/* 도시가 화면 밖으로 사라지지 않게 잡는다. 멀리서 볼수록 가운데로 모인다 */
+function hold() { const { x, z, w, d } = area, r = clamp(1.3 - cam.dist / cam.max, 0.1, 1); cam.x = clamp(cam.x, x - w * r, x + w * r); cam.z = clamp(cam.z, z - d * r, z + d * r + 2); }
+export function zoom(f) { goal = back = null; cam.dist = clamp(cam.dist * f, cam.min, cam.max); hold(); }
 /* 새 터를 잠깐 가까이 보여 준다. 패널이 가리지 않게 살짝 비켜 잡는다 */
 let back = null;                                            // 가까이 보기 전의 시점
 export function unfocus() { if (back) { goal = back; back = null; } }
@@ -48,7 +49,7 @@ export const view = cam;
 
 export function update(dt, S) {
   if (goal) { const k = 1 - Math.exp(-dt * 3.5); let far = 0; for (const n in goal) { const v = goal[n] - cam[n]; cam[n] += v * k; far = Math.max(far, Math.abs(v)); } if (far < 0.02) goal = null; }
-  Jeongwoo.iconSize = clamp(cam.dist * (portrait ? 0.032 : 0.032), 1.2, 2.7); updateUnits(dt, S);
+  Jeongwoo.iconSize = clamp(cam.dist * (portrait ? 0.032 : 0.032), 1.2, 2.7); updateUnits(dt, S); updatePops(dt);
   shakeV.t = Math.max(0, shakeV.t - dt); const s = shakeV.t > 0 ? shakeV.p * shakeV.t / 0.35 : 0;
   camera.position.set(cam.x + (Math.random() - 0.5) * s, Math.sin(cam.pitch) * cam.dist, cam.z + Math.cos(cam.pitch) * cam.dist + (Math.random() - 0.5) * s);
   camera.lookAt(cam.x, 0, cam.z);
@@ -139,6 +140,19 @@ export function syncPlots(S) {
   shadowsDirty();
 }
 
+/* 솟아오르는 연출. from: 시작 높이 비율. 새로 지으면 0, 자랄 때는 0.7 */
+export function pop(n, from = 0) {
+  const p = plots[n] || extra[n]; if (!p?.m) return; p.pop = 0; p.from = from; p.g.scale.set(1, Math.max(0.01, from), 1);
+  const w = n === 'hall' ? 7 : 4; for (let i = 0; i < 8; i++) { const a = i / 8 * Math.PI * 2; burst([p.x + Math.cos(a) * w, 0.4, p.z + Math.sin(a) * 3.4], { color: ['#ffffff', '#e9dcc0', '#cdb98a'], n: 4, up: 1.6, speed: 2.2, g: 1, life: 0.9, size: 3, spread: 1 }); }
+  burst([p.x, 4, p.z - 1], { kind: 'star', color: ['#ffe27a', '#ffffff', '#ffb24a'], n: 16, up: 5, speed: 3.4, g: 7, life: 1.1, size: 2.4, spread: 2 });
+}
+function updatePops(dt) {
+  for (const p of [...plots, ...Object.values(extra)]) if (p.pop != null) {
+    p.pop = Math.min(1, p.pop + dt / 0.6); const t = p.pop, k = 1 - (1 - t) ** 3 * Math.cos(t * 7);   // 살짝 넘쳤다가 자리를 잡는다
+    p.g.scale.y = Math.max(0.01, p.from + (1 - p.from) * k); if (t >= 1) { p.pop = null; p.g.scale.y = 1; }
+  }
+}
+
 /* 회관과 확장 표지판 */
 const extra = {};
 function put(k, at, key, draw) {
@@ -200,6 +214,19 @@ export function plotAt(x, y) {
 export const labelAt = n => { const p = plots[n] || extra[n]; return p && p.on !== false && toScreen(p.x, 0, p.z + (n === 'hall' ? portrait ? 9.4 : 4.3 : n === 'next' ? 2.2 : 4.3)); };
 let onTap = null; export const setTap = f => { onTap = f; }; export const tap = (x, y) => onTap?.(x, y);
 export const plotCenter = (n, y = 1, dz = 0) => { const p = plots[n]; return [p.x, y, p.z + dz]; };
+/* 화면 밖에서 딴짓하는 이정우: 가장자리에 띄울 화살표의 위치와 방향 */
+export function hidden(S) {
+  const l = [], top = 104, bottom = innerHeight - 74, cx = innerWidth / 2, cy = (top + bottom) / 2;
+  for (const id in S.rt.slack) {
+    const u = units.get(+id), p = u && !u.walk && toScreen(u.j.g.position.x, 1.2, u.j.g.position.z); if (!p || (p.x > 8 && p.x < innerWidth - 8 && p.y > top - 20 && p.y < bottom + 8)) continue;
+    const dx = p.x - cx, dy = p.y - cy, k = Math.min((cx - 28) / Math.max(1e-6, Math.abs(dx)), (cy - top - 24) / Math.max(1e-6, Math.abs(dy))), a = { id: +id, x: cx + dx * k, y: cy + dy * k, a: Math.atan2(dy, dx) };
+    if (!l.some(o => Math.hypot(o.x - a.x, o.y - a.y) < 46)) l.push(a);   // 겹치면 하나만 보여 준다
+  }
+  return l;
+}
+export function goTo(id) { const u = units.get(id); if (u) { back = null; lookAt(u.x, u.z); } }
+/* 멀리서 보면 이름표를 아이콘과 레벨로 줄인다 */
+export const compact = () => pxUnit() * CW < 96;
 export const headAt = id => { const u = units.get(id); if (!u) return null; const p = u.j.g.position; return toScreen(p.x, p.y + u.j.top + 0.3, p.z); };
 /* 탭한 곳에서 가장 가까운 이정우. 큰 이정우는 판정도 크다 */
 export function unitAt(x, y) {
