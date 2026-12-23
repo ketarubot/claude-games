@@ -8,7 +8,7 @@ import * as ui from './ui.js';
 import * as fx from './fx.js';
 import { tickMaterials } from './jeongwoo.js';
 import { swing, updateSwings } from './whips.js';
-import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT } from './data.js';
+import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT, WHIP } from './data.js';
 
 const canvas = document.getElementById('c');
 let renderer;
@@ -34,6 +34,7 @@ ui.init(S, {
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
   charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { field.release(); }, throwCancel() { field.cancel(); },
   go(k) { field.cancel(); ui.dismissCard(); view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
+  equip(id) { if (S.whips[id] !== undefined) S.whip = id; }, buyWhip(id) { if (M.buyWhip(S, id)) fx.toast(`${WHIP[id].name}을 샀어요!`); },
   overseer() { M.buyOverseer(S); },
   auto() { M.autoAssign(S); village.syncWorkers(S); },
 });

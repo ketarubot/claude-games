@@ -2,7 +2,7 @@
 import * as M from './sim.js';
 import { eraName, WORKPLACES, WP, JOBS, workerName } from './data.js';
 import { BAL as B } from './balance.js';
-import { ZONES, GRADES, GRADE_COLORS, SP, SIZES, COLORS, GIANT } from './data.js';
+import { ZONES, GRADES, GRADE_COLORS, SP, SIZES, COLORS, GIANT, WHIPS, WHIP } from './data.js';
 import { portrait } from './portrait.js';
 const $ = s => document.querySelector(s);
 export const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
@@ -55,14 +55,28 @@ export function onAction(e) {                                 // data-a="이름:
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const [k, ...a] = b.dataset.a.split(':'); (ACT[k] || act[k])?.(...a); redraw(); refresh();
 }
-const TABS = [['village', '🏘️', '마을'], ['field', '🌿', '들판'], ['up', '⬆️', '강화']];
-const PANELS = { up: openUpgrades };
+const TABS = [['village', '🏘️', '마을'], ['field', '🌿', '들판'], ['whip', '🪢', '채찍'], ['up', '⬆️', '강화']];
+const PANELS = { up: openUpgrades, whip: openWhips };
 let tab = 'village';
 const ACT = {
   tab(k) { if (PANELS[k]) { if (cur?.tab === k) close(); else { PANELS[k](); cur.tab = k; } } else { close(); act.go(k); tab = k; } marks(); },
 };
 export const badge = (k, n) => { const u = $(`.tab[data-k="${k}"] u`); if (u) { u.hidden = !n; u.textContent = n || ''; } };
 export function marks() { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', cur?.tab ? b.dataset.k === cur.tab : b.dataset.k === tab)); }
+/* ── 채찍 상점 ── */
+const pc = v => `${Math.round(v * 1000) / 10}%`;
+function abilityText(id) {
+  const w = M.whipStats(S, id);
+  return { leather: `게이지가 ${pc(w.gaugeTime / B.gaugeTime - 1)} 느려져요`, straw: `잡는 범위가 ${pc(w.radius / B.catchRadius - 1)} 넓어져요` }[id] || WHIP[id].ability;
+}
+const whipIcon = d => `<span class="wi" style="--c:${d.color};--t:${d.trail}"></span>`;
+function openWhips() {
+  open('채찍', () => WHIPS.map(d => {
+    const own = S.whips[d.id] !== undefined, lock = S.era < d.era, st = M.whipStats(S, d.id), on = S.whip === d.id;
+    const btns = own ? (on ? '<button class="btn" disabled>사용 중</button>' : `<button class="btn go" data-a="equip:${d.id}">사용</button>`) : lock ? '' : costBtn('buyWhip:' + d.id, '구매', M.whipPrice(S, d.id), 'go');
+    return `<div class="wk ${on ? 'on' : ''} ${lock ? 'lock' : ''}">${whipIcon(d)}<div class="i"><b>${d.name}${own && st.lv ? ` +${st.lv}` : ''}</b><br>${lock ? `<span class="dim">${eraName(d.era)}에 살 수 있어요</span>` : `길이 ${st.len.toFixed(1)}m · 딴짓 보너스 ×${st.bonus.toFixed(2)}`}<br><span class="dim">${abilityText(d.id)}</span></div><div class="b">${btns}</div></div>`;
+  }).join(''));
+}
 /* ── 강화 ── */
 const line = (icon, name, desc, btn) => `<div class="wk"><span class="ic">${icon}</span><div class="i"><b>${name}</b><br>${desc}</div>${btn}</div>`;
 function openUpgrades() {
