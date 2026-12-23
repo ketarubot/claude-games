@@ -109,6 +109,8 @@ function lookGeo(sp, era, color) {
   const g = {}; for (const p of PARTS) g[p] = B[p].geometry();
   cache.set(key, g); return g;
 }
+/* 지난 시대 옷은 다시 쓰지 않으므로 정리한다. 바로 앞 시대는 옷을 갈아입는 동안 쓴다 */
+export function trimLooks(era) { for (const [k, g] of cache) if (+k.split('|')[1] < era - 1) { for (const p in g) g[p]?.dispose(); cache.delete(k); } }
 
 const shadowGeo = new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2);
 const shadowMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false });

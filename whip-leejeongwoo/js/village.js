@@ -1,5 +1,5 @@
 /* 마을 장면 */
-import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, skyTexture, shadowsDirty } from './gfx.js';
+import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, setSky, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
 import { BUILD, SEAT_X, SEAT_Z } from './buildings.js';
 import { WORKPLACES, SIZE_SCALE, SLACKS } from './data.js';
@@ -90,7 +90,7 @@ export function buildGround(era) {
     }
   }
   ground = b.build({ shadow: true }); scene.add(ground);
-  scene.background = skyTexture(...c.sky); shadowsDirty();
+  setSky(scene, ...c.sky); shadowsDirty();
 }
 
 /* ── 일터 ── */

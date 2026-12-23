@@ -1,5 +1,5 @@
 /* 들판 장면: 거리별 구역, 야생 이정우, 채찍 던지기 */
-import { THREE, Builder, box, sph, cyl, cone, ico, torus, disposeGroup, skyTexture } from './gfx.js';
+import { THREE, Builder, box, sph, cyl, cone, ico, torus, disposeGroup, setSky } from './gfx.js';
 import { palette, hsl } from './palette.js';
 import { BAL as B } from './balance.js';
 import { ZONES, GIANT } from './data.js';
@@ -38,7 +38,7 @@ export function build(state) {
   }
   /* 구역 표지판 */
   for (let i = 1; i < 5; i++) for (const s of [-1, 1]) b.add(cyl(0.09, 0.09, 1.7, 5), c.trunk, [s * (halfW(zoneZ(i)) + 1), 0.85, -zoneZ(i)]).add(box(1.3, 0.55, 0.12), '#fff6e0', [s * (halfW(zoneZ(i)) + 1), 1.6, -zoneZ(i)]);
-  ground = b.build(); scene.add(ground); scene.background = skyTexture(...c.sky); scene.fog = new THREE.Fog(c.sky[1], 45, 130);
+  ground = b.build(); scene.add(ground); setSky(scene, ...c.sky); scene.fog = new THREE.Fog(c.sky[1], 45, 130);
 }
 
 /* ── 카메라: 지금 채찍이 닿는 곳까지 보여 준다 ── */

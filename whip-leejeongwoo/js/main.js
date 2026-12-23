@@ -10,7 +10,7 @@ import * as store from './save.js';
 import * as fx from './fx.js';
 import { initAudio, sfx } from './audio.js';
 import { updateSpace } from './space.js';
-import { tickMaterials } from './jeongwoo.js';
+import { tickMaterials, trimLooks } from './jeongwoo.js';
 import { swing, updateSwings, hitWord, hitAfro } from './whips.js';
 import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT, WHIP } from './data.js';
 
@@ -23,8 +23,9 @@ const saved = store.load(), S = saved.S;
 initAudio(() => S.settings.mute);
 let view = village;
 const rebuild = () => { village.buildGround(S.era); village.syncPlots(S); village.syncWorkers(S); field.build(S); };
+let sharp = 2;                                              // 화면 선명도 상한. 느린 기기에서는 낮춘다
 function resize() {
-  renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false);
+  renderer.setPixelRatio(Math.min(devicePixelRatio, sharp)); renderer.setSize(innerWidth, innerHeight, false);
   field.resize(innerWidth, innerHeight);
   if (village.resize(innerWidth, innerHeight)) rebuild();
 }
@@ -34,7 +35,7 @@ bindInput(canvas, { tap: (x, y) => view.tap?.(x, y), drag: (x, y) => view.drag?.
 ui.init(S, {
   advance() {
     if (!M.advanceEra(S)) return; ui.close(); if (view !== village) ui.start('village');
-    village.changeClothes(S); rebuild(); ui.refresh(); ui.eraBanner(); sfx('era'); if (S.settings.shake) village.shake(0.5);
+    village.changeClothes(S); rebuild(); trimLooks(S.era); ui.refresh(); ui.eraBanner(); sfx('era'); if (S.settings.shake) village.shake(0.5);
   },
   wpLv(id) { if (M.buyWpLv(S, id)) sfx('buy'); },
   seat(id) { if (M.buySeat(S, id)) { village.syncPlots(S); village.syncWorkers(S); sfx('buy'); } },
@@ -110,9 +111,15 @@ function settle(sec) {
   const r = M.offline(S, sec); if (r.gain > 0 && r.sec >= 60) ui.welcome(r); else if (sec > 0 && sec < B.offline.min) M.gain(S, M.rate(S, true) * B.offline.rate * sec);
   save();
 }
+/* 3초 평균이 초당 40장보다 느리면 선명도를 한 단계 낮춘다 */
+let slowT = 0, slowN = 0;
+function watchSpeed(dt) {
+  if (dt > 0.25 || document.hidden) { slowT = slowN = 0; return; } slowT += dt; slowN++; if (slowT < 3) return;
+  if (slowN / slowT < 40 && Math.min(devicePixelRatio, sharp) > 1) { sharp = Math.max(1, Math.min(devicePixelRatio, sharp) - 0.5); resize(); } slowT = slowN = 0;
+}
 let last = performance.now(), wall = Date.now(), uiT = 0;
 renderer.setAnimationLoop(now => {
-  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  watchSpeed((now - last) / 1000); const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const gap = (Date.now() - wall) / 1000; wall = Date.now(); if (gap > 3) settle(gap);   // 탭이 숨겨졌거나 기기가 잠든 동안
   for (const e of M.tick(S, dt)) onEvent(e);
   tickMaterials(dt); fx.update(dt); updateSwings(dt);

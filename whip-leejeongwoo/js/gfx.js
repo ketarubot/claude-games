@@ -80,7 +80,9 @@ export class Builder {
 /* Builder로 만든 그룹을 지운다(공유 도형은 건드리지 않는다) */
 export function disposeGroup(g) { g.traverse(o => { if (o.isMesh && !o.isInstancedMesh && !o.userData.shared) o.geometry.dispose(); }); g.removeFromParent(); }
 
-export function skyTexture(top, bottom) {
+/* 하늘을 바꾸고 전에 쓰던 하늘은 정리한다 */
+export function setSky(scene, top, bottom) { scene.userData.sky?.dispose(); scene.background = scene.userData.sky = skyTexture(top, bottom); }
+function skyTexture(top, bottom) {
   const c = document.createElement('canvas'); c.width = 2; c.height = 128; const g = c.getContext('2d'), gr = g.createLinearGradient(0, 0, 0, 128);
   gr.addColorStop(0, top); gr.addColorStop(1, bottom); g.fillStyle = gr; g.fillRect(0, 0, 2, 128);
   const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return t;
