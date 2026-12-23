@@ -44,7 +44,7 @@ ui.init(S, {
   charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { throwNow(); }, throwCancel() { field.cancel(); },
   go(k) { field.cancel(); ui.dismissCard(); view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
   equip(id) { if (S.whips[id] !== undefined) S.whip = id; }, buyWhip(id) { if (M.buyWhip(S, id)) { sfx('buy'); fx.toast(`${WHIP[id].name}을 샀어요!`); } },
-  upWhip(id) { if (!M.upWhip(S, id)) return; sfx('buy'); if ((S.whips[id] === 5 || S.whips[id] === 10)) fx.toast(S.whips[id] === 10 ? `${WHIP[id].name} 완성형!` : `${WHIP[id].name}의 능력이 세졌어요!`); },
+  upWhip(id) { if (!M.upWhip(S, id)) return; sfx('buy'); if ((S.whips[id] === 5 || S.whips[id] === 10)) fx.toast(S.whips[id] === 10 ? `${WHIP[id].name} 완성형!` : id === 'vine' ? `${WHIP[id].name}이 화려해졌어요!` : `${WHIP[id].name}의 능력이 세졌어요!`); },
   onLookClose() { view.scene.add(fx.group); },
   released(n, g) { village.syncWorkers(S); if (n) sfx('home'); if (n) fx.toast(`${n}명이 집에 갔어요. 문명력 +${M.fmt(g)}`); },
   saved() { save(); },
@@ -131,7 +131,7 @@ renderer.setAnimationLoop(now => {
 if (saved.broken) fx.toast('저장을 읽지 못해 새로 시작했어요. 예전 저장은 따로 남겨 두었어요.');
 /* 저장: 10초마다, 그리고 화면을 떠날 때 */
 let warned = false;
-function save() { if (!store.save(S) && !warned) { warned = true; fx.toast('이 브라우저에서는 진행을 저장할 수 없어요'); } }
+function save() { if (!store.save(S, wall) && !warned) { warned = true; fx.toast('이 브라우저에서는 진행을 저장할 수 없어요'); } }
 setInterval(save, 10000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
 if (saved.savedAt != null) settle((Date.now() - saved.savedAt) / 1000);

@@ -36,5 +36,6 @@ export function load() {
   try { return unpack(t); } catch (e) { try { localStorage.setItem(KEY + '-backup', t); } catch (_) { /* 용량 부족 */ } return { S: M.newState(), savedAt: null, broken: true }; }
 }
 let off = false;
-export function save(S) { if (off) return true; try { localStorage.setItem(KEY, pack(S)); return true; } catch (_) { return false; } }
+/* at: 생산을 마지막으로 계산한 시각. 숨겨진 탭이 저장해도 그동안의 보상이 사라지지 않는다 */
+export function save(S, at) { if (off) return true; try { localStorage.setItem(KEY, pack(S, at)); return true; } catch (_) { return false; } }
 export function wipe() { off = true; try { localStorage.removeItem(KEY); } catch (_) { /* 무시 */ } }
