@@ -5,6 +5,7 @@ import * as village from './village.js';
 import * as field from './field.js';
 import * as M from './sim.js';
 import * as ui from './ui.js';
+import * as store from './save.js';
 import * as fx from './fx.js';
 import { updateSpace } from './space.js';
 import { tickMaterials } from './jeongwoo.js';
@@ -16,7 +17,7 @@ let renderer;
 try { renderer = initRenderer(canvas); }
 catch (e) { clearTimeout(window.bootTimer); window.showFail('이 브라우저에서 3D 화면을 켤 수 없어요. WebGL을 켜거나 다른 브라우저로 열어 주세요.'); throw e; }
 
-const S = M.newState();
+const saved = store.load(), S = saved.S;
 let view = village;
 const rebuild = () => { village.buildGround(S.era); village.syncPlots(S); village.syncWorkers(S); field.build(S); };
 function resize() {
@@ -105,6 +106,12 @@ renderer.setAnimationLoop(now => {
   view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt); else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.charging() ? field.gauge() : null, field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
   updateSpace(dt, view.scene, view.camera); renderer.render(view.scene, view.camera);
 });
+if (saved.broken) fx.toast('저장을 읽지 못해 새로 시작했어요. 예전 저장은 따로 남겨 두었어요.');
+/* 저장: 10초마다, 그리고 화면을 떠날 때 */
+let warned = false;
+function save() { if (!store.save(S) && !warned) { warned = true; fx.toast('이 브라우저에서는 진행을 저장할 수 없어요'); } }
+setInterval(save, 10000);
+document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
 clearTimeout(window.bootTimer);
 
 if (new URLSearchParams(location.search).has('dev')) window.WJ = { fx, field, rebuild, village, S, M, ui };
