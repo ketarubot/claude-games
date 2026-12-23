@@ -2,7 +2,9 @@
 import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, skyTexture, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
 import { BUILD, SEAT_X, SEAT_Z } from './buildings.js';
-import { WORKPLACES, WP } from './data.js';
+import { WORKPLACES, SIZE_SCALE } from './data.js';
+import { Jeongwoo } from './jeongwoo.js';
+import { placed, workerById } from './sim.js';
 
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 220);
@@ -32,6 +34,7 @@ export function shake(p) { shakeV.t = 0.35; shakeV.p = p; }
 export const view = cam;
 
 export function update(dt) {
+  updateUnits(dt);
   shakeV.t = Math.max(0, shakeV.t - dt); const s = shakeV.t > 0 ? shakeV.p * shakeV.t / 0.35 : 0;
   camera.position.set(cam.x + (Math.random() - 0.5) * s, Math.sin(cam.pitch) * cam.dist, cam.z + Math.cos(cam.pitch) * cam.dist + (Math.random() - 0.5) * s);
   camera.lookAt(cam.x, 0, cam.z);
@@ -106,6 +109,36 @@ export function syncPlots(S) {
     p.m = b.build({ shadow: true }); p.g.add(p.m); scene.add(p.g);
   });
   shadowsDirty();
+}
+
+/* ── 일하는 이정우 ── */
+const units = new Map();                                    // 이정우 id → { j, wp, x, z, walk }
+export const unit = id => units.get(id);
+/* 큰 이정우는 뒤로 물리고 옆자리를 벌려 서로 가리지 않게 한다 */
+function seatPos(S, wp, i) {
+  const st = S.wp[wp].seats, sc = k => { const w = st[k] != null && workerById(S, st[k]); return w ? SIZE_SCALE[w.size] : 1; };
+  let x = SEAT_X[i]; for (let k = 0; k < st.length; k++) if (k !== i) x += Math.sign(i - k) * (sc(k) - 1) * 0.5;
+  return [Math.max(-4.4, Math.min(4.4, x)), SEAT_Z - (sc(i) - 1) * 0.75];
+}
+export function syncWorkers(S) {
+  const at = placed(S);
+  for (const [id, u] of units) if (!at.has(id)) { u.j.dispose(); units.delete(id); }
+  for (const [id, { wp, i }] of at) {
+    const p = plots[wp], [sx, sz] = seatPos(S, wp, i), x = p.x + sx, z = p.z + sz; let u = units.get(id);
+    if (!u) { u = { j: new Jeongwoo(workerById(S, id), S.era), id }; u.j.g.position.set(p.x + (Math.random() - 0.5) * 2, 0, p.z + 4.9); scene.add(u.j.g); units.set(id, u); }
+    if (u.j.era !== S.era) u.j.setEra(S.era);
+    if (u.x !== x || u.z !== z) { if (u.wp === wp && u.lay !== portrait) u.j.g.position.set(x, 0, z); else u.walk = true; u.x = x; u.z = z; }
+    u.wp = wp; u.lay = portrait;
+  }
+}
+const lift = { stage: 0.36, plaza: 0.25 };
+function updateUnits(dt) {
+  for (const u of units.values()) {
+    const g = u.j.g, dx = u.x - g.position.x, dz = u.z - g.position.z, d = Math.hypot(dx, dz);
+    if (u.walk && d > 0.05) { const v = Math.min(d, 6 * dt); g.position.x += dx / d * v; g.position.z += dz / d * v; g.position.y = 0; g.rotation.y = Math.atan2(dx, dz); u.j.setPose('walk'); }
+    else { if (u.walk) { u.walk = false; g.position.set(u.x, 0, u.z); } g.position.y = lift[u.wp] || 0; g.rotation.y = 0; u.j.setPose(u.wp); }
+    u.j.update(dt);
+  }
 }
 
 /* 화면 좌표 → 땅 위의 점 */

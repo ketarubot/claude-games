@@ -12,7 +12,7 @@ catch (e) { clearTimeout(window.bootTimer); window.showFail('이 브라우저에
 
 const S = M.newState();
 let view = village;
-const rebuild = () => { village.buildGround(S.era); village.syncPlots(S); };
+const rebuild = () => { village.buildGround(S.era); village.syncPlots(S); village.syncWorkers(S); };
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false);
   if (village.resize(innerWidth, innerHeight)) rebuild();
@@ -23,7 +23,10 @@ bindInput(canvas, { tap: (x, y) => view.tap?.(x, y), drag: (x, y) => view.drag?.
 ui.init(S, {
   advance() { if (M.advanceEra(S)) { rebuild(); ui.refresh(); } },
   wpLv(id) { M.buyWpLv(S, id); },
-  seat(id) { if (M.buySeat(S, id)) village.syncPlots(S); },
+  seat(id) { if (M.buySeat(S, id)) { village.syncPlots(S); village.syncWorkers(S); } },
+  assign(id, wp, i) { M.assign(S, id, wp, i); village.syncWorkers(S); },
+  unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
+  auto() { M.autoAssign(S); village.syncWorkers(S); },
 });
 village.setTap((x, y) => { const id = village.plotAt(x, y); if (id) ui.openWorkplace(id); else ui.close(); });
 
@@ -37,4 +40,4 @@ renderer.setAnimationLoop(now => {
 });
 clearTimeout(window.bootTimer);
 
-if (new URLSearchParams(location.search).has('dev')) window.WJ = { village, S, M, ui };
+if (new URLSearchParams(location.search).has('dev')) window.WJ = { rebuild, village, S, M, ui };

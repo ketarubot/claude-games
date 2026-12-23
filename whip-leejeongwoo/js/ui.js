@@ -2,6 +2,8 @@
 import * as M from './sim.js';
 import { eraName, WORKPLACES, WP, JOBS, workerName } from './data.js';
 import { BAL as B } from './balance.js';
+import { GRADES, GRADE_COLORS, SP } from './data.js';
+import { portrait } from './portrait.js';
 const $ = s => document.querySelector(s);
 export const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
 let S, act, cur = null, sig = '';
@@ -43,21 +45,38 @@ export function onAction(e) {                                 // data-a="이름:
 }
 const ACT = {};
 
+/* ── 이정우 카드 ── */
+export const face = (w, cls = '') => `<img class="face ${cls}" style="border-color:${GRADE_COLORS[w.grade]}" src="${portrait(w, S.era)}" alt="">`;
+export const grade = w => `<span class="gr" style="background:${GRADE_COLORS[w.grade]}">${GRADES[w.grade]}</span>`;
+
 /* ── 일터 ── */
+let pick = null;                                             // 배치할 사람을 고르는 자리
 const pct = v => `${Math.round(v * 100)}%`;
 function fxText(id) {
   const v = M.effect(S, id);
   return { farm: `딴짓 ${pct(v)} 감소`, workshop: `강화 비용 ${pct(v)} 할인`, fishing: `${B.fx.fishing.every}초마다 ${v.toFixed(1)}초치 대어`, plaza: `딴짓 보너스 +${pct(v)}`, mine: `기본 생산량 ×${B.wp.baseMul.mine}, 딴짓이 잦음`, lab: `마을 생산량 +${pct(v)}`, stage: `콤보 유지 +${v.toFixed(1)}초`, observatory: `변이 확률 +${pct(v)}` }[id];
 }
 export function openWorkplace(id) {
-  const d = WP[id];
+  const d = WP[id]; pick = null;
   open(`${d.icon} ${d.name}`, () => {
     if (!M.wpOpen(S, id)) return `<p>${eraName(d.era)}가 되면 열려요.</p><p class="dim">${JOBS[d.job]} 일터 · ${d.fx}</p>`;
     const st = S.wp[id];
     return `<p><b>${JOBS[d.job]}</b> 일터 · ${fxText(id)}</p>
-      <div class="row">${costBtn('wpLv:' + id, `레벨 ${st.lv} → ${st.lv + 1}<br><small>생산량 +${pct(B.wp.perLv)}p</small>`, M.wpLvCost(S, id))}${costBtn('seat:' + id, `자리 ${st.seats.length}/${B.wp.seats}<br><small>한 명 더</small>`, M.seatCost(S, id))}</div>`;
+      <div class="row">${costBtn('wpLv:' + id, `레벨 ${st.lv} → ${st.lv + 1}<br><small>생산량 +${pct(B.wp.perLv)}p</small>`, M.wpLvCost(S, id))}${costBtn('seat:' + id, `자리 ${st.seats.length}/${B.wp.seats}<br><small>한 명 더</small>`, M.seatCost(S, id))}</div>` + (pick != null ? picker(id) : seats(id) + '<button class="btn wide" data-a="auto">자동 배치 (마을 전체)</button>');
   });
 }
+const seats = id => S.wp[id].seats.map((x, i) => {
+  const w = x != null && M.workerById(S, x);
+  return w ? `<div class="wk">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(S, id, w) * M.globalMul(S))} ${M.isMatch(w, id) ? '<em>직업 일치 ×2</em>' : `<span class="dim">${JOBS[SP[w.sp].job]} 직업</span>`}</div><div class="b"><button class="btn" data-a="pick:${i}">교체</button><button class="btn" data-a="leave:${w.id}">빼기</button></div></div>`
+    : `<button class="wk empty" data-a="pick:${i}">＋ 빈자리에 배치</button>`;
+}).join('');
+function picker(id) {
+  const at = M.placed(S), l = S.workers.filter(w => S.wp[id].seats[pick] !== w.id).sort((a, b) => M.seatRate(S, id, b) - M.seatRate(S, id, a)).slice(0, 40);
+  return `<div class="hd"><b>누구를 배치할까요?</b><button class="btn" data-a="pick:">취소</button></div>` + (l.map(w => `<button class="wk" data-a="put:${id}:${w.id}">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(S, id, w) * M.globalMul(S))} ${M.isMatch(w, id) ? '<em>직업 일치 ×2</em>' : ''} ${at.has(w.id) ? `<span class="dim">${WP[at.get(w.id).wp].name}에서 일하는 중</span>` : ''}</div></button>`).join('') || '<p class="dim">배치할 이정우가 없어요. 들판에서 낚아채 오세요.</p>');
+}
+ACT.pick = i => { pick = i === '' ? null : +i; };
+ACT.put = (id, w) => { act.assign(+w, id, pick); pick = null; };
+ACT.leave = id => act.unassign(+id);
 export function placeLabels(at) {
   for (const d of WORKPLACES) { const p = at(d.id), e = labels[d.id]; if (!p) continue; const o = M.wpOpen(S, d.id); const t = o ? `${d.icon} ${d.name} <small>${S.wp[d.id].lv}</small>` : `🔒 ${eraName(d.era)}`; if (e._t !== t) { e.innerHTML = e._t = t; e.classList.toggle('off', !o); } e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; }
 }

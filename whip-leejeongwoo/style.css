@@ -43,3 +43,9 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .row { display: flex; gap: 8px; } .row > * { flex: 1; }
 .btn small { font-size: 11px; }
 @media (max-width: 700px) { #panel { left: 6px; right: 6px; width: auto; top: auto; bottom: calc(66px + env(safe-area-inset-bottom)); max-height: 56vh; } .lab { font-size: 11px; padding: 2px 6px; } }
+.wk { display: flex; align-items: center; gap: 9px; width: 100%; text-align: left; margin-top: 8px; padding: 6px; border: 2px solid var(--line); border-radius: 9px; background: #fff; font-size: 12px; line-height: 1.45; }
+.wk .i { flex: 1; min-width: 0; } .wk em { font-style: normal; color: var(--ok); } .wk .b { display: flex; flex-direction: column; gap: 4px; } .wk .btn { min-height: 30px; padding: 4px 9px; font-size: 12px; }
+.wk.empty { justify-content: center; border-style: dashed; background: transparent; min-height: 52px; }
+.face { width: 54px; height: 54px; border: 3px solid; border-radius: 9px; background: #dcebf0; flex: none; }
+.gr { color: #1d1a1c; font-size: 11px; padding: 0 5px; border-radius: 4px; }
+.wide { width: 100%; margin-top: 10px; } .hd { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
