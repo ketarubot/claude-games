@@ -1,4 +1,4 @@
-/* 광장. 농경부터 은하까지 차례로 그린다. 둥근 마당과 안경 쓴 이정우 동상이 언제나 있다 */
+/* 광장. 농경부터 은하까지 차례로 그린다. 둥근 마당은 언제나 있고, 자라면 안경 쓴 이정우 동상이 선다 */
 import { box, sph, dome, cyl, cone, ico, torus, capsule } from '../gfx.js';
 import { SEAT_Z, PI, flat, each, lamp, star } from './common.js';
 
