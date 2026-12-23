@@ -47,7 +47,7 @@ renderer.setAnimationLoop(now => {
   for (const e of M.tick(S, dt)) onEvent(e);
   fx.update(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); }
-  view.update(dt); if (view === village) ui.placeLabels(village.labelAt);
+  view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt);
   renderer.render(view.scene, view.camera);
 });
 clearTimeout(window.bootTimer);

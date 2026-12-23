@@ -2,7 +2,7 @@
 import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, skyTexture, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
 import { BUILD, SEAT_X, SEAT_Z } from './buildings.js';
-import { WORKPLACES, SIZE_SCALE } from './data.js';
+import { WORKPLACES, SIZE_SCALE, SLACKS } from './data.js';
 import { Jeongwoo } from './jeongwoo.js';
 import { placed, workerById } from './sim.js';
 
@@ -33,8 +33,8 @@ const shakeV = { t: 0, p: 0 };
 export function shake(p) { shakeV.t = 0.35; shakeV.p = p; }
 export const view = cam;
 
-export function update(dt) {
-  updateUnits(dt);
+export function update(dt, S) {
+  Jeongwoo.iconSize = clamp(cam.dist * (portrait ? 0.036 : 0.032), 1.2, 2.3); updateUnits(dt, S);
   shakeV.t = Math.max(0, shakeV.t - dt); const s = shakeV.t > 0 ? shakeV.p * shakeV.t / 0.35 : 0;
   camera.position.set(cam.x + (Math.random() - 0.5) * s, Math.sin(cam.pitch) * cam.dist, cam.z + Math.cos(cam.pitch) * cam.dist + (Math.random() - 0.5) * s);
   camera.lookAt(cam.x, 0, cam.z);
@@ -132,12 +132,16 @@ export function syncWorkers(S) {
   }
 }
 const lift = { stage: 0.36, plaza: 0.25 };
-function updateUnits(dt) {
+function updateUnits(dt, S) {
+  const R = S.rt;
   for (const u of units.values()) {
+    const sl = R.slack[u.id], sulk = R.sulk[u.id] > 0, k = sl && SLACKS[sl.kind];
     const g = u.j.g, dx = u.x - g.position.x, dz = u.z - g.position.z, d = Math.hypot(dx, dz);
     if (u.walk && d > 0.05) { const v = Math.min(d, 6 * dt); g.position.x += dx / d * v; g.position.z += dz / d * v; g.position.y = 0; g.rotation.y = Math.atan2(dx, dz); u.j.setPose('walk'); }
-    else { if (u.walk) { u.walk = false; g.position.set(u.x, 0, u.z); } g.position.y = lift[u.wp] || 0; g.rotation.y = 0; u.j.setPose(u.wp); }
-    u.j.update(dt);
+    else { if (u.walk) { u.walk = false; g.position.set(u.x, 0, u.z); } g.position.y = lift[u.wp] || 0; g.rotation.y = 0; u.j.setPose(u.hit > 0 ? 'hit' : sl ? sl.kind : sulk ? 'sulk' : u.wp); }
+    if (u.hit > 0) u.hit -= dt;
+    u.j.icon(u.hit > 0 || u.walk ? null : sl ? (sl.kind === 'phone' && S.era < 4 ? k.old : k.icon) : sulk ? '💢' : null);
+    u.j.update(dt, R.boost[u.id] > 0 ? 1.9 : 1);
   }
 }
 

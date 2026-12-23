@@ -74,6 +74,33 @@ export const POSES = {
   stage(p, r, t) { const k = sin(t * 2.6); p.armL.rotation.z = -1.5 - k * 0.5; p.armR.rotation.z = 1.5 - k * 0.5; p.legR.rotation.x = -0.35 * abs(k); r.rotation.y = k * 0.45; p.head.rotation.x = -0.15; },
   observatory(p, r, t) { p.armL.rotation.x = p.armR.rotation.x = -1.75; p.armL.rotation.z = 0.42; p.armR.rotation.z = -0.42; p.head.rotation.x = -0.32; lean(p, -0.1); r.rotation.y = sin(t * 0.5) * 0.18; },
 };
+/* 딴짓 5종 */
+Object.assign(POSES, {
+  nap(p, r, t, j) {                                         // 주저앉아 꾸벅꾸벅. 안경이 코끝으로 내려간다
+    const k = sin(t * 1.5); sit(p, r); p.head.rotation.x = 0.42 + k * 0.13; p.head.rotation.z = 0.24; p.armL.rotation.x = p.armR.rotation.x = -0.35; r.scale.y = 1 + k * 0.02;
+    j.glasses.position.y -= 0.1; j.glasses.position.z += 0.045; j.glasses.rotation.x = 0.28;
+  },
+  phone(p, r, t, j) { p.armR.rotation.x = -1.35; p.armR.rotation.z = -0.45; p.armL.rotation.x = -1.2; p.armL.rotation.z = 0.5 + abs(sin(t * 6)) * 0.12; p.head.rotation.x = 0.36; p.legL.rotation.z = -0.16; p.legR.rotation.z = 0.16; j.hold('phone'); },
+  dance(p, r, t) { const b = sin(t * 7), s = sin(t * 3.5); r.position.y = abs(b) * 0.17; r.rotation.z = s * 0.17; r.position.x = s * 0.15; p.armL.rotation.z = s > 0 ? -2.7 : -0.6; p.armR.rotation.z = s > 0 ? 0.6 : 2.7; p.legL.rotation.z = -0.22; p.legR.rotation.z = 0.22; p.head.rotation.z = -s * 0.25; },
+  chat(p, r, t) { r.rotation.y = -0.85; p.armR.rotation.x = -1.3 + sin(t * 8) * 0.35; p.armR.rotation.z = 0.3; p.armL.rotation.x = -0.9 + sin(t * 6 + 1) * 0.3; p.head.rotation.x = sin(t * 9) * 0.09; p.head.rotation.z = sin(t * 2.2) * 0.16; },
+  snack(p, r, t, j) { sit(p, r); const k = max0(sin(t * 3.2)); p.armR.rotation.x = -1.3 - k * 0.85; p.armR.rotation.z = -0.5; p.armL.rotation.x = -0.6; p.head.rotation.x = 0.05 + sin(t * 14) * 0.05 * (1 - k); j.hold('snack'); },
+  /* 화들짝: pt는 자세를 시작한 뒤 지난 시간 */
+  hit(p, r, t, j) {
+    const k = Math.min(1, j.pt / 0.75), y = sin(k * Math.PI); r.position.y = y * 1.15; r.scale.set(1 - y * 0.12, 1 + y * 0.2, 1 - y * 0.12); r.rotation.z = sin(j.pt * 38) * 0.12 * (1 - k);
+    p.armL.rotation.z = -2.5; p.armR.rotation.z = 2.5; p.legL.rotation.z = -0.5 * y; p.legR.rotation.z = 0.5 * y; j.glasses.rotation.z = 0.42; j.glasses.position.y += 0.05 + y * 0.12; j.glasses.position.z += 0.04;
+  },
+  sulk(p, r, t) { r.rotation.y = 2.5 + sin(t * 1.4) * 0.05; p.armL.rotation.x = p.armR.rotation.x = -1.15; p.armL.rotation.z = 0.75; p.armR.rotation.z = -0.75; p.head.rotation.x = 0.12; p.head.rotation.z = 0.1; r.scale.y = 1 + abs(sin(t * 2.6)) * 0.03; },
+});
+const max0 = v => Math.max(0, v);
+function sit(p, r) { r.position.y = -0.42; p.legL.rotation.x = p.legR.rotation.x = -1.42; p.legL.rotation.z = -0.22; p.legR.rotation.z = 0.22; }
+/* 딴짓할 때 손에 드는 물건 */
+const HELD = {
+  phone: b => { b.add(box(0.26, 0.42, 0.05), '#22262e').glow(box(0.21, 0.34, 0.02), '#8fd8ff', [0, 0, 0.026]); },
+  slate: b => b.add(box(0.32, 0.44, 0.09), '#8f8a82').add(box(0.2, 0.03, 0.02), '#5e5953', [0, 0.1, 0.05]).add(box(0.14, 0.03, 0.02), '#5e5953', [-0.03, 0, 0.05]).add(box(0.18, 0.03, 0.02), '#5e5953', [0, -0.1, 0.05]),
+  snack: b => b.add(capsule(0.1, 0.16), '#a4456b', [0, 0, 0], [0.4, 0, 0.5]).add(sph(0.1, 8, 6), '#ffd66b', [0.07, 0.12, 0.04]),
+};
+const heldCache = {};
+
 /* 허리를 숙이면 머리와 팔도 함께 움직인다 */
 function lean(p, a) {
   p.torso.rotation.x = a; const dy = 0.72 * (1 - Math.cos(a)), dz = 0.72 * sin(a);
@@ -94,7 +121,18 @@ function lookGeo(sp, era, color) {
 const shadowGeo = new THREE.CircleGeometry(0.55, 20).rotateX(-Math.PI / 2);
 const shadowMat = new THREE.MeshBasicMaterial({ color: '#000', transparent: true, opacity: 0.22, depthWrite: false });
 
+const icons = {};
+function iconMat(ch) {
+  return icons[ch] ||= (() => {
+    const c = document.createElement('canvas'); c.width = c.height = 128; const g = c.getContext('2d');
+    g.fillStyle = '#fff'; g.strokeStyle = '#2a1f1a'; g.lineWidth = 7; g.beginPath(); g.moveTo(50, 98); g.lineTo(64, 122); g.lineTo(78, 98); g.arc(64, 56, 48, 1.2, 1.94 + Math.PI * 2 - 0, false); g.closePath(); g.stroke(); g.fill();
+    g.beginPath(); g.arc(64, 56, 48, 0, 7); g.fill(); g.font = '58px serif'; g.textAlign = 'center'; g.textBaseline = 'middle'; g.fillStyle = '#2a1f1a'; g.fillText(ch, 64, 61);
+    const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; return new THREE.SpriteMaterial({ map: t, depthTest: false, transparent: true });
+  })();
+}
+
 export class Jeongwoo {
+  static iconSize = 1.35;                                   // 멀리서 봐도 읽히도록 마을이 카메라 거리에 맞춘다
   /* w: { sp, gen, grade, color, size }, era: 지금 마을의 시대(옷차림) */
   constructor(w, era) {
     this.w = w; this.g = new THREE.Group(); this.rig = new THREE.Group(); this.g.add(this.rig);
@@ -113,12 +151,24 @@ export class Jeongwoo {
   resetPose() {
     for (const p of PARTS) { this.p[p].rotation.set(0, 0, 0); this.p[p].position.set(...PIVOT[p]); }
     this.rig.position.set(0, 0, 0); this.rig.rotation.set(0, 0, 0); this.rig.scale.set(1, 1, 1);
+    if (this.item) this.item.visible = false;
     this.glasses.position.set(0, 0.41, 0.475); this.glasses.rotation.set(0, 0, 0);
   }
   setPose(n) { if (this.pose !== n) { this.pose = n; this.pt = 0; } }
+  /* 머리 위 말풍선 아이콘. 없애려면 null */
+  icon(ch) {
+    if (this.ic === ch) return; this.ic = ch; this.sp?.removeFromParent(); this.sp = null;
+    if (ch) { this.sp = new THREE.Sprite(iconMat(ch)); this.g.add(this.sp); }
+  }
   update(dt, speed = 1) {
+    if (this.sp) { const z = Jeongwoo.iconSize; this.sp.scale.setScalar(z / this.scale); this.sp.position.y = 2.35 + (z * 0.6 + sin(this.t * 4) * 0.08) / this.scale; }
     this.t += dt * speed; this.pt = (this.pt || 0) + dt;
     this.resetPose(); (POSES[this.pose] || POSES.idle)(this.p, this.rig, this.t, this);
+  }
+  hold(k) {
+    if (k === 'phone' && this.era < 4) k = 'slate';         // 산업시대 전에는 돌판
+    if (this.itemK !== k) { this.item?.removeFromParent(); this.item = (heldCache[k] ||= (() => { const b = new Builder(); HELD[k](b); return b.build(); })()).clone(); this.item.traverse(o => { o.userData.shared = true; }); this.itemK = k; this.item.position.set(0, -0.58, 0.1); this.item.rotation.x = k === 'snack' ? 1.2 : 0.9; this.p.armR.add(this.item); }
+    this.item.visible = true;
   }
   /* 머리 위 높이(월드) */
   get top() { return 2.35 * this.scale; }
