@@ -144,6 +144,6 @@ function save() { if (!store.save(S, wall) && !warned) { warned = true; fx.toast
 setInterval(save, 10000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
 if (saved.savedAt != null) settle((Date.now() - saved.savedAt) / 1000);
-clearTimeout(window.bootTimer);
+clearTimeout(window.bootTimer); document.getElementById('fail').hidden = true;   // 늦게라도 켜졌으면 실패 화면을 걷는다
 
 if (new URLSearchParams(location.search).has('dev')) window.WJ = { fx, field, rebuild, village, S, M, ui };
