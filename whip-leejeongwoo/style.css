@@ -127,3 +127,6 @@ table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; 
 #lt { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; pointer-events: none !important; } #lt > * { pointer-events: auto; } #gear { min-height: 38px; width: 42px; padding: 0; font-size: 18px; }
 .sw { width: 100%; text-align: left; cursor: pointer; } .sw u { text-decoration: none; font-weight: 700; padding: 3px 9px; border-radius: 12px; border: 2px solid var(--line); background: #e7dcc4; } .sw.on u { background: var(--ok); color: #fff; }
 .sw + .dim { margin-top: 10px; }
+
+#tip { display: flex; gap: 3px; } #tip .btn { background: #fff3c4; font-size: 12px; padding: 4px 9px; text-align: left; } #tip .btn + .btn { padding: 4px 8px; }
+#ask { position: absolute; inset: 0; z-index: 9; display: grid; place-items: center; background: rgba(42, 31, 26, .55); pointer-events: auto; } #ask .card { width: min(340px, 90vw); padding: 18px; text-align: center; } #ask h2 { font-size: 18px; margin: 0 0 8px; } #ask p { font-size: 13px; margin: 0 0 4px; line-height: 1.5; word-break: keep-all; } #panel a { color: inherit; }

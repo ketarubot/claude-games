@@ -5,6 +5,7 @@ import { BAL as B } from './balance.js';
 import { ZONES, GRADES, GRADE_COLORS, SP, SIZES, COLORS, GIANT, WHIPS, WHIP, SPECIES, COLOR_KEYS, ERAS } from './data.js';
 import { portrait, whipIcon } from './portrait.js';
 import * as preview from './preview.js';
+import { info as cloud } from './cloud.js';
 import { sfx } from './audio.js';
 const $ = s => document.querySelector(s);
 export const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
@@ -14,7 +15,7 @@ const labels = [], more = {};
 export function init(state, actions) {
   S = state; act = actions;
   $('#ui').append(html(`<div id="top">
-    <div id="lt"><div id="power" class="card"><div class="n"><span id="pw">0</span><small>문명력</small></div><div class="r" id="pr"></div><div class="l" id="lu"></div></div><button class="btn" id="gear" data-a="settings" aria-label="설정">⚙️</button><span id="ml" hidden></span></div>
+    <div id="lt"><div id="power" class="card"><div class="n"><span id="pw">0</span><small>문명력</small></div><div class="r" id="pr"></div><div class="l" id="lu"></div></div><button class="btn" id="gear" data-a="settings" aria-label="설정">⚙️</button><span id="ml" hidden></span><div id="tip" hidden><button class="btn" data-a="google"></button><button class="btn" data-a="tipClose" aria-label="안내 닫기">✕</button></div></div>
     <div id="era" class="card"><div class="t"><b id="en"></b><span id="ep"></span></div><div class="bar"><i id="eb"></i></div><button class="btn go" id="eg"></button></div>
   </div>`));
   $('#ui').append(html('<div id="combo" hidden><b></b><div class="bar"><i></i></div></div>'));
@@ -38,7 +39,7 @@ export function refresh() {
   setHtml($('#lu'), `🍱 <b>${Math.floor(S.lunch)}</b>/${M.lunchCap(S)} <small>${S.lunch >= M.lunchCap(S) ? '가득 참' : `분당 +${M.lunchRate(S).toFixed(1)}`}</small>`);
   const ml = $('#ml'); ml.hidden = !(S.meal > 0); setHtml(ml, `🍱 새참 ×${B.meal.mul} <b>${clock(S.meal)}</b>`);
   $('#en').textContent = eraName(S.era); $('#ep').textContent = `${Math.floor(k * 100)}%`; $('#eb').style.transform = `scaleX(${k})`;
-  const b = $('#eg'); b.textContent = `${eraName(S.era + 1).replace('은하 문명', '은하')}로 · ${M.fmt(c)}`; b.disabled = k < 1; combo(); redraw(); measure();
+  const b = $('#eg'); b.textContent = `${eraName(S.era + 1).replace('은하 문명', '은하')}로 · ${M.fmt(c)}`; b.disabled = k < 1; tip(); combo(); redraw(); measure();
 }
 
 let shown = 0;
@@ -152,10 +153,30 @@ ACT.lookLv = n => { look.lv = +n; drawLook(); }; ACT.lookSwing = () => preview.s
 export function closeLook() { if (!look) return; preview.hide(); look.el.remove(); look = null; act.onLookClose?.(); }
 /* ── 설정 ── */
 let resetAsk = false;
+/* ── 클라우드 저장 ── */
+const PRIVACY = 'https://game.ketarubot.com/privacy.html', TERMS = 'https://game.ketarubot.com/terms.html';
+const CLOUD = { off: '이 브라우저에만 저장하고 있어요.', wait: '첫 이정우를 뽑으면 서버에도 저장해요.', busy: '서버에 연결하고 있어요…', ok: '서버에 저장하고 있어요.', error: '서버에 연결하지 못했어요. 이 기기에는 저장되고, 연결되면 다시 올려요.', ask: '어느 진행으로 할지 골라 주세요.', old: '게임이 새 버전으로 바뀌었어요. 새로고침해 주세요.' };
+const esc = t => t.replace(/[&<>"]/g, c => `&#${c.charCodeAt(0)};`);
+function cloudBox() {
+  const c = cloud; return `<h3>☁️ 진행 저장</h3><p>${CLOUD[c.state]}</p>` + (c.state === 'off' ? '' : c.google ? `<p><b>${esc(c.email)}</b><br><span class="dim">다른 기기나 정식 버전에서도 이 Google 계정으로 이어서 할 수 있어요.</span></p><button class="btn wide" data-a="signOut">이 기기에서 연결 끊기</button>`
+    : `<p class="dim">지금은 이 브라우저에서만 이어져요. Google을 연결하면 다른 기기나 정식 버전에서도 이어서 할 수 있어요.</p><button class="btn go wide" data-a="google">Google로 이어하기</button>`)
+    + (c.state === 'off' ? '' : `<p class="dim" style="margin-top:8px"><a href="${PRIVACY}" target="_blank" rel="noopener">개인정보처리방침</a> · <a href="${TERMS}" target="_blank" rel="noopener">서비스 약관</a></p>`);
+}
+/* 연결하지 않은 사람에게 하루에 한 번 보여 주는 안내 */
+const TIP = 'whip-jeongwoo-tip'; let tipOff = 0; try { tipOff = +localStorage.getItem(TIP) || 0; } catch (_) { /* 무시 */ }
+function tip() {
+  const e = $('#tip'), on = !cloud.google && ['wait', 'ok'].includes(cloud.state) && Date.now() - tipOff > 864e5; e.hidden = !on; if (on) setHtml(e.firstChild, S.workers.length ? '☁️ <b>Google 연결</b><br><small>정식 버전에서도 이어져요</small>' : '☁️ <b>하던 게임 이어하기</b><br><small>Google로 로그인</small>');
+}
+ACT.tipClose = () => { tipOff = Date.now(); try { localStorage.setItem(TIP, tipOff); } catch (_) { /* 무시 */ } };
+/* 꼭 골라야 하는 질문. 단추: [이름, 할 일] */
+export function choose(title, text, buttons) {
+  document.getElementById('ask')?.remove(); const e = html(`<div id="ask" role="dialog" aria-label="${title}"><div class="card"><h2>${title}</h2><p>${text}</p>${buttons.map(([n], i) => `<button class="btn wide ${i || n.includes('<small>') ? '' : 'go'}">${n}</button>`).join('')}</div></div>`);
+  e.querySelectorAll('button').forEach((b, i) => { b.onclick = () => { e.remove(); buttons[i][1](); }; }); $('#ui').append(e);
+}
 ACT.settings = () => {
   if (cur?.settings) return close(); closeLook(); resetAsk = false;
   open('설정', () => resetAsk ? '<div class="ask"><b>정말 처음부터 다시 할까요?</b><p>이정우, 채찍, 도감, 문명력이 모두 사라져요. 되돌릴 수 없어요.</p><div class="row"><button class="btn go" data-a="resetYes">모두 지우기</button><button class="btn" data-a="resetNo">취소</button></div></div>'
-    : [['mute', '소리', '효과음을 켜고 꺼요', 1], ['shake', '화면 흔들림', '자이언트를 뽑을 때 화면이 흔들려요'], ['flash', '번쩍임', '화면이 밝게 번쩍여요']].map(([k, n, d, inv]) => { const on = !!S.settings[k] !== !!inv; return `<button class="wk sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-a="toggle:${k}"><span class="i"><b>${n}</b><br><span class="dim">${d}</span></span><u>${on ? '켜짐' : '꺼짐'}</u></button>`; }).join('') + `<p class="dim">진행은 이 브라우저에 자동으로 저장돼요.</p><h3>기록</h3><p>뽑은 이정우 ${S.stats.catches}명 · 깨운 횟수 ${S.stats.hits}번 · 최고 콤보 ${S.stats.bestCombo}</p><h3>처음부터</h3><button class="btn wide" data-a="reset">진행 초기화</button>`);
+    : [['mute', '소리', '효과음을 켜고 꺼요', 1], ['shake', '화면 흔들림', '자이언트를 뽑을 때 화면이 흔들려요'], ['flash', '번쩍임', '화면이 밝게 번쩍여요']].map(([k, n, d, inv]) => { const on = !!S.settings[k] !== !!inv; return `<button class="wk sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-a="toggle:${k}"><span class="i"><b>${n}</b><br><span class="dim">${d}</span></span><u>${on ? '켜짐' : '꺼짐'}</u></button>`; }).join('') + cloudBox() + `<h3>기록</h3><p>뽑은 이정우 ${S.stats.catches}명 · 깨운 횟수 ${S.stats.hits}번 · 최고 콤보 ${S.stats.bestCombo}</p><h3>처음부터</h3><button class="btn wide" data-a="reset">진행 초기화</button>`);
   cur.settings = true;
 };
 ACT.toggle = k => { S.settings[k] = !S.settings[k]; act.saved?.(); }; ACT.reset = () => { resetAsk = true; }; ACT.resetNo = () => { resetAsk = false; }; ACT.resetYes = () => act.reset();

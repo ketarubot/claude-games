@@ -1,6 +1,6 @@
 # 구현
 
-빌드 도구 없는 ES 모듈이다. 외부 의존은 CDN의 three@0.160.0과 Galmuri 글꼴뿐이고, 그림과 소리는 코드로 만든다.
+빌드 도구 없는 ES 모듈이다. 외부 의존은 CDN의 three@0.160.0, Galmuri 글꼴, supabase-js@2.119.0뿐이고, 그림과 소리는 코드로 만든다.
 
 | 파일 | 역할 |
 |---|---|
@@ -9,7 +9,9 @@
 | js/balance.js | 모든 수치의 원본 |
 | js/data.js | 시대, 28종, 건물 8종, 채찍, 딴짓, 대사 |
 | js/sim.js | 규칙 계산. DOM과 THREE에 의존하지 않고 난수를 바꿔 끼울 수 있다 |
-| js/save.js | 저장, 불러오기, 버전 처리 |
+| js/save.js | 이 기기의 저장, 불러오기, 버전 처리 |
+| js/cloud.js | 서버 저장, 충돌 처리, Google 연결 |
+| ../supabase/migrations/20261223090000_whip_jeongwoo_saves.sql | 서버의 `wj_saves` 테이블과 `wj_load`, `wj_save`, `wj_reset` 함수 |
 | js/gfx.js | 렌더러, 재질, 정점 색을 합치는 `Builder`, 파티클 |
 | js/jeongwoo.js, js/looks.js | 이정우 뼈대와 동작 / 얼굴, 시대 옷차림, 종류 소품 |
 | js/palette.js | 시대별 도시 색, 은하 단계 자동 색 |
@@ -47,4 +49,10 @@
 - 탭이 숨겨졌다 돌아오면 경과 시간을 오프라인 공식으로 정산한다.
 - 저장은 10초마다, 그리고 `visibilitychange`와 `pagehide` 때 한다. `savedAt`은 저장한 시각이 아니라 생산을 마지막으로 계산한 시각이다. 숨겨진 탭을 그대로 닫아도 보상이 남는다.
 - 저장을 읽지 못하면 원본을 `whip-jeongwoo-v1-backup`에 남기고 새로 시작한다. 초기화는 확인을 한 번 받은 뒤 저장을 지우고 다시 연다.
+- 서버 저장은 30초마다, 그리고 창을 숨기거나 닫을 때 한다. 게임은 서버를 기다리지 않는다. 서버는 저장 횟수(`rev`)와 기기 식별자(`writer`)로 다른 기기의 저장을 덮어쓰지 않게 막는다. 기기 쪽 기록은 `whip-jeongwoo-cloud`에 둔다.
+- 서버의 진행으로 바꿀 때 이 기기의 진행을 `whip-jeongwoo-v1-backup-cloud`에 남긴다. 저장 형식의 버전이 더 높으면 덮어쓰지 않고 새로고침을 안내한다.
+- **알파판과 정식판은 같은 Supabase 프로젝트와 `wj_saves` 테이블을 쓴다.** 둘 중 하나라도 바꾸면 테스터의 진행이 이어지지 않는다. 저장 형식을 바꿀 때는 옛 저장을 읽을 수 있어야 한다.
+- 로그인 세션은 같은 주소의 다른 게임(운영체제 타이쿤, 규민이 때리기)과 함께 쓴다. 그래서 익명 계정이 있으면 새로 로그인하지 않고 그 계정에 Google을 연결한다.
+- 새 주소에 올릴 때는 Supabase의 Authentication → URL Configuration → Redirect URLs에 그 주소를 먼저 추가한다.
+- 주소에 `?dev`를 붙이면 서버 저장이 꺼진다. 시험할 때 실제 서버에 계정이 쌓이지 않게 하기 위해서다. `?dev&cloud`로 켠다.
 - 주소에 `?dev`를 붙이면 확인용으로 `window.WJ`가 열린다.

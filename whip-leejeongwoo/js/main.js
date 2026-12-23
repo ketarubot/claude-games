@@ -7,12 +7,13 @@ import * as M from './sim.js';
 import { BAL as B } from './balance.js';
 import * as ui from './ui.js';
 import * as store from './save.js';
+import * as cloud from './cloud.js';
 import * as fx from './fx.js';
 import { initAudio, sfx } from './audio.js';
 import { updateSpace } from './space.js';
 import { tickMaterials, trimLooks } from './jeongwoo.js';
 import { swing, updateSwings, hitWord, hitAfro } from './whips.js';
-import { HIT_LINES, SULK_LINES, GRADES, GRADE_COLORS, GIANT, WHIP, WP, wpName, josa } from './data.js';
+import { HIT_LINES, SULK_LINES, GRADES, GRADE_COLORS, GIANT, WHIP, WP, wpName, josa, eraName } from './data.js';
 
 const canvas = document.getElementById('c');
 let renderer;
@@ -56,7 +57,8 @@ ui.init(S, {
   onLookClose() { view.scene.add(fx.group); },
   released(n, g) { village.syncWorkers(S); if (n) sfx('home'); if (n) fx.toast(`${n}명이 집에 갔어요. 문명력 +${M.fmt(g)}`); },
   saved() { save(); },
-  reset() { store.wipe(); location.reload(); },
+  async reset() { store.wipe(); await cloud.wipe(); location.reload(); },
+  google() { cloud.google(); }, signOut() { cloud.signOut(); },
   train(id) { if (M.levelWorker(S, +id)) sfx('buy'); },
   feed(id) { if (M.feedWorker(S, +id)) sfx('meal'); },
   meal() { if (M.serveMeal(S)) servedMeal(); },
@@ -159,4 +161,10 @@ document.addEventListener('visibilitychange', () => { if (document.hidden) save(
 if (saved.savedAt != null) settle((Date.now() - saved.savedAt) / 1000);
 clearTimeout(window.bootTimer); document.getElementById('fail').hidden = true;   // 늦게라도 켜졌으면 실패 화면을 걷는다
 
-if (new URLSearchParams(location.search).has('dev')) window.WJ = { fx, field, rebuild, village, S, M, ui };
+/* 클라우드 저장. 확인용(?dev)으로 열면 실제 서버에 시험 기록이 남지 않게 끈다(?dev&cloud로 켠다) */
+const query = new URLSearchParams(location.search);
+if (!query.has('dev') || query.has('cloud')) {
+  cloud.start({ S, snap: () => JSON.parse(store.pack(S, wall)), parse: o => store.unpack(JSON.stringify(o)).S, replace: store.replace, saveLocal: save, ask: ui.choose, toast: fx.toast, changed: ui.refresh, sum: x => `${eraName(x.era)} · 이정우 ${x.workers.length}명 · 문명력 ${M.fmt(x.power)}` });
+  if (cloud.justLoaded()) fx.toast('서버에 저장된 진행을 불러왔어요.');
+}
+if (query.has('dev')) window.WJ = { cloud, fx, field, rebuild, village, S, M, ui };

@@ -1,7 +1,7 @@
 #!/usr/bin/env node
 /* 헤드리스 Chrome으로 게임을 열어 콘솔 오류를 확인하고 스크린샷을 찍는다. 설치할 패키지는 없다.
-   node tools/smoke.mjs [--size=1280x800] [--mobile] [--path=/whip-leejeongwoo/?dev] [--eval='JS'] [--wait=ms] [--shot=파일] [--slow=배수] [--chrome=크롬 옵션]
-   --eval과 --shot은 여러 번 쓸 수 있고 적은 순서대로 실행한다. 찍고 싶은 시점에 --shot을 끼워 넣는다. --slow=6은 CPU를 6배 늦춘다. 결과가 있으면 출력한다. CHROME 환경 변수로 실행 파일을 바꿀 수 있다. */
+   node tools/smoke.mjs [--size=1280x800] [--mobile] [--path=/whip-leejeongwoo/?dev] [--eval='JS'] [--wait=ms] [--shot=파일] [--slow=배수] [--init=먼저 실행할 JS 파일] [--sleep=ms] [--chrome=크롬 옵션]
+   --eval, --shot, --sleep은 여러 번 쓸 수 있고 적은 순서대로 실행한다. 찍고 싶은 시점에 --shot을 끼워 넣는다. --slow=6은 CPU를 6배 늦춘다. 결과가 있으면 출력한다. CHROME 환경 변수로 실행 파일을 바꿀 수 있다. */
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `=${d}`).split('=').slice(1).join('=');
@@ -34,11 +34,12 @@ try {
   await send('Emulation.setDeviceMetricsOverride', { width: W, height: H, deviceScaleFactor: mobile ? 2 : 1, mobile });
   if (+opt('slow', 1) > 1) await send('Emulation.setCPUThrottlingRate', { rate: +opt('slow', 1) });
   if (mobile) await send('Emulation.setTouchEmulationEnabled', { enabled: true });
+  if (opt('init', '')) await send('Page.addScriptToEvaluateOnNewDocument', { source: fs.readFileSync(opt('init', ''), 'utf8') });
   await send('Page.navigate', { url: `http://127.0.0.1:${srv.address().port}${opt('path', '/whip-leejeongwoo/?dev')}` });
   await sleep(+opt('wait', 2500));
   const snap = async f => { const r = await send('Page.captureScreenshot', { format: 'png' }); fs.writeFileSync(f, Buffer.from(r.result.data, 'base64')); };
   for (const a of args) {                                    // --eval과 --shot은 적은 순서대로 실행한다
-    if (a.startsWith('--shot=')) { await snap(a.slice(7)); continue; } if (!a.startsWith('--eval=')) continue;
+    if (a.startsWith('--shot=')) { await snap(a.slice(7)); continue; } if (a.startsWith('--sleep=')) { await sleep(+a.slice(8)); continue; } if (!a.startsWith('--eval=')) continue;
     const r = await send('Runtime.evaluate', { expression: `(async()=>{${a.slice(7)}})()`, awaitPromise: true, returnByValue: true });
     if (r.result.exceptionDetails) errors.push('eval: ' + (r.result.exceptionDetails.exception?.description || r.result.exceptionDetails.text));
     else if (r.result.result.value !== undefined) console.log(r.result.result.value);

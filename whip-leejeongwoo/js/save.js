@@ -50,4 +50,8 @@ export function load() {
 let off = false;
 /* at: 생산을 마지막으로 계산한 시각. 숨겨진 탭이 저장해도 그동안의 보상이 사라지지 않는다 */
 export function save(S, at) { if (off) return true; try { localStorage.setItem(KEY, pack(S, at)); return true; } catch (_) { return false; } }
+/* 서버에서 받은 진행으로 바꾼다. 있던 진행은 한 벌 남기고, 다시 열 때까지 이 기기의 저장을 멈춘다 */
+export function replace(o) {
+  try { const t = JSON.stringify(o), old = localStorage.getItem(KEY); if (old) localStorage.setItem(KEY + '-backup-cloud', old); localStorage.setItem(KEY, t); if (localStorage.getItem(KEY) !== t) return false; off = true; return true; } catch (_) { return false; }
+}
 export function wipe() { off = true; try { localStorage.removeItem(KEY); } catch (_) { /* 무시 */ } }
