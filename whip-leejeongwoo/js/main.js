@@ -29,6 +29,8 @@ ui.init(S, {
   seat(id) { if (M.buySeat(S, id)) { village.syncPlots(S); village.syncWorkers(S); } },
   assign(id, wp, i) { M.assign(S, id, wp, i); village.syncWorkers(S); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
+  go() { },
+  overseer() { M.buyOverseer(S); },
   auto() { M.autoAssign(S); village.syncWorkers(S); },
 });
 village.setTap((x, y) => { const u = village.unitAt(x, y); if (u) return crack(u); const id = village.plotAt(x, y); if (id) ui.openWorkplace(id); else ui.close(); });
@@ -49,6 +51,7 @@ function react(u, r) {
 /* 시뮬레이션에서 일어난 일을 화면에 보여 준다 */
 const inVillage = () => view === village;
 function onEvent(e) {
+  if (e.t === 'overseer' && inVillage()) { const u = village.unit(e.id), at = village.headAt(e.id); if (u && !u.walk) { u.hit = 0.75; fx.floatText(`삑! +${M.fmt(e.gain)}`, at); } }
   if (e.t === 'bigfish' && inVillage()) {
     const p = village.plotCenter('fishing', 0.6, 3); fx.burst(p, { color: ['#7cc8ea', '#ffffff'], n: 22, up: 5, speed: 2.4 });
     fx.floatText(`대어다! +${M.fmt(e.gain)}`, village.toScreen(p[0], 2.6, p[2]), 'big');

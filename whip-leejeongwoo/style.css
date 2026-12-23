@@ -63,3 +63,10 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #combo.pop b { display: inline-block; animation: pop .22s ease-out; } @keyframes pop { 0% { transform: scale(1.45) rotate(-3deg); } 100% { transform: none; } }
 #combo .bar { margin: 2px 30px 0; }
 @media (max-width: 700px) { #combo { top: 102px; } #toasts { top: 150px; } }
+
+/* ── 아래 탭 ── */
+#nav { position: absolute; left: 50%; bottom: 0; transform: translateX(-50%); display: flex; gap: 4px; padding: 6px 6px calc(6px + env(safe-area-inset-bottom)); width: 100%; max-width: 560px; pointer-events: auto; }
+.tab { position: relative; flex: 1; min-width: 0; min-height: 50px; border: 2px solid var(--line); border-radius: 10px; background: var(--paper); font-size: 12px; padding: 3px 2px; display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 1px; white-space: nowrap; }
+.tab i { font-style: normal; font-size: 19px; line-height: 1.1; } .tab.on { background: var(--line); color: var(--paper); }
+.tab u { position: absolute; right: 3px; top: 3px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; text-decoration: none; padding: 0 4px; }
+.ic { font-size: 26px; width: 38px; text-align: center; flex: none; } #panel h3 { margin: 14px 0 0; font-size: 14px; }

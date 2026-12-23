@@ -20,6 +20,7 @@ export function init(state, actions) {
   $('#ui').prepend(html('<div id="labels"></div>'));
   for (const d of WORKPLACES) { const e = html(`<button class="lab" data-id="${d.id}"></button>`); e.onclick = () => openWorkplace(d.id); $('#labels').append(e); labels[d.id] = e; }
   $('#ui').append(html(`<section id="panel" class="card" hidden><header><h2></h2><button class="btn x" aria-label="닫기">✕</button></header><div class="body"></div></section>`));
+  $('#ui').append(html(`<nav id="nav">${TABS.map(([k, i, n]) => `<button class="tab" data-a="tab:${k}" data-k="${k}"><i>${i}</i>${n}<u hidden></u></button>`).join('')}</nav>`));
   $('#panel .x').onclick = close; $('#ui').addEventListener('click', onAction);
 }
 /* 1초에 10번쯤 부른다 */
@@ -37,8 +38,8 @@ export function combo() {
   el.querySelector('i').style.transform = `scaleX(${Math.max(0, S.rt.comboT / M.comboTime(S))})`;
 }
 /* ── 패널: draw()가 만든 HTML이 바뀔 때만 다시 그린다 ── */
-export function open(title, draw, cls = '') { cur = { title, draw }; sig = ''; const p = $('#panel'); p.hidden = false; p.className = 'card ' + cls; $('#panel .body').scrollTop = 0; redraw(); act.onPanel?.(); }
-export function close() { cur = null; $('#panel').hidden = true; act.onPanel?.(); }
+export function open(title, draw, cls = '') { cur = { title, draw }; sig = ''; const p = $('#panel'); p.hidden = false; p.className = 'card ' + cls; $('#panel .body').scrollTop = 0; redraw(); act.onPanel?.(); marks(); }
+export function close() { cur = null; $('#panel').hidden = true; act.onPanel?.(); marks(); }
 export const isOpen = () => !!cur;
 export function redraw() {
   if (!cur) return; const h = cur.draw(); $('#panel h2').textContent = typeof cur.title === 'function' ? cur.title() : cur.title;
@@ -50,7 +51,23 @@ export function onAction(e) {                                 // data-a="이름:
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const [k, ...a] = b.dataset.a.split(':'); (ACT[k] || act[k])?.(...a); redraw(); refresh();
 }
-const ACT = {};
+const TABS = [['village', '🏘️', '마을'], ['up', '⬆️', '강화']];
+const PANELS = { up: openUpgrades };
+let tab = 'village';
+const ACT = {
+  tab(k) { if (PANELS[k]) { if (cur?.tab === k) close(); else { PANELS[k](); cur.tab = k; } } else { close(); act.go(k); tab = k; } marks(); },
+};
+export const badge = (k, n) => { const u = $(`.tab[data-k="${k}"] u`); if (u) { u.hidden = !n; u.textContent = n || ''; } };
+export function marks() { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', cur?.tab ? b.dataset.k === cur.tab : b.dataset.k === tab)); }
+/* ── 강화 ── */
+const line = (icon, name, desc, btn) => `<div class="wk"><span class="ic">${icon}</span><div class="i"><b>${name}</b><br>${desc}</div>${btn}</div>`;
+function openUpgrades() {
+  open('강화', () => {
+    const o = S.overseer, at = n => (B.overseer.from - B.overseer.per * n).toFixed(1);
+    return line('📯', `감독관 ${o ? 'Lv.' + o : ''}`, `${o ? `딴짓 ${at(o)}초 만에 자동으로 깨워요.` : '오래 딴짓하는 이정우를 자동으로 깨워요.'} 콤보는 없어요.${o < B.overseer.max ? `<br><span class="dim">다음: ${at(o + 1)}초</span>` : ''}`, costBtn('overseer', o ? '강화' : '고용', M.overseerCost(S)))
+      + '<h3>일터</h3>' + WORKPLACES.filter(d => M.wpOpen(S, d.id)).map(d => line(d.icon, `${d.name} Lv.${S.wp[d.id].lv}`, `<span class="dim">${fxText(d.id)}</span>`, costBtn('wpLv:' + d.id, '강화', M.wpLvCost(S, d.id)))).join('');
+  });
+}
 
 /* ── 이정우 카드 ── */
 export const face = (w, cls = '') => `<img class="face ${cls}" style="border-color:${GRADE_COLORS[w.grade]}" src="${portrait(w, S.era)}" alt="">`;
