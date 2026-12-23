@@ -96,6 +96,9 @@ const invest = (S, l, c) => { if (!pay(S, c)) return false; l.spent = cap(l.spen
 export const buyWpLv = (S, n) => { const l = lotAt(S, n); return !!l && invest(S, l, wpLvCost(S, n)) && !!++l.lv; };
 export const buySeat = (S, n) => { const l = lotAt(S, n); return !!l && invest(S, l, seatCost(S, n)) && !!l.seats.push(null); };
 export const levelWorker = (S, id) => { const w = workerById(S, id); return !!w && pay(S, workerLvCost(S, w)) && !!++w.lv; };
+/* 도시락 먹이기. 한도보다 비싸지면 문명력으로만 올릴 수 있다 */
+export const feedCost = w => cap(Math.ceil(B.feed.base * B.feed.growth ** w.lv));
+export const feedWorker = (S, id) => { const w = workerById(S, id); return !!w && payLunch(S, feedCost(w)) && !!++w.lv; };
 export const buyOverseer = S => pay(S, overseerCost(S)) && !!++S.overseer;
 
 /* ── 도시: 확장과 건설 ── */

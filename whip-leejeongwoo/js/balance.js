@@ -47,6 +47,7 @@ export const BAL = {
   lunch: { start: 10, hall: 1, per: 0.5, max: 6, from: ['farm', 'fishing'], cap: 30, capPer: 10 },
   /* 새참: mul배로 sec초, 이어서 max초까지. 일하는 이정우 per명마다 도시락 1개 */
   meal: { mul: 1.5, sec: 120, max: 600, per: 4, min: 3 },
+  feed: { base: 3, growth: 1.2 },               // 도시락을 먹여 레벨 올리기
 
   slack: {
     out: 0.25, every: [4, 7], self: [25, 40], maxBase: 1, perWorkers: 6, max: 4,

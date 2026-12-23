@@ -85,11 +85,12 @@ function openBag() {
       + (bag.length ? `<div class="grid">${bag.map(cell).join('')}</div>` : '<p class="dim">보관함이 비었어요. 들판에서 낚아채 오세요.</p>') + (work.length ? `<h3>일하는 중 ${work.length}명</h3><div class="grid">${work.map(cell).join('')}</div>` : '') + `<div class="row foot"><button class="btn" data-a="auto">자동 배치<br><small>도시 전체</small></button><button class="btn" data-a="sendAll" ${junk().length ? '' : 'disabled'}>한꺼번에 보내기<br><small>변이 없는 일반·희귀 ${junk().length}명</small></button></div>`;
   });
 }
+const feedBtn = w => { const c = M.feedCost(w), far = c > M.lunchCap(S); return `<button class="btn" data-a="feed:${w.id}" ${c <= S.lunch ? '' : 'disabled'}>도시락 먹이기 <small>${far ? '너무 배불러요' : '레벨 +1'}</small><br><b>🍱 ${M.fmt(c)}</b></button>`; };
 function detail(w) {
   const at = M.placed(S).get(w.id);
   return `<button class="btn" data-a="sel:">← 목록</button>
     <div class="det">${face(w)}<div>${grade(w)}<h2>${workerName(w)}</h2><div class="dim">${JOBS[SP[w.sp].job]} 직업 · Lv.${w.lv}<br>초당 ${M.fmt(M.workerBase(w))}${at ? ` · ${wpName(at.type, S.era)}에서 일하는 중` : ''}</div></div></div><p>“${SP[w.sp].line}”</p>
-    <div class="row">${costBtn('train:' + w.id, `레벨 올리기 <small>생산량 +${pct(B.worker.perLv)}p</small>`, M.workerLvCost(S, w), 'go')}</div>
+    <div class="row">${costBtn('train:' + w.id, `레벨 올리기 <small>생산량 +${pct(B.worker.perLv)}p</small>`, M.workerLvCost(S, w), 'go')}${feedBtn(w)}</div>
     <div class="row" style="margin-top:8px"><button class="btn" data-a="lock:${w.id}">${w.lock ? '🔒 잠금 풀기' : '🔓 잠그기'}</button><button class="btn" data-a="send:${w.id}" ${w.lock ? 'disabled' : ''}>집에 보내기<br><small>문명력 +${M.fmt(M.releaseValue(w))}</small></button></div>`;
 }
 /* ── 집에 보내기 ── */
