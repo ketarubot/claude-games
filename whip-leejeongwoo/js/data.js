@@ -64,6 +64,9 @@ export const josa = (w, a = '을', b = '를') => { const c = w.charCodeAt(w.leng
 export const WP = Object.fromEntries(WORKPLACES.map(w => [w.id, w]));
 /* 시대에 맞는 건물 이름. names는 해금 시대부터 차례로 있고, 은하 단계는 마지막 이름을 쓴다 */
 export const wpName = (type, era) => { const d = WP[type]; return d.names[Math.max(0, Math.min(d.names.length - 1, era - d.era))]; };
+/* 도시 회관의 시대별 이름 */
+const HALL_NAMES = ['족장 움집', '촌장댁', '대신전', '왕성', '시청', '종합 청사', '우주 본부', '은하 의회'];
+export const hallName = era => HALL_NAMES[Math.min(era, HALL_NAMES.length - 1)];
 
 export const WHIPS = [
   { id: 'vine', name: '덩굴 채찍', era: 0, color: '#4caf50', trail: '#8be78f', ability: '없음' },
