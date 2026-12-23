@@ -6,7 +6,7 @@ const HALF = [PI / 2, 0, 0], SIDE = [0, 0, PI / 2];
 /* 앞쪽 물. deep 바깥, light 안쪽 */
 const pond = (b, st, deep, light, how = 'add') => { const w = [3.6, 4.4, 4.45, 4.5][st]; b.add(cyl(1, 1, 0.1, 28), deep, [0, 0.1, 3.05], [0, 0, 0], [w, 1, st ? 1.15 : 0.95]); b[how](cyl(1, 1, 0.1, 28), light, [0.3, 0.115, 3], [0, 0, 0], [w - 1, 1, 0.7]); };
 const rods = (b, n, rod, bob, line = '#ffffff') => each(n, x => { b.add(cyl(0.02, 0.035, 2, 5), rod, [x, 1.55, SEAT_Z + 1.25], [0.95, 0, 0]).add(cyl(0.008, 0.008, 1.9, 4), line, [x, 1.15, SEAT_Z + 2.05]).glow(sph(0.09, 7, 5), bob, [x, 0.2, SEAT_Z + 2.05]); });
-const fish = (b, m, x, y, z, k = 1, r = 0) => b.add(sph(0.2, 7, 4), m, [x, y, z], [0, 0, r], [k * 1.6, k * 0.75, k * 0.45]).add(cone(0.15, 0.24, 4), m, [x - Math.cos(r) * 0.4 * k, y - Math.sin(r) * 0.4 * k, z], [0, 0, r - PI / 2], [k, k, k * 0.4]);
+const fish = (b, m, x, y, z, k = 1, r = 0) => b.add(sph(0.2, 6, 4), m, [x, y, z], [0, 0, r], [k * 1.6, k * 0.75, k * 0.45]).add(cone(0.15, 0.24, 4), m, [x - Math.cos(r) * 0.4 * k, y - Math.sin(r) * 0.4 * k, z], [0, 0, r - PI / 2], [k, k, k * 0.4]);
 const hung = (b, m, x, y, z, k = 1) => b.add(sph(0.2, 8, 6), m, [x, y, z], [0, 0, 0], [0.55 * k, 1.5 * k, 0.4 * k]).add(cone(0.15, 0.24, 4), m, [x, y - 0.35 * k, z], [0, 0, 0], k);
 /* 앞에 (x, z), 길이 l의 배 */
 const hull = (b, m, x, y, z, k, deck = '#e9cf96') => b.add(sph(0.5, 12, 6), m, [x, y, z], [0, 0, 0], [3 * k, 0.9 * k, 1.25 * k]).add(box(2.3, 0.1, 0.78), deck, [x, y + 0.24 * k, z], [0, 0, 0], k);
