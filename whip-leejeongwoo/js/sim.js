@@ -9,8 +9,8 @@ const cap = v => Number.isFinite(v) ? Math.min(v, B.max) : B.max;
 export const newBuilding = type => ({ type, lv: 0, seats: [null], spent: 0 });
 export function newState() {
   const S = {
-    v: 2, power: B.start, lunch: B.lunch.start, total: 0, era: 0, nextId: 1, workers: [], city: { ext: 0, outer: 0, lots: Array(B.city.lots).fill(null) }, whip: 'vine', whips: { vine: 0 }, overseer: 0, dex: {},
-    stats: { catches: 0, throws: 0, hits: 0, wrong: 0, bestCombo: 0, time: 0 }, settings: { mute: false, shake: true, flash: true },
+    v: 2, power: B.start, lunch: B.lunch.start, meal: 0, total: 0, era: 0, nextId: 1, workers: [], city: { ext: 0, outer: 0, lots: Array(B.city.lots).fill(null) }, whip: 'vine', whips: { vine: 0 }, overseer: 0, dex: {},
+    stats: { catches: 0, throws: 0, hits: 0, wrong: 0, bestCombo: 0, time: 0 }, settings: { mute: false, shake: true, flash: true, autoMeal: false },
   };
   S.city.lots[0] = newBuilding('farm');
   return initRt(S);
@@ -57,10 +57,15 @@ export function lunchRate(S, full = false, type = null) {
 /* 한도를 넘게 갖고 있으면 줄이지는 않는다 */
 export function addLunch(S, n) { const old = S.lunch; S.lunch = Math.max(old, Math.min(lunchCap(S), old + n)); return S.lunch - old; }
 export function payLunch(S, n) { if (!(S.lunch >= n)) return false; S.lunch -= n; return true; }
+/* 새참: 잠시 도시 전체 생산량이 오른다. 시간이 넘쳐 버려질 때는 쓰지 않는다 */
+export const mealCost = S => Math.max(B.meal.min, Math.ceil(placed(S).size / B.meal.per));
+export const mealFull = S => S.meal + B.meal.sec > B.meal.max;
+export const canMeal = S => !mealFull(S) && placed(S).size > 0 && S.lunch >= mealCost(S);
+export function serveMeal(S) { if (!canMeal(S) || !payLunch(S, mealCost(S))) return false; S.meal += B.meal.sec; return true; }
 /* 딴짓하거나 삐졌을 때 일하는 속도 */
 const idleMul = (S, id) => S.rt.slack[id] ? B.slack.out : S.rt.sulk[id] > 0 ? B.slack.sulkOut : 1;
 export const globalMul = S => (1 + effect(S, 'lab')) * (1 + B.city.outerBonus * S.city.outer) * (1 + B.dex * Object.keys(S.dex).length);
-/* full: 딴짓과 가속을 뺀 기본 생산량 */
+/* full: 딴짓, 가속, 새참을 뺀 기본 생산량 */
 export function rate(S, full = false) {
   let t = 0;
   eachSeat(S, (w, l) => {
@@ -68,6 +73,7 @@ export function rate(S, full = false) {
     if (!full) { const k = idleMul(S, w.id); r *= k === 1 && S.rt.boost[w.id] > 0 ? B.slack.boostMul : k; }
     t += r;
   });
+  if (!full && S.meal > 0) t *= B.meal.mul;
   return cap(t * globalMul(S));
 }
 export function gain(S, v) { v = Math.max(0, cap(v)); S.power = cap(S.power + v); S.total = cap(S.total + v); return v; }
@@ -271,7 +277,8 @@ export function whipHit(S, id) {
 /* ── 시간 진행. 반환: 화면에 알릴 사건 목록 ── */
 export function tick(S, dt) {
   const R = S.rt, ev = [];
-  S.stats.time += dt; gain(S, rate(S) * dt); addLunch(S, lunchRate(S) / 60 * dt);
+  S.stats.time += dt; gain(S, rate(S) * dt); addLunch(S, lunchRate(S) / 60 * dt); S.meal = Math.max(0, S.meal - dt);
+  if (S.settings.autoMeal && S.lunch >= lunchCap(S) && serveMeal(S)) ev.push({ t: 'meal' });
   for (const k of ['sulk', 'boost']) for (const id in R[k]) if ((R[k][id] -= dt) <= 0) delete R[k][id];
   if (R.comboT > 0 && (R.comboT -= dt) <= 0) { R.combo = 0; ev.push({ t: 'comboEnd' }); }
   const watch = S.overseer ? B.overseer.from - B.overseer.per * S.overseer : Infinity;

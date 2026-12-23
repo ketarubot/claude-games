@@ -31,6 +31,7 @@ export function unpack(text) {
     C.lots = C.lots.map((_, i) => { const p = o.city.lots[i]; return i < M.lotCount(S) && p && WP[p.type] ? building(p.type, p) : null; });
   }
   S.lunch = 'lunch' in o ? num(o.lunch, 0, 1e4) : M.lunchCap(S);   // 도시락이 없던 때의 저장은 가득 채워 준다
+  S.meal = num(o.meal, 0, B.meal.max);
   for (const id in o.whips || {}) if (WHIP[id]) S.whips[id] = int(o.whips[id], 0, id === 'blackhole' ? 1e4 : B.whip.max);
   if (S.whips[o.whip] !== undefined) S.whip = o.whip;
   for (const k in o.dex || {}) { const [a, b] = k.split(':'); if (a === 'size' ? SIZES[b] : SP[a] && b in COLORS) S.dex[k] = 1; }

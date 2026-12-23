@@ -177,6 +177,8 @@ export function changeClothes(S) {
   [extra.hall, ...plots].forEach((p, i) => { if (p) { p.pop = -0.5 - i * 0.08; p.from = 0.7; p.g.scale.y = 0.7; } });
   let i = 0; for (const u of units.values()) { u.change = 0.25 + (i++ % 12) * 0.05; }
 }
+/* 새참: 일하던 이정우들이 잠깐 도시락을 먹는다 */
+export function serveMeal(S) { let i = 0; for (const u of units.values()) if (!S.rt.slack[u.id] && !(S.rt.sulk[u.id] > 0)) u.eat = 2.6 + (i++ % 7) * 0.12; }
 export function syncWorkers(S) {
   const at = placed(S);
   for (const [id, u] of units) if (!at.has(id)) { u.j.dispose(); units.delete(id); }
@@ -195,10 +197,11 @@ function updateUnits(dt, S) {
     const sl = R.slack[u.id], sulk = R.sulk[u.id] > 0, k = sl && SLACKS[sl.kind];
     const g = u.j.g, dx = u.x - g.position.x, dz = u.z - g.position.z, d = Math.hypot(dx, dz);
     if (u.walk && d > 0.05) { const v = Math.min(d, 6 * dt); g.position.x += dx / d * v; g.position.z += dz / d * v; g.position.y = 0; g.rotation.y = Math.atan2(dx, dz); u.j.setPose('walk'); }
-    else { if (u.walk) { u.walk = false; g.position.set(u.x, 0, u.z); } g.position.y = lift[u.wp] || 0; g.rotation.y = 0; u.j.setPose(u.hit > 0 ? 'hit' : sl ? sl.kind : sulk ? 'sulk' : u.wp); }
+    else { if (u.walk) { u.walk = false; g.position.set(u.x, 0, u.z); } g.position.y = lift[u.wp] || 0; g.rotation.y = 0; u.j.setPose(u.hit > 0 ? 'hit' : sl ? sl.kind : sulk ? 'sulk' : u.eat > 0 ? 'lunch' : u.wp); }
+    if (u.eat > 0) u.eat -= dt;
     if (u.change > 0 && (u.change -= dt) <= 0) { const k = u.j.scale; u.j.setEra(S.era); u.hit = 0.75; burst([g.position.x, 1.1 * k, g.position.z + 0.4 * k], { color: ['#ffffff', '#f1ece2', '#ffe9a8'], n: 9, up: 1.2, speed: 1.6, g: -0.6, life: 0.8, size: 2.6 * k, spread: 1.1 * k }); }
     if (u.hit > 0) u.hit -= dt;
-    u.j.icon(u.hit > 0 || u.walk ? null : sl ? (sl.kind === 'phone' && S.era < 4 ? k.old : k.icon) : sulk ? '💢' : null);
+    u.j.icon(u.hit > 0 || u.walk ? null : sl ? (sl.kind === 'phone' && S.era < 4 ? k.old : k.icon) : sulk ? '💢' : u.eat > 0 ? '🍱' : null);
     if (SPARK[u.j.w.color] && Math.random() < dt * 0.9) sparkle(u.j);
     u.j.update(dt, R.boost[u.id] > 0 ? 1.9 : 1);
   }

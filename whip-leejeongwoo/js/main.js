@@ -58,6 +58,7 @@ ui.init(S, {
   saved() { save(); },
   reset() { store.wipe(); location.reload(); },
   train(id) { if (M.levelWorker(S, +id)) sfx('buy'); },
+  meal() { if (M.serveMeal(S)) servedMeal(); },
   overseer() { if (M.buyOverseer(S)) sfx('buy'); },
   auto() { M.autoAssign(S); village.syncWorkers(S); sfx('put'); },
 });
@@ -87,6 +88,7 @@ village.scene.add(fx.group);
 const pick = a => a[Math.floor(Math.random() * a.length)];
 /* 채찍질: 판정은 바로 하고, 반응은 채찍이 닿는 순간 보여 준다 */
 function crack(u) {
+  if (u.eat > 0 && !S.rt.slack[u.id]) return;                // 새참을 먹는 중에는 때리지 않는다
   const r = M.whipHit(S, u.id); if (!r) return;
   const p = u.j.g.position, k = u.j.scale;
   swing(village.scene, S.whip, S.whips[S.whip], [p.x, p.y + 1.5 * k, p.z + 0.3 * k], () => { react(u, r); if (r.ok) chainNext(u); }, 0.8 + k * 0.25);
@@ -105,7 +107,9 @@ function react(u, r) {
 }
 /* 시뮬레이션에서 일어난 일을 화면에 보여 준다 */
 const inVillage = () => view === village;
+function servedMeal() { village.serveMeal(S); sfx('meal'); fx.toast(`🍱 새참 시간! 생산량이 ×${B.meal.mul}로 올라요.`); }
 function onEvent(e) {
+  if (e.t === 'meal') { village.serveMeal(S); if (inVillage()) sfx('meal'); }
   if (e.t === 'overseer' && inVillage()) { const u = village.unit(e.id), at = village.headAt(e.id); if (u && !u.walk) { sfx('whistle'); u.hit = 0.75; fx.floatText(`삑! +${M.fmt(e.gain)}`, at); } }
   if (e.t === 'bigfish' && inVillage()) {
     const n = S.city.lots.findIndex(l => l?.type === 'fishing' && l.seats.some(x => x != null)); if (n < 0) return;

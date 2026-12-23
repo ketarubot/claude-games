@@ -14,7 +14,7 @@ const labels = [], more = {};
 export function init(state, actions) {
   S = state; act = actions;
   $('#ui').append(html(`<div id="top">
-    <div id="lt"><div id="power" class="card"><div class="n"><span id="pw">0</span><small>문명력</small></div><div class="r" id="pr"></div><div class="l" id="lu"></div></div><button class="btn" id="gear" data-a="settings" aria-label="설정">⚙️</button></div>
+    <div id="lt"><div id="power" class="card"><div class="n"><span id="pw">0</span><small>문명력</small></div><div class="r" id="pr"></div><div class="l" id="lu"></div></div><button class="btn" id="gear" data-a="settings" aria-label="설정">⚙️</button><span id="ml" hidden></span></div>
     <div id="era" class="card"><div class="t"><b id="en"></b><span id="ep"></span></div><div class="bar"><i id="eb"></i></div><button class="btn go" id="eg"></button></div>
   </div>`));
   $('#ui').append(html('<div id="combo" hidden><b></b><div class="bar"><i></i></div></div>'));
@@ -30,12 +30,14 @@ export function init(state, actions) {
   tb.addEventListener('pointerup', () => act.throwIt()); tb.addEventListener('pointercancel', () => act.throwCancel()); tb.addEventListener('contextmenu', e => e.preventDefault());
   $('#panel .x').onclick = close; $('#ui').addEventListener('click', onAction);
 }
+const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
 const setHtml = (e, t) => { if (e._t !== t) e.innerHTML = e._t = t; };
 /* 1초에 10번쯤 부른다 */
 export function refresh() {
   const c = M.eraCost(S), k = Math.min(1, S.power / c);
   $('#pw').textContent = M.fmt(S.power); $('#pr').textContent = `초당 +${M.fmt(M.rate(S))}`;
   setHtml($('#lu'), `🍱 <b>${Math.floor(S.lunch)}</b>/${M.lunchCap(S)} <small>${S.lunch >= M.lunchCap(S) ? '가득 참' : `분당 +${M.lunchRate(S).toFixed(1)}`}</small>`);
+  const ml = $('#ml'); ml.hidden = !(S.meal > 0); setHtml(ml, `🍱 새참 ×${B.meal.mul} <b>${clock(S.meal)}</b>`);
   $('#en').textContent = eraName(S.era); $('#ep').textContent = `${Math.floor(k * 100)}%`; $('#eb').style.transform = `scaleX(${k})`;
   const b = $('#eg'); b.textContent = `${eraName(S.era + 1).replace('은하 문명', '은하')}로 · ${M.fmt(c)}`; b.disabled = k < 1; combo(); redraw();
 }
@@ -157,6 +159,12 @@ function expandLine() {
   const desc = o ? `은하 외곽을 넓혀요. 도시 생산량 +${pct(B.city.outerBonus)}p<br><span class="dim">지금 +${pct(B.city.outerBonus * S.city.outer)}</span>` : '새 터가 하나 열려요.';
   return line('🏛️', `도시 확장 <small class="dim">터 ${M.lotCount(S)}/${B.city.lots}</small>`, wait ? `<span class="dim">${eraName(x.era)}가 되면 더 넓힐 수 있어요.</span>` : desc, wait ? '' : costBtn('expand', '확장', x.cost, 'go'));
 }
+/* 새참 돌리기와 자동 새참 */
+function mealLine() {
+  const c = M.mealCost(S), on = S.settings.autoMeal, full = M.mealFull(S);
+  return line('🍱', '새참 돌리기', `${B.meal.sec / 60}분 동안 도시 생산량 ×${B.meal.mul}<br><span class="dim">${S.meal > 0 ? `남은 시간 ${clock(S.meal)} · ` : ''}${full ? '더 늘릴 수 없어요' : `${B.meal.max / 60}분까지 늘어나요`}</span>`, `<button class="btn go" data-a="meal" ${M.canMeal(S) ? '' : 'disabled'}>돌리기<br><b>🍱 ${c}</b></button>`)
+    + `<button class="wk sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-a="toggle:autoMeal"><span class="i"><b>자동 새참</b><br><span class="dim">도시락이 가득 차면 저절로 돌려요</span></span><u>${on ? '켜짐' : '꺼짐'}</u></button>`;
+}
 const lots = () => { const r = []; M.eachLot(S, (l, n) => r.push([l, n])); return r; };
 function openUpgrades() {
   open('강화', () => {
@@ -245,7 +253,7 @@ export function placeLabels(at, cell) {
 export function openHall() {
   open(`🏛️ ${hallName(S.era)}`, () => {
     const n = M.lotCount(S), l = lots(), seat = l.reduce((a, [b]) => a + b.seats.length, 0), empty = n - l.length;
-    return `<div class="facts"><div><b>${n}</b><small>터</small></div><div><b>${l.length}</b><small>건물</small></div><div><b>${M.placed(S).size}/${seat}</b><small>일하는 이정우</small></div></div>${empty ? `<p>빈 터가 ${empty}곳 있어요. 붉은 ‘짓기’를 눌러 건물을 지어 보세요.</p>` : ''}` + expandLine()
+    return `<div class="facts"><div><b>${n}</b><small>터</small></div><div><b>${l.length}</b><small>건물</small></div><div><b>${M.placed(S).size}/${seat}</b><small>일하는 이정우</small></div></div>${empty ? `<p>빈 터가 ${empty}곳 있어요. 붉은 ‘짓기’를 눌러 건물을 지어 보세요.</p>` : ''}` + expandLine() + mealLine()
       + `<p class="dim" style="margin-top:10px">${n < B.city.lots ? '시대가 바뀔 때마다 터가 하나씩 저절로 늘고, 시대마다 한 번씩 더 넓힐 수 있어요.' : '터는 모두 열렸어요. 은하 단계마다 외곽을 한 번씩 넓힐 수 있어요.'}</p>` + '<button class="btn wide" data-a="auto">자동 배치 (도시 전체)</button>';
   });
 }

@@ -54,6 +54,7 @@ Object.assign(POSES, {
   phone(p, r, t, j) { p.armR.rotation.x = -1.35; p.armR.rotation.z = -0.45; p.armL.rotation.x = -1.2; p.armL.rotation.z = 0.5 + abs(sin(t * 6)) * 0.12; p.head.rotation.x = 0.36; p.legL.rotation.z = -0.16; p.legR.rotation.z = 0.16; j.hold('phone'); },
   dance(p, r, t) { const b = sin(t * 7), s = sin(t * 3.5); r.position.y = abs(b) * 0.17; r.rotation.z = s * 0.17; r.position.x = s * 0.15; p.armL.rotation.z = s > 0 ? -2.7 : -0.6; p.armR.rotation.z = s > 0 ? 0.6 : 2.7; p.legL.rotation.z = -0.22; p.legR.rotation.z = 0.22; p.head.rotation.z = -s * 0.25; },
   chat(p, r, t) { r.rotation.y = -0.85; p.armR.rotation.x = -1.3 + sin(t * 8) * 0.35; p.armR.rotation.z = 0.3; p.armL.rotation.x = -0.9 + sin(t * 6 + 1) * 0.3; p.head.rotation.x = sin(t * 9) * 0.09; p.head.rotation.z = sin(t * 2.2) * 0.16; },
+  lunch(p, r, t, j) { POSES.snack(p, r, t, j); j.hold('lunch'); },
   snack(p, r, t, j) { sit(p, r); const k = max0(sin(t * 3.2)); p.armR.rotation.x = -1.3 - k * 0.85; p.armR.rotation.z = -0.5; p.armL.rotation.x = -0.6; p.head.rotation.x = 0.05 + sin(t * 14) * 0.05 * (1 - k); j.hold('snack'); },
   /* 화들짝: pt는 자세를 시작한 뒤 지난 시간 */
   hit(p, r, t, j) {
@@ -68,6 +69,7 @@ function sit(p, r) { r.position.y = -0.42; p.legL.rotation.x = p.legR.rotation.x
 const HELD = {
   phone: b => { b.add(box(0.26, 0.42, 0.05), '#22262e').glow(box(0.21, 0.34, 0.02), '#8fd8ff', [0, 0, 0.026]); },
   slate: b => b.add(box(0.32, 0.44, 0.09), '#8f8a82').add(box(0.2, 0.03, 0.02), '#5e5953', [0, 0.1, 0.05]).add(box(0.14, 0.03, 0.02), '#5e5953', [-0.03, 0, 0.05]).add(box(0.18, 0.03, 0.02), '#5e5953', [0, -0.1, 0.05]),
+  lunch: b => b.add(box(0.36, 0.13, 0.28), '#c0392b', [0, 0, 0.04]).add(box(0.15, 0.05, 0.22), '#fffdf3', [-0.08, 0.07, 0.04]).add(box(0.13, 0.05, 0.1), '#ffd23f', [0.08, 0.07, -0.02]).add(box(0.13, 0.05, 0.1), '#6fbf4a', [0.08, 0.07, 0.1]),
   snack: b => b.add(capsule(0.1, 0.16), '#a4456b', [0, 0, 0], [0.4, 0, 0.5]).add(sph(0.1, 8, 6), '#ffd66b', [0.07, 0.12, 0.04]),
 };
 const heldCache = {};
@@ -180,7 +182,7 @@ export class Jeongwoo {
   }
   hold(k) {
     if (k === 'phone' && this.era < 4) k = 'slate';         // 산업시대 전에는 돌판
-    if (this.itemK !== k) { this.item?.removeFromParent(); this.item = (heldCache[k] ||= (() => { const b = new Builder(); HELD[k](b); return b.build(); })()).clone(); this.item.traverse(o => { o.userData.shared = true; }); this.itemK = k; this.item.position.set(0, -0.58, 0.1); this.item.rotation.x = k === 'snack' ? 1.2 : 0.9; this.p.armR.add(this.item); }
+    if (this.itemK !== k) { this.item?.removeFromParent(); this.item = (heldCache[k] ||= (() => { const b = new Builder(); HELD[k](b); return b.build(); })()).clone(); this.item.traverse(o => { o.userData.shared = true; }); this.itemK = k; this.item.position.set(0, -0.58, 0.1); this.item.rotation.x = k === 'snack' || k === 'lunch' ? 1.2 : 0.9; this.p.armR.add(this.item); }
     this.item.visible = true;
   }
   /* 머리 위 높이(월드) */

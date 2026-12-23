@@ -45,6 +45,8 @@ export const BAL = {
 
   /* 도시락(개). 분당 생산 = 회관 + 자리마다 per × 등급 × 직업 × 건물 레벨, 농장과 낚시터는 합쳐서 max까지 */
   lunch: { start: 10, hall: 1, per: 0.5, max: 6, from: ['farm', 'fishing'], cap: 30, capPer: 10 },
+  /* 새참: mul배로 sec초, 이어서 max초까지. 일하는 이정우 per명마다 도시락 1개 */
+  meal: { mul: 1.5, sec: 120, max: 600, per: 4, min: 3 },
 
   slack: {
     out: 0.25, every: [4, 7], self: [25, 40], maxBase: 1, perWorkers: 6, max: 4,

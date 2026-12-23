@@ -34,6 +34,7 @@ const SFX = {
   buy() { tone(784, 0.08, { type: 'triangle', vol: 0.2 }); tone(1175, 0.16, { type: 'triangle', vol: 0.2, at: 0.07 }); noise(0.05, { type: 'highpass', f: 6000, vol: 0.06, at: 0.07 }); },
   put() { tone(330, 0.09, { type: 'triangle', vol: 0.26, to: 440 }); noise(0.05, { f: 900, vol: 0.2 }); },
   swoosh() { noise(0.26, { f: 500, to: 2600, q: 1.6, vol: 0.45, a: 0.12 }); },
+  meal() { arp([659, 784, 988, 1319], 0.08, 0.22, { type: 'triangle', vol: 0.18 }); },
   miss() { tone(392, 0.14, { type: 'triangle', vol: 0.18, to: 330 }); tone(294, 0.24, { type: 'triangle', vol: 0.18, to: 196, at: 0.14 }); },
   /* 등급이 높을수록 음이 많고 높다 */
   caught(grade, special) { arp(NOTE.filter((_, i) => i % 2 === 0).slice(0, 2 + grade), 0.075, 0.2, { type: 'triangle', vol: 0.2 }); if (grade >= 3 || special) arp([1568, 2093, 2637, 3136], 0.06, 0.3, { vol: 0.08, at: 0.2 + grade * 0.05 }); },
