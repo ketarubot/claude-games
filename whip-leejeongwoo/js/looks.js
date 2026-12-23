@@ -27,8 +27,7 @@ const HAIRS = {
     b.add(dome(0.54, 14, 7, PI * 0.5), HAIR, [0, 0.45, -0.05], [-0.28, 0, 0]);
     for (let i = 0; i < 15; i++) { const a = i / 15 * PI * 2, u = 0.5 + (i % 3) * 0.32, f = Math.cos(a) > 0.5; b.add(cone(0.15, 0.42, 5), i % 4 ? HAIR : '#3a2c25', [Math.sin(a) * 0.45 * Math.sin(u + 0.4), 0.5 + (f ? 0.36 : 0.12) + Math.cos(u) * 0.28, Math.cos(a) * 0.4 * Math.sin(u + 0.4) - 0.06], [Math.cos(a) * (f ? 0.7 : 1.2), 0, -Math.sin(a) * 1.2]); }
   },
-  band(b) { HAIRS.neat(b); },
-  /* 모자 아래로 보이는 옆머리만 */
+  /* 머리를 다 덮는 모자(소품의 full)를 쓸 때: 모자 아래 옆머리만 */
   under(b) { b.add(dome(0.515, 14, 6, PI * 0.5), HAIR, [0, 0.42, -0.05], [-0.34, 0, 0], [1.01, 0.96, 0.98]); },
 };
 
@@ -115,7 +114,7 @@ export const outfitOf = gen => OUTFITS[Math.min(gen, OUTFITS.length - 1)];
 export function drawLook(B, sp, era) {
   const o = outfitOf(era), p = PROPS[sp] || {};
   face(B.head); o.face?.(B.head, era);
-  o.hair(B.head); if (!p.hat) o.hat?.(B.head, era); else o.noHat?.(B.head, era); p.hat?.(B.head, era);
+  (p.full ? HAIRS.under : o.hair)(B.head, era); if (!p.hat) o.hat?.(B.head, era); else o.noHat?.(B.head, era); p.hat?.(B.head, era);
   o.torso(B.torso, era); p.torso?.(B.torso, era);
   for (const [k, s] of [['L', -1], ['R', 1]]) { o.arm(B['arm' + k], s, era); p['arm' + k]?.(B['arm' + k], era); o.leg(B['leg' + k], s, era); }
 }
@@ -124,3 +123,30 @@ export const hasHelmet = (sp, era) => !!outfitOf(era).helmet && !PROPS[sp]?.hat;
 
 /* ── 종류 소품 ── */
 export const PROPS = {};
+/* 손에 드는 막대: 팔을 내리면 앞을 향하고, 팔을 들면 위를 향한다. z0은 손 뒤로 나온 길이 */
+const Hy = -0.52;
+const stick = (b, len, r, c, z0 = -0.2) => b.add(cyl(r, r, len, 7), c, [0, Hy, z0 + len / 2], [PI / 2, 0, 0]);
+const Z = [PI / 2, 0, 0];
+
+/* 석기 */
+PROPS.berry = {                                             // 열매 바구니
+  armL: b => { b.add(cyl(0.27, 0.19, 0.28, 11), '#a9743c', [0, -0.72, 0.08]).add(torus(0.27, 0.035, 14), '#7d5228', [0, -0.58, 0.08], Z).add(torus(0.24, 0.025, 12, PI), '#7d5228', [0, -0.58, 0.08]); for (let i = 0; i < 7; i++) b.add(sph(0.085, 7, 5), i % 3 ? '#d8324a' : '#7a3bc4', [Math.cos(i * 2.4) * 0.15 * (i ? 1 : 0), -0.55 + (i ? 0 : 0.05), 0.08 + Math.sin(i * 2.4) * 0.15 * (i ? 1 : 0)]); },
+  armR: b => { b.add(sph(0.1, 8, 6), '#d8324a', [0, -0.62, 0.1]).add(sph(0.06, 6, 5), '#5fae3f', [0.03, -0.53, 0.12], [0, 0, 0.6], [1.6, 0.4, 0.9]); },
+};
+PROPS.axe = { armR: b => { stick(b, 0.95, 0.045, '#8a5d38'); b.add(ico(0.23), '#8f959b', [0, Hy - 0.1, 0.62], [0.3, 0.2, 0], [0.5, 1.35, 0.8]).add(torus(0.075, 0.03, 8), '#d9b98c', [0, Hy, 0.6]).add(torus(0.075, 0.03, 8), '#d9b98c', [0, Hy, 0.54]); } };
+PROPS.fire = { armR: b => { stick(b, 0.7, 0.05, '#6d4a30'); b.add(cyl(0.09, 0.07, 0.16, 8), '#3b2a1c', [0, Hy, 0.52], Z).add(sph(0.16, 8, 6), '#ff7a1f', [0, Hy, 0.68], [0, 0, 0], [1, 1, 1.3]).add(cone(0.13, 0.34, 7), '#ffae2b', [0, Hy, 0.88], Z).add(sph(0.085, 7, 5), '#ffe98a', [0, Hy + 0.06, 0.72]); }, armL: b => { for (const s of [-1, 1]) b.add(cyl(0.035, 0.035, 0.36, 6), '#8a5d38', [0, -0.55, 0.06], [PI / 2 + 0.2, s * 0.6, 0]); } };
+PROPS.mural = {                                             // 안료 붓과 몸의 손자국
+  torso: b => { for (const [x, y, c, r] of [[0.17, 0.4, '#e2503a', 0.3], [-0.2, 0.05, '#fff3dd', -0.3]]) { b.add(sph(0.07, 7, 5), c, [x, y, 0.33], [0, 0, 0], [1, 1.1, 0.4]); for (let i = 0; i < 4; i++) b.add(capsule(0.016, 0.06), c, [x + (i - 1.5) * 0.036, y + 0.11, 0.34], [0, 0, (1.5 - i) * 0.18 + r * 0.2]); } },
+  armR: b => { stick(b, 0.62, 0.04, '#d9a873'); b.add(cyl(0.07, 0.05, 0.1, 8), '#6d4a30', [0, Hy, 0.44], Z).add(cone(0.08, 0.24, 7), '#e2503a', [0, Hy, 0.6], Z); },
+  armL: b => { b.add(sph(0.2, 10, 6), '#a59c8a', [0, -0.62, 0.12], [0, 0, 0], [1, 0.4, 1]); ['#e2503a', '#f2c23a', '#3b2a1c'].forEach((c, i) => b.add(sph(0.065, 7, 5), c, [Math.cos(i * 2.1) * 0.09, -0.55, 0.12 + Math.sin(i * 2.1) * 0.09], [0, 0, 0], [1, 0.5, 1])); },
+};
+/* 농경 */
+PROPS.farmer = { armR: b => { stick(b, 1.35, 0.04, '#9a6b38', -0.45); b.add(box(0.4, 0.05, 0.05), '#8f959b', [0, Hy, 0.9]); for (const x of [-0.18, 0, 0.18]) b.add(cone(0.03, 0.36, 5), '#c4ccd4', [x, Hy, 1.09], Z); }, armL: b => { for (let i = 0; i < 5; i++) b.add(cyl(0.015, 0.02, 0.5, 4), '#d9b03f', [(i - 2) * 0.03, -0.5, 0.16], [PI / 2 - 0.1, 0, (i - 2) * 0.16]).add(sph(0.05, 6, 5), '#f2c94c', [(i - 2) * 0.085, -0.52, 0.42], [0, 0, 0], [0.8, 0.8, 1.8]); } };
+PROPS.pottery = { armL: b => { b.add(sph(0.26, 12, 9), '#c96f3f', [0, -0.7, 0.14], [0, 0, 0], [1, 1.05, 1]).add(cyl(0.17, 0.12, 0.14, 11), '#c96f3f', [0, -0.42, 0.14]).add(torus(0.17, 0.03, 12), '#8d4524', [0, -0.35, 0.14], Z); for (let i = 0; i < 9; i++) { const a = i / 9 * PI * 2; b.add(box(0.035, 0.12, 0.02), '#fbe8c8', [Math.sin(a) * 0.26, -0.68, 0.14 + Math.cos(a) * 0.26], [0, a, i % 2 ? 0.6 : -0.6]); } }, armR: b => { stick(b, 0.34, 0.025, '#d9a873', -0.05); b.add(sph(0.05, 6, 5), '#8d4524', [0, Hy, 0.3]); } };
+PROPS.sundial = { armL: b => { b.add(cyl(0.34, 0.34, 0.06, 18), '#d6cdb8', [0, -0.55, 0.16], [0.45, 0, 0]).add(torus(0.33, 0.03, 20), '#a8874a', [0, -0.55, 0.16], [PI / 2 + 0.45, 0, 0]).add(cone(0.05, 0.36, 3), '#c9472f', [0, -0.38, 0.2], [0.05, 0, 0]); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; b.add(box(0.03, 0.03, 0.07), '#5a4433', [Math.sin(a) * 0.25, -0.51 - Math.cos(a) * 0.11, 0.17 + Math.cos(a) * 0.23], [0.45, a, 0]); } }, armR: b => { stick(b, 0.5, 0.03, '#8a5d38', -0.1); b.add(sph(0.12, 9, 7), '#ffcf3a', [0, Hy, 0.48]); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; b.add(cone(0.04, 0.1, 4), '#ff9d3a', [Math.cos(a) * 0.17, Hy + Math.sin(a) * 0.17, 0.48], [0, 0, a - PI / 2]); } } };
+PROPS.drum = {                                              // 북과 상모
+  full: true,
+  hat: b => { b.add(cyl(0.5, 0.56, 0.07, 16), '#26232b', [0, 0.8, -0.12], [-0.25, 0, 0]).add(dome(0.38, 12, 6), '#26232b', [0, 0.82, -0.15], [-0.25, 0, 0]).add(sph(0.07, 7, 5), '#d8432f', [0, 1.2, -0.24]); for (let i = 0; i < 9; i++) b.add(box(0.09, 0.17, 0.025), i % 2 ? '#ffffff' : '#f6e7ef', [0.1 + i * 0.085, 1.27 + Math.sin(i * 0.8) * 0.15, -0.24 - i * 0.02], [0, 0, -1.3 + Math.cos(i * 0.8) * 0.8]); },
+  torso: b => { b.add(cyl(0.3, 0.3, 0.3, 16), '#c9402f', [0, 0.14, 0.44], Z).add(cyl(0.27, 0.27, 0.32, 16), '#fbf0d8', [0, 0.14, 0.44], Z).add(torus(0.13, 0.03, 14), '#2b7de0', [0, 0.14, 0.6]); for (let i = 0; i < 8; i++) { const a = i / 8 * PI * 2; b.add(sph(0.03, 5, 4), '#f2c94c', [Math.cos(a) * 0.29, 0.14 + Math.sin(a) * 0.29, 0.585]); } b.add(box(0.07, 0.6, 0.04), '#2b7de0', [-0.17, 0.42, 0.29], [-0.1, 0, -0.5]); },
+  armR: b => { stick(b, 0.45, 0.035, '#e9d2a0', -0.08); b.add(sph(0.08, 7, 5), '#ffffff', [0, Hy, 0.4]); },
+};
