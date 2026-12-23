@@ -55,6 +55,32 @@ const plain = {
 };
 const outfitOf = gen => OUTFITS[Math.min(gen, OUTFITS.length - 1)] || plain;
 
+/* ── 동작. p=부위, r=전체, t=시간. 매 프레임 자세를 처음부터 다시 잡는다 ── */
+const sin = Math.sin, abs = Math.abs, ease = x => x * x * (3 - 2 * x);
+/* 내려찍기: 0→1 천천히 들고 빠르게 내린다 */
+const chop = (t, sp) => { const k = (t * sp) % 1; return k < 0.62 ? ease(k / 0.62) : 1 - ease((k - 0.62) / 0.38); };
+export const POSES = {
+  idle(p, r, t) { r.scale.y = 1 + sin(t * 2.4) * 0.012; p.armL.rotation.z = -0.1; p.armR.rotation.z = 0.1; p.head.rotation.y = sin(t * 0.7) * 0.25; },
+  walk(p, r, t) {
+    const a = sin(t * 9); p.legL.rotation.x = a * 0.75; p.legR.rotation.x = -a * 0.75; p.armL.rotation.x = -a * 0.7; p.armR.rotation.x = a * 0.7;
+    r.position.y = abs(sin(t * 9)) * 0.07; r.rotation.z = sin(t * 9) * 0.04;
+  },
+  farm(p, r, t) { const k = chop(t, 0.75); p.armL.rotation.x = p.armR.rotation.x = -0.5 - k * 1.7; p.armL.rotation.z = 0.25; p.armR.rotation.z = -0.25; lean(p, 0.35 - k * 0.3); },
+  workshop(p, r, t) { const k = chop(t, 1.6); p.armR.rotation.x = -0.7 - k * 1.6; p.armL.rotation.x = -0.9; p.armL.rotation.z = 0.3; lean(p, 0.16); p.head.rotation.x += 0.15; },
+  fishing(p, r, t) { const y = sin(t * 1.6) * 0.07, tug = sin(t * 0.9) > 0.93 ? sin(t * 40) * 0.08 : 0; p.armL.rotation.x = p.armR.rotation.x = -1.25 + y + tug; p.armL.rotation.z = 0.35; p.armR.rotation.z = -0.35; p.head.rotation.x = 0.1; },
+  plaza(p, r, t) { p.armR.rotation.x = -2.3 + sin(t * 5) * 0.4; p.armR.rotation.z = 0.35; p.armL.rotation.x = -0.6 + sin(t * 3.1) * 0.5; p.armL.rotation.z = -0.35; p.head.rotation.y = sin(t * 1.7) * 0.5; r.position.y = abs(sin(t * 5)) * 0.03; },
+  mine(p, r, t) { const k = chop(t, 0.95); p.armL.rotation.x = p.armR.rotation.x = -0.6 - k * 2.4; p.armL.rotation.z = 0.2; p.armR.rotation.z = -0.2; lean(p, 0.42 - k * 0.55); p.legL.rotation.x = -0.25; p.legR.rotation.x = 0.25; },
+  lab(p, r, t) { p.armR.rotation.x = -1.9; p.armR.rotation.z = -0.55; p.armL.rotation.x = -1; p.armL.rotation.z = 0.15 + sin(t * 11) * 0.09; p.head.rotation.x = 0.18; p.head.rotation.z = sin(t * 0.9) * 0.14; },
+  stage(p, r, t) { const k = sin(t * 2.6); p.armL.rotation.z = -1.5 - k * 0.5; p.armR.rotation.z = 1.5 - k * 0.5; p.legR.rotation.x = -0.35 * abs(k); r.rotation.y = k * 0.45; p.head.rotation.x = -0.15; },
+  observatory(p, r, t) { p.armL.rotation.x = p.armR.rotation.x = -1.75; p.armL.rotation.z = 0.42; p.armR.rotation.z = -0.42; p.head.rotation.x = -0.32; lean(p, -0.1); r.rotation.y = sin(t * 0.5) * 0.18; },
+};
+/* 허리를 숙이면 머리와 팔도 함께 움직인다 */
+function lean(p, a) {
+  p.torso.rotation.x = a; const dy = 0.72 * (1 - Math.cos(a)), dz = 0.72 * sin(a);
+  p.head.position.y -= dy; p.head.position.z += dz; p.head.rotation.x = a * 0.5;
+  for (const k of ['armL', 'armR']) { p[k].position.y -= dy * 0.8; p[k].position.z += dz * 0.8; }
+}
+
 const cache = new Map();
 function lookGeo(sp, era, color) {
   const key = `${sp}|${era}|${color}`; if (cache.has(key)) return cache.get(key);
@@ -88,6 +114,11 @@ export class Jeongwoo {
     for (const p of PARTS) { this.p[p].rotation.set(0, 0, 0); this.p[p].position.set(...PIVOT[p]); }
     this.rig.position.set(0, 0, 0); this.rig.rotation.set(0, 0, 0); this.rig.scale.set(1, 1, 1);
     this.glasses.position.set(0, 0.41, 0.475); this.glasses.rotation.set(0, 0, 0);
+  }
+  setPose(n) { if (this.pose !== n) { this.pose = n; this.pt = 0; } }
+  update(dt, speed = 1) {
+    this.t += dt * speed; this.pt = (this.pt || 0) + dt;
+    this.resetPose(); (POSES[this.pose] || POSES.idle)(this.p, this.rig, this.t, this);
   }
   /* 머리 위 높이(월드) */
   get top() { return 2.35 * this.scale; }
