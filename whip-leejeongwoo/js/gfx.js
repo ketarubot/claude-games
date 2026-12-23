@@ -43,10 +43,13 @@ export const MAT = {
 /* 여러 도형을 정점 색 하나의 지오메트리로 합친다. 그리기 호출이 크게 줄어든다 */
 const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _c = new THREE.Color(), _t = new THREE.Color(), _n = new THREE.Matrix3();
 export class Builder {
-  constructor(tint) { this.items = []; this.glows = []; this.tint = tint; }
+  constructor(tint) { this.items = []; this.glows = []; this.tint = tint; this.base = null; }
+  /* 이후에 그리는 것을 (x, y, z)로 옮기고 y축으로 돌리고 키운다. 인자 없이 부르면 원래대로 */
+  at(x, y, z, ry = 0, k = 1) { this.base = x === undefined ? null : new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(k, k, k)); return this; }
   /* p 위치, r 회전(라디안), s 크기(숫자 또는 배열) */
   add(geo, color, p = [0, 0, 0], r = [0, 0, 0], s = 1, raw = false) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s));
+    if (this.base) m.premultiply(this.base);
     this.items.push({ geo, color, m, raw }); return this;
   }
   glow(geo, color, p, r, s) { this.add(geo, color, p, r, s, true); this.glows.push(this.items.pop()); return this; }
