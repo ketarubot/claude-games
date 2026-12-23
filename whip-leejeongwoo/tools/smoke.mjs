@@ -1,6 +1,6 @@
 #!/usr/bin/env node
 /* 헤드리스 Chrome으로 게임을 열어 콘솔 오류를 확인하고 스크린샷을 찍는다. 설치할 패키지는 없다.
-   node tools/smoke.mjs [--size=1280x800] [--mobile] [--path=/whip-leejeongwoo/?dev] [--eval='JS'] [--wait=ms] [--shot=파일]
+   node tools/smoke.mjs [--size=1280x800] [--mobile] [--path=/whip-leejeongwoo/?dev] [--eval='JS'] [--wait=ms] [--shot=파일] [--chrome=크롬 옵션]
    --eval 은 여러 번 쓸 수 있고 순서대로 실행한다. 결과가 있으면 출력한다. CHROME 환경 변수로 실행 파일을 바꿀 수 있다. */
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
@@ -16,7 +16,7 @@ const srv = http.createServer((q, r) => {
 await new Promise(ok => srv.listen(0, '127.0.0.1', ok));
 const dir = fs.mkdtempSync(path.join(os.tmpdir(), 'whip-smoke-'));
 const chrome = spawn(process.env.CHROME || '/Applications/Google Chrome.app/Contents/MacOS/Google Chrome',
-  ['--headless=new', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', '--enable-unsafe-swiftshader', 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
+  ['--headless=new', '--autoplay-policy=no-user-gesture-required', '--remote-debugging-port=0', `--user-data-dir=${dir}`, '--no-first-run', '--mute-audio', '--hide-scrollbars', '--enable-unsafe-swiftshader', ...process.argv.filter(a => a.startsWith('--chrome=')).map(a => a.slice(9)), 'about:blank'], { stdio: ['ignore', 'ignore', 'pipe'] });
 let code = 0; const errors = [], sleep = ms => new Promise(r => setTimeout(r, ms));
 try {
   const port = await new Promise((ok, no) => { let s = ''; chrome.stderr.on('data', d => { s += d; const m = s.match(/127\.0\.0\.1:(\d+)/); if (m) ok(m[1]); }); chrome.on('exit', () => no(new Error('Chrome이 꺼졌어요'))); setTimeout(() => no(new Error('Chrome 시작 시간 초과')), 15000); });
