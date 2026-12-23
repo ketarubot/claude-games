@@ -1,9 +1,11 @@
 /* 화면(DOM) */
 import * as M from './sim.js';
-import { eraName } from './data.js';
+import { eraName, WORKPLACES, WP, JOBS, workerName } from './data.js';
+import { BAL as B } from './balance.js';
 const $ = s => document.querySelector(s);
 export const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
-let S, act;
+let S, act, cur = null, sig = '';
+const labels = {};
 
 export function init(state, actions) {
   S = state; act = actions;
@@ -12,11 +14,50 @@ export function init(state, actions) {
     <div id="era" class="card"><div class="t"><b id="en"></b><span id="ep"></span></div><div class="bar"><i id="eb"></i></div><button class="btn go" id="eg"></button></div>
   </div>`));
   $('#eg').onclick = () => act.advance();
+  $('#ui').prepend(html('<div id="labels"></div>'));
+  for (const d of WORKPLACES) { const e = html(`<button class="lab" data-id="${d.id}"></button>`); e.onclick = () => openWorkplace(d.id); $('#labels').append(e); labels[d.id] = e; }
+  $('#ui').append(html(`<section id="panel" class="card" hidden><header><h2></h2><button class="btn x" aria-label="닫기">✕</button></header><div class="body"></div></section>`));
+  $('#panel .x').onclick = close; $('#ui').addEventListener('click', onAction);
 }
 /* 1초에 10번쯤 부른다 */
 export function refresh() {
   const c = M.eraCost(S), k = Math.min(1, S.power / c);
   $('#pw').textContent = M.fmt(S.power); $('#pr').textContent = `초당 +${M.fmt(M.rate(S))}`;
   $('#en').textContent = eraName(S.era); $('#ep').textContent = `${Math.floor(k * 100)}%`; $('#eb').style.transform = `scaleX(${k})`;
-  const b = $('#eg'); b.textContent = `${eraName(S.era + 1)}로 · ${M.fmt(c)}`; b.disabled = k < 1;
+  const b = $('#eg'); b.textContent = `${eraName(S.era + 1)}로 · ${M.fmt(c)}`; b.disabled = k < 1; redraw();
+}
+
+/* ── 패널: draw()가 만든 HTML이 바뀔 때만 다시 그린다 ── */
+export function open(title, draw, cls = '') { cur = { title, draw }; sig = ''; const p = $('#panel'); p.hidden = false; p.className = 'card ' + cls; $('#panel .body').scrollTop = 0; redraw(); act.onPanel?.(); }
+export function close() { cur = null; $('#panel').hidden = true; act.onPanel?.(); }
+export const isOpen = () => !!cur;
+export function redraw() {
+  if (!cur) return; const h = cur.draw(); $('#panel h2').textContent = typeof cur.title === 'function' ? cur.title() : cur.title;
+  if (h === sig) return; sig = h; const b = $('#panel .body'), y = b.scrollTop; b.innerHTML = h; b.scrollTop = y;
+}
+const can = c => c <= S.power ? '' : 'disabled';
+const costBtn = (a, label, c, cls = '') => `<button class="btn ${cls}" data-a="${a}" ${can(c)}>${label}<br><b>${c === Infinity ? '최대' : M.fmt(c)}</b></button>`;
+export function onAction(e) {                                 // data-a="이름:값:값"
+  const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
+  const [k, ...a] = b.dataset.a.split(':'); (ACT[k] || act[k])?.(...a); redraw(); refresh();
+}
+const ACT = {};
+
+/* ── 일터 ── */
+const pct = v => `${Math.round(v * 100)}%`;
+function fxText(id) {
+  const v = M.effect(S, id);
+  return { farm: `딴짓 ${pct(v)} 감소`, workshop: `강화 비용 ${pct(v)} 할인`, fishing: `${B.fx.fishing.every}초마다 ${v.toFixed(1)}초치 대어`, plaza: `딴짓 보너스 +${pct(v)}`, mine: `기본 생산량 ×${B.wp.baseMul.mine}, 딴짓이 잦음`, lab: `마을 생산량 +${pct(v)}`, stage: `콤보 유지 +${v.toFixed(1)}초`, observatory: `변이 확률 +${pct(v)}` }[id];
+}
+export function openWorkplace(id) {
+  const d = WP[id];
+  open(`${d.icon} ${d.name}`, () => {
+    if (!M.wpOpen(S, id)) return `<p>${eraName(d.era)}가 되면 열려요.</p><p class="dim">${JOBS[d.job]} 일터 · ${d.fx}</p>`;
+    const st = S.wp[id];
+    return `<p><b>${JOBS[d.job]}</b> 일터 · ${fxText(id)}</p>
+      <div class="row">${costBtn('wpLv:' + id, `레벨 ${st.lv} → ${st.lv + 1}<br><small>생산량 +${pct(B.wp.perLv)}p</small>`, M.wpLvCost(S, id))}${costBtn('seat:' + id, `자리 ${st.seats.length}/${B.wp.seats}<br><small>한 명 더</small>`, M.seatCost(S, id))}</div>`;
+  });
+}
+export function placeLabels(at) {
+  for (const d of WORKPLACES) { const p = at(d.id), e = labels[d.id]; if (!p) continue; const o = M.wpOpen(S, d.id); const t = o ? `${d.icon} ${d.name} <small>${S.wp[d.id].lv}</small>` : `🔒 ${eraName(d.era)}`; if (e._t !== t) { e.innerHTML = e._t = t; e.classList.toggle('off', !o); } e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; }
 }

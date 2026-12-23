@@ -22,14 +22,18 @@ bindInput(canvas, { tap: (x, y) => view.tap?.(x, y), drag: (x, y) => view.drag?.
 
 ui.init(S, {
   advance() { if (M.advanceEra(S)) { rebuild(); ui.refresh(); } },
+  wpLv(id) { M.buyWpLv(S, id); },
+  seat(id) { if (M.buySeat(S, id)) village.syncPlots(S); },
 });
+village.setTap((x, y) => { const id = village.plotAt(x, y); if (id) ui.openWorkplace(id); else ui.close(); });
 
 let last = performance.now(), uiT = 0;
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   M.tick(S, dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); }
-  view.update(dt); renderer.render(view.scene, view.camera);
+  view.update(dt); if (view === village) ui.placeLabels(village.labelAt);
+  renderer.render(view.scene, view.camera);
 });
 clearTimeout(window.bootTimer);
 

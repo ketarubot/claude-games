@@ -1,7 +1,7 @@
 /* 마을 장면 */
 import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, skyTexture, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
-import { BUILD } from './buildings.js';
+import { BUILD, SEAT_X, SEAT_Z } from './buildings.js';
 import { WORKPLACES, WP } from './data.js';
 
 export const scene = new THREE.Scene();
@@ -97,8 +97,25 @@ export function syncPlots(S) {
     if (p.key === key) return; p.key = key;
     if (p.m) disposeGroup(p.m);
     const b = new Builder(), c = palette(S.era);
-    if (open && BUILD[d.id]) BUILD[d.id](b, c, S.era, n);
+    if (open) BUILD[d.id](b, c, S.era, n);
+    else {                                                  // 아직 열리지 않은 터: 울타리와 표지판
+      b.add(box(8.8, 0.06, 7.2), c.edge, [0, 0.02, -0.3]);
+      for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { b.add(cyl(0.08, 0.1, 0.8, 5), c.trunk, [-4.2 + k * 1.68, 0.4, -0.3 + s * 3.4]); if (k < 4) b.add(cyl(0.08, 0.1, 0.8, 5), c.trunk, [s * 4.2, 0.4, -2.6 + k * 1.5]); }
+      b.add(box(0.2, 1.6, 0.2), c.trunk, [0, 0.8, 0]).add(box(2.2, 1, 0.16), c.trim, [0, 1.7, 0.05]); b.add(torus(0.17, 0.05, 10, Math.PI), '#5b5552', [0, 1.8, 0.18]).add(box(0.5, 0.36, 0.14), '#f2a516', [0, 1.62, 0.18]);
+    }
     p.m = b.build({ shadow: true }); p.g.add(p.m); scene.add(p.g);
   });
   shadowsDirty();
 }
+
+/* 화면 좌표 → 땅 위의 점 */
+const ray = new THREE.Raycaster(), floor = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), v3 = new THREE.Vector3(), v2 = new THREE.Vector2();
+export function groundAt(x, y) { ray.setFromCamera(v2.set(x / innerWidth * 2 - 1, 1 - y / innerHeight * 2), camera); return ray.ray.intersectPlane(floor, v3) ? v3.clone() : null; }
+export function toScreen(x, y, z) { v3.set(x, y, z).project(camera); return { x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight, ok: v3.z < 1 }; }
+export function plotAt(x, y) {
+  const g = groundAt(x, y); if (!g) return null;
+  for (const id in plots) { const p = plots[id]; if (Math.abs(g.x - p.x) < 4.8 && g.z - p.z < 4.6 && g.z - p.z > -5.6) return id; }
+  return null;
+}
+export const labelAt = id => { const p = plots[id]; return p && toScreen(p.x, 0, p.z + 4.3); };
+let onTap = null; export const setTap = f => { onTap = f; }; export const tap = (x, y) => onTap?.(x, y);
