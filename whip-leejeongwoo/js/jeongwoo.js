@@ -123,7 +123,8 @@ function iconMat(ch) {
   })();
 }
 
-let afroGeo = null;
+let afroGeo = null, HM = null;
+const helmMat = new THREE.MeshPhongMaterial({ color: '#bfe6ff', transparent: true, opacity: 0.2, shininess: 160, specular: '#ffffff', depthWrite: false });
 export class Jeongwoo {
   static iconSize = 1.35;                                   // 멀리서 봐도 읽히도록 마을이 카메라 거리에 맞춘다
   /* w: { sp, gen, grade, color, size }, era: 지금 마을의 시대(옷차림) */
@@ -140,7 +141,14 @@ export class Jeongwoo {
     this.glasses.add(f, l); this.p.head.add(this.glasses);
     this.t = Math.random() * 10; this.pose = 'idle'; this.setEra(era); this.resetPose();
   }
-  setEra(era) { this.era = era; const g = lookGeo(this.w.sp, era, this.w.color); for (const p of PARTS) this.p[p].geometry = g[p]; }
+  setEra(era) {
+    this.era = era; this.helmet(hasHelmet(this.w.sp, era)); const g = lookGeo(this.w.sp, era, this.w.color); for (const p of PARTS) this.p[p].geometry = g[p];
+  }
+  /* 투명 헬멧. 안경이 비쳐 보이고, 위에 안테나가 있다 */
+  helmet(on) {
+    if (on && !this.hm) { HM ||= [new THREE.SphereGeometry(0.7, 20, 14), new Builder().add(cyl(0.02, 0.02, 0.3, 5), '#aeb8cc', [0.2, 0.8, -0.1], [0, 0, -0.2]).add(sph(0.065, 8, 6), '#ff5c5c', [0.23, 0.97, -0.1]).geometry()]; this.hm = new THREE.Group(); const g = new THREE.Mesh(HM[0], helmMat), a = new THREE.Mesh(HM[1], MAT.solid); g.renderOrder = 2; g.userData.shared = a.userData.shared = true; this.hm.add(g, a); this.hm.position.y = 0.42; this.p.head.add(this.hm); }
+    if (this.hm) this.hm.visible = on;
+  }
   resetPose() {
     for (const p of PARTS) { this.p[p].rotation.set(0, 0, 0); this.p[p].position.set(...PIVOT[p]); }
     this.rig.position.set(0, 0, 0); this.rig.rotation.set(0, 0, 0); this.rig.scale.set(1, 1, 1);
