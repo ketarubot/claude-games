@@ -51,6 +51,8 @@ export const WORKPLACES = [
   { id: 'stage', name: '공연장', job: 'art', era: 3, icon: '🎭', fx: '콤보 유지 시간' },
   { id: 'observatory', name: '천문대', job: 'study', era: 4, icon: '🔭', fx: '변이 확률' },
 ];
+/* 받침에 맞는 조사. josa('농장') → '을' */
+export const josa = (w, a = '을', b = '를') => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? a : b; };
 export const WP = Object.fromEntries(WORKPLACES.map(w => [w.id, w]));
 
 export const WHIPS = [

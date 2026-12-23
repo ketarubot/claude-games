@@ -2,9 +2,9 @@
 import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, setSky, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
 import { BUILD, SEAT_X, SEAT_Z } from './buildings.js';
-import { WORKPLACES, SIZE_SCALE, SLACKS } from './data.js';
+import { SIZE_SCALE, SLACKS } from './data.js';
 import { Jeongwoo, SPARK } from './jeongwoo.js';
-import { placed, workerById, lotAt } from './sim.js';
+import { placed, workerById, lotCount } from './sim.js';
 import { sparkle } from './field.js';
 import { burst } from './fx.js';
 
@@ -22,12 +22,12 @@ export function resize(w, h) {
 }
 /* 여덟 일터가 모두 보이는 거리 */
 function fit() {
-  const t = Math.tan(camera.fov * Math.PI / 360), halfW = portrait ? 11.5 : 22, halfZ = portrait ? 22 : 11.5;
+  const t = Math.tan(camera.fov * Math.PI / 360), halfW = portrait ? 16.5 : 32.5, halfZ = portrait ? 32 : 16;
   cam.full = Math.max(halfW / (t * camera.aspect), halfZ * Math.sin(cam.pitch) / t) + 4;
   cam.max = cam.full * 1.15; cam.dist = cam.full; cam.x = 0; cam.z = portrait ? 1.5 : 1;
 }
 export function drag(dx, dy) {
-  const k = 2 * cam.dist * Math.tan(camera.fov * Math.PI / 360) / cam.vh, lx = portrait ? 11 : 21, lz = portrait ? 21 : 11;
+  const k = 2 * cam.dist * Math.tan(camera.fov * Math.PI / 360) / cam.vh, lx = portrait ? 16 : 32, lz = portrait ? 31 : 16;
   cam.x = clamp(cam.x - dx * k, -lx, lx); cam.z = clamp(cam.z - dy * k / Math.sin(cam.pitch), -lz, lz);
 }
 export function zoom(f) { cam.dist = clamp(cam.dist * f, cam.min, cam.max); }
@@ -51,21 +51,20 @@ scene.add(hemi, sun);
 
 /* ── 지형 ── */
 export const PLOT = { w: 9.4, d: 9 };
-/* 일터 i번 자리의 중심. 세로 화면은 2열, 가로 화면은 4열 */
-export function plotPos(i) {
-  const cols = portrait ? 2 : 4, rows = 8 / cols, c = i % cols, r = Math.floor(i / cols);
-  return [(c - (cols - 1) / 2) * 10.6, (r - (rows - 1) / 2) * 10.4];
-}
+const CW = 10.6, CD = 10.4;
+/* 가운데 두 칸은 도시 회관. 나머지 칸을 가까운 순서로 번호 매긴다. 같은 거리면 앞쪽, 왼쪽이 먼저다 */
+const grid = (cols, rows) => {
+  const l = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = (c - (cols - 1) / 2) * CW, z = (r - (rows - 1) / 2) * CD; if (Math.abs(x) + Math.abs(z) > 6) l.push([x, z]); }
+  return l.sort((a, b) => Math.round(Math.hypot(...a) - Math.hypot(...b)) || b[1] - a[1] || a[0] - b[0]);
+};
+const TALL = grid(3, 6), WIDE = grid(6, 3);
+export const plotPos = n => (portrait ? TALL : WIDE)[n];
 let ground = null;
 const seeded = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 export function buildGround(era) {
   if (ground) disposeGroup(ground);
-  const c = palette(era), b = new Builder(), R = seeded(97 + era * 31), rx = portrait ? 13 : 24, rz = portrait ? 24 : 13.6;
+  const c = palette(era), b = new Builder(), R = seeded(97 + era * 31), rx = portrait ? 20 : 37, rz = portrait ? 37 : 20;
   b.add(slab(rx, rz, 0.9), c.ground).add(slab(rx * 0.985, rz * 0.98, 4), c.edge, [0, -0.9, 0]);
-  /* 길: 가운데를 지나고 일터 앞을 잇는다 */
-  const cols = portrait ? 2 : 4, rows = 8 / cols;
-  for (let r = 0; r < rows; r++) b.add(box(1, 0.04, 1), c.path, [0, 0.02, plotPos(r * cols)[1] + 4.6], [0, 0, 0], [(cols - 1) * 10.6 + 3, 1, 1.2]);
-  for (let k = 0; k < cols - 1; k++) b.add(box(1, 0.04, 1), c.path, [(plotPos(k)[0] + plotPos(k + 1)[0]) / 2, 0.025, 1.2], [0, 0, 0], [1.3, 1, (rows - 1) * 10.4 + 5]);
   /* 가장자리 장식 */
   const N = 54;
   for (let i = 0; i < N; i++) {
@@ -96,20 +95,20 @@ export function buildGround(era) {
 /* ── 일터 ── */
 const plots = [];                                           // 터 번호 → { g, key }
 export function syncPlots(S) {
-  WORKPLACES.forEach((d, i) => {
-    const open = !!lotAt(S, i), n = S.city.lots[i].seats.length, key = `${S.era}|${open}|${n}`;
+  for (let i = 0; i < lotCount(S); i++) {
+    const l = S.city.lots[i], n = l?.seats.length, key = `${S.era}|${l?.type}|${n}`;
     const p = plots[i] ||= { g: new THREE.Group() }; const [x, z] = plotPos(i); p.g.position.set(x, 0, z); p.x = x; p.z = z;
-    if (p.key === key) return; p.key = key;
+    if (p.key === key) continue; p.key = key;
     if (p.m) disposeGroup(p.m);
     const b = new Builder(), c = palette(S.era);
-    if (open) BUILD[d.id](b, c, S.era, n);
-    else {                                                  // 아직 열리지 않은 터: 울타리와 표지판
+    if (l) BUILD[l.type](b, c, S.era, n);
+    else {                                                  // 빈 터: 울타리와 표지판
       b.add(box(8.8, 0.06, 7.2), c.edge, [0, 0.02, -0.3]);
       for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { b.add(cyl(0.08, 0.1, 0.8, 5), c.trunk, [-4.2 + k * 1.68, 0.4, -0.3 + s * 3.4]); if (k < 4) b.add(cyl(0.08, 0.1, 0.8, 5), c.trunk, [s * 4.2, 0.4, -2.6 + k * 1.5]); }
       b.add(box(0.2, 1.6, 0.2), c.trunk, [0, 0.8, 0]).add(box(2.2, 1, 0.16), c.trim, [0, 1.7, 0.05]); b.add(torus(0.17, 0.05, 10, Math.PI), '#5b5552', [0, 1.8, 0.18]).add(box(0.5, 0.36, 0.14), '#f2a516', [0, 1.62, 0.18]);
     }
     p.m = b.build({ shadow: true }); p.g.add(p.m); scene.add(p.g);
-  });
+  }
   shadowsDirty();
 }
 

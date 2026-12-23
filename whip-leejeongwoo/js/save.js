@@ -22,8 +22,14 @@ export function unpack(text) {
     const seats = (Array.isArray(p.seats) ? p.seats : [null]).slice(0, B.wp.seats).map(id => ids.has(id) && !used.has(id) ? (used.add(id), id) : null);
     return { type, lv: int(p.lv, 0, 1e4), seats: seats.length ? seats : [null], spent: num(p.spent) };
   };
-  if (o.v === 1) WORKPLACES.forEach((d, i) => { const p = o.wp?.[d.id]; if (p) S.city.lots[i] = building(d.id, p); });   // 종류마다 하나씩 있던 때의 저장
-  else (Array.isArray(o.city?.lots) ? o.city.lots : []).slice(0, B.city.lots).forEach((p, i) => { S.city.lots[i] = p && WP[p.type] ? building(p.type, p) : null; });
+  const C = S.city, from = B.city.start + Math.min(S.era, B.city.maxExt), maxExt = Math.min(B.city.maxExt, S.era + 1);
+  if (o.v === 1) {                                           // 종류마다 하나씩 있던 때의 저장: 열려 있던 일터를 터로 옮기고 그만큼 터를 열어 준다
+    const open = WORKPLACES.filter(d => d.era <= S.era); C.ext = Math.max(0, Math.min(maxExt, open.length - from));
+    open.forEach((d, i) => { const l = C.lots[i] = building(d.id, o.wp?.[d.id] || {}); l.spent = M.worthOf(i, l.lv, l.seats.length); });
+  } else if (Array.isArray(o.city?.lots)) {
+    C.ext = int(o.city.ext, 0, maxExt); C.outer = int(o.city.outer, 0, Math.max(0, S.era - B.city.maxExt + 1));
+    C.lots = C.lots.map((_, i) => { const p = o.city.lots[i]; return i < M.lotCount(S) && p && WP[p.type] ? building(p.type, p) : null; });
+  }
   for (const id in o.whips || {}) if (WHIP[id]) S.whips[id] = int(o.whips[id], 0, id === 'blackhole' ? 1e4 : B.whip.max);
   if (S.whips[o.whip] !== undefined) S.whip = o.whip;
   for (const k in o.dex || {}) { const [a, b] = k.split(':'); if (a === 'size' ? SIZES[b] : SP[a] && b in COLORS) S.dex[k] = 1; }

@@ -12,7 +12,7 @@ import { initAudio, sfx } from './audio.js';
 import { updateSpace } from './space.js';
 import { tickMaterials, trimLooks } from './jeongwoo.js';
 import { swing, updateSwings, hitWord, hitAfro } from './whips.js';
-import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT, WHIP } from './data.js';
+import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT, WHIP, WP, josa } from './data.js';
 
 const canvas = document.getElementById('c');
 let renderer;
@@ -39,6 +39,8 @@ ui.init(S, {
   },
   wpLv(n) { if (M.buyWpLv(S, +n)) sfx('buy'); },
   seat(n) { if (M.buySeat(S, +n)) { village.syncPlots(S); village.syncWorkers(S); sfx('buy'); } },
+  build(n, type) { if (!M.build(S, +n, type)) return; village.syncPlots(S); village.syncWorkers(S); sfx('buy'); fx.toast(`${WP[type].icon} ${WP[type].name}${josa(WP[type].name)} 지었어요!`); },
+  expand() { const k = M.expand(S); if (!k) return; village.syncPlots(S); village.syncWorkers(S); sfx('era'); fx.toast(k === 'lot' ? '도시가 넓어졌어요! 새 터에 건물을 지어 보세요.' : `도시 외곽이 넓어졌어요! 생산량 +${Math.round(B.city.outerBonus * 100)}%`); },
   assign(id, lot, i) { M.assign(S, id, lot, i); village.syncWorkers(S); sfx('put'); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
   charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { throwNow(); }, throwCancel() { field.cancel(); },

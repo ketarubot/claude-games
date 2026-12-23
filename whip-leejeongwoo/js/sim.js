@@ -1,6 +1,6 @@
 /* 이정우 문명 타이쿤 — 규칙 계산. DOM과 THREE에 의존하지 않는다. */
 import { BAL as B } from './balance.js';
-import { SPECIES, SP, WORKPLACES, WP, WHIPS, SLACK_KEYS, GALAXY_FROM } from './data.js';
+import { SPECIES, SP, WP, WHIPS, SLACK_KEYS, GALAXY_FROM } from './data.js';
 
 export const rng = { f: Math.random };                       // 테스트에서 교체
 const rand = (a, b) => a + rng.f() * (b - a);
@@ -12,7 +12,7 @@ export function newState() {
     v: 2, power: B.start, total: 0, era: 0, nextId: 1, workers: [], city: { ext: 0, outer: 0, lots: Array(B.city.lots).fill(null) }, whip: 'vine', whips: { vine: 0 }, overseer: 0, dex: {},
     stats: { catches: 0, throws: 0, hits: 0, wrong: 0, bestCombo: 0, time: 0 }, settings: { mute: false, shake: true, flash: true },
   };
-  WORKPLACES.forEach((d, i) => { S.city.lots[i] = newBuilding(d.id); });
+  S.city.lots[0] = newBuilding('farm');
   return initRt(S);
 }
 /* 저장하지 않는 순간 상태 */
@@ -23,8 +23,7 @@ export function initRt(S) {
 
 /* ── 생산 ── */
 export const workerById = (S, id) => S.workers.find(w => w.id === id);
-/* 터 번호로 지금 일할 수 있는 건물을 찾는다. 없으면 null */
-export const lotAt = (S, n) => { const l = S.city.lots[n]; return l && S.era >= WP[l.type].era ? l : null; };
+export const lotAt = (S, n) => S.city.lots[n];               // 아직 짓지 않은 터는 null
 export const eachLot = (S, fn) => S.city.lots.forEach((_, n) => { const l = lotAt(S, n); if (l) fn(l, n); });
 export const workerBase = w => cap(B.worker.base * B.worker.genGrowth ** w.gen * B.worker.grade[w.grade] * B.worker.color[w.color] * B.worker.size[w.size] * (1 + B.worker.perLv * w.lv));
 export const isMatch = (w, type) => SP[w.sp].job === WP[type].job;
@@ -46,7 +45,7 @@ export function effect(S, type) {
   eachLot(S, l => { if (l.type === type) for (const id of l.seats) { const w = id != null && workerById(S, id); if (w) q += fxPart(w, type) * fxMul(l); } });
   return Math.min(f.cap, q);
 }
-export const globalMul = S => (1 + effect(S, 'lab')) * (1 + B.dex * Object.keys(S.dex).length);
+export const globalMul = S => (1 + effect(S, 'lab')) * (1 + B.city.outerBonus * S.city.outer) * (1 + B.dex * Object.keys(S.dex).length);
 /* full: 딴짓과 가속을 뺀 기본 생산량 */
 export function rate(S, full = false) {
   let t = 0;
@@ -61,10 +60,11 @@ export function gain(S, v) { v = Math.max(0, cap(v)); S.power = cap(S.power + v)
 
 /* ── 비용 ── */
 const discount = S => 1 - effect(S, 'workshop');
-export const eraCost = S => cap(S.era < B.eraCost.length ? B.eraCost[S.era] : B.eraCost.at(-1) * B.galaxyCostGrowth ** (S.era - B.eraCost.length + 1));
-const lotScale = (S, n) => B.wp.eraMul ** WP[S.city.lots[n].type].era;
-export const wpLvCost = (S, n) => cap(B.wp.lvBase * lotScale(S, n) * B.wp.lvGrowth ** S.city.lots[n].lv * discount(S));
-export const seatCost = (S, n) => { const k = S.city.lots[n].seats.length; return k >= B.wp.seats ? Infinity : cap(B.wp.seatBase * lotScale(S, n) * B.wp.seatGrowth ** (k - 1) * discount(S)); };
+const eraCostAt = e => cap(e < B.eraCost.length ? B.eraCost[e] : B.eraCost.at(-1) * B.galaxyCostGrowth ** (e - B.eraCost.length + 1));
+export const eraCost = S => eraCostAt(S.era);
+const lotScale = n => B.wp.eraMul ** lotEra(n);
+export const wpLvCost = (S, n) => cap(B.wp.lvBase * lotScale(n) * B.wp.lvGrowth ** S.city.lots[n].lv * discount(S));
+export const seatCost = (S, n) => { const k = S.city.lots[n].seats.length; return k >= B.wp.seats ? Infinity : cap(B.wp.seatBase * lotScale(n) * B.wp.seatGrowth ** (k - 1) * discount(S)); };
 export const workerLvCost = (S, w) => cap(workerBase({ ...w, lv: 0 }) * B.worker.lvCostSec * B.worker.lvCostGrowth ** w.lv * discount(S));
 export const overseerCost = S => S.overseer >= B.overseer.max ? Infinity : cap(B.overseer.cost * B.overseer.growth ** S.overseer * discount(S));
 export function pay(S, c) { if (!(c <= S.power)) return false; S.power -= c; return true; }
@@ -77,6 +77,38 @@ export const buyWpLv = (S, n) => { const l = lotAt(S, n); return !!l && invest(S
 export const buySeat = (S, n) => { const l = lotAt(S, n); return !!l && invest(S, l, seatCost(S, n)) && !!l.seats.push(null); };
 export const levelWorker = (S, id) => { const w = workerById(S, id); return !!w && pay(S, workerLvCost(S, w)) && !!++w.lv; };
 export const buyOverseer = S => pay(S, overseerCost(S)) && !!++S.overseer;
+
+/* ── 도시: 확장과 건설 ── */
+const CT = B.city;
+/* 시대마다 하나, 확장을 살 때마다 하나씩 열린다 */
+export const lotCount = S => Math.min(CT.lots, CT.start + Math.min(S.era, CT.maxExt) + S.city.ext);
+/* 그 터가 처음 열리는 시대. 바깥 터일수록 비싸다 */
+export function lotEra(n) { return n <= CT.start ? 0 : Math.min(CT.maxExt, Math.ceil((n - CT.start) / 2)); }
+/* 다음 확장. { kind: 'lot' 터 | 'outer' 은하 외곽, cost, era: 못 살 때 필요한 시대 } */
+export function nextExpand(S) {
+  const { ext, outer } = S.city, max = Math.min(CT.maxExt, S.era + 1);
+  if (lotCount(S) < CT.lots) return ext < max ? { kind: 'lot', cost: cap(eraCostAt(ext) * CT.extFrac) } : { kind: 'lot', cost: Infinity, era: S.era + 1 };
+  const e = CT.maxExt + outer; return { kind: 'outer', cost: S.era >= e ? cap(eraCostAt(e) * CT.outerFrac) : Infinity, era: e };
+}
+export function expand(S) { const x = nextExpand(S); if (!pay(S, x.cost)) return null; if (x.kind === 'lot') S.city.ext++; else S.city.outer++; return x.kind; }
+export const cityLevel = S => S.city.ext + S.city.outer;
+export const countOf = (S, type) => S.city.lots.reduce((a, l) => a + (l?.type === type), 0);
+export const stageOf = lv => CT.stages.findLastIndex(x => lv >= x);
+/* n번 터에 짓는 비용. 같은 건물이 이미 있으면 비싸진다. 지을 수 없으면 Infinity */
+export function buildCost(S, n, type) {
+  const old = S.city.lots[n], k = countOf(S, type) - (old?.type === type ? 1 : 0), e = lotEra(n);
+  if (n >= lotCount(S) || S.era < WP[type].era || k >= CT.copies || old?.type === type) return Infinity;
+  return cap((e ? eraCostAt(e) * CT.buildFrac : CT.buildFirst * (n === 1 ? 1 : 10)) * CT.copyMul ** k * discount(S));
+}
+/* 이 레벨과 자리를 만드는 데 드는 비용. 예전 저장에는 쓴 비용이 없어 이걸로 채운다 */
+export const worthOf = (n, lv, seats) => cap(lotScale(n) * (B.wp.lvBase * (B.wp.lvGrowth ** lv - 1) / (B.wp.lvGrowth - 1) + B.wp.seatBase * (B.wp.seatGrowth ** (seats - 1) - 1) / (B.wp.seatGrowth - 1)));
+export const refundOf = l => l ? l.spent * CT.refund : 0;
+/* 빈 터에 짓거나 다른 건물로 바꾼다. 있던 이정우는 보관함으로 가고 쓴 비용의 일부를 돌려받는다 */
+export function build(S, n, type) {
+  const old = S.city.lots[n], c = buildCost(S, n, type), back = refundOf(old); if (!(c <= S.power + back)) return false;
+  if (old) for (const id of old.seats) if (id != null) clearRt(S, id);
+  S.power = cap(S.power + back - c); S.city.lots[n] = { ...newBuilding(type), spent: c }; return true;
+}
 
 /* ── 큰 숫자 표기 ── */
 const UNITS = ['', '만', '억', '조', '경', '해', '자', '양', '구', '간', '정', '재', '극'];

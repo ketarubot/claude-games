@@ -34,7 +34,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 /* ── 이름표와 패널 ── */
 #labels { position: absolute; inset: 0; overflow: hidden; }
 .lab { position: absolute; left: 0; top: 0; pointer-events: auto; white-space: nowrap; font-size: 12px; padding: 3px 8px; border: 2px solid var(--line); border-radius: 7px; background: var(--paper); }
-.lab small { color: #8a5a16; font-size: 11px; } .lab.off { background: #d9cfba; color: #6a5c4d; }
+.lab small { color: #8a5a16; font-size: 11px; } .lab.new { background: var(--accent); color: #fff; border-color: #7d1f14; }
 #panel { position: absolute; pointer-events: auto; display: flex; flex-direction: column; right: 8px; top: 118px; max-height: calc(100vh - 196px); width: 380px; }
 #panel header { display: flex; justify-content: space-between; align-items: center; padding: 8px 8px 8px 14px; border-bottom: 2px solid var(--line); }
 #panel h2 { margin: 0; font-size: 17px; } #panel .x { padding: 4px 10px; }
@@ -48,7 +48,7 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .wk.empty { justify-content: center; border-style: dashed; background: transparent; min-height: 52px; }
 .face { width: 54px; height: 54px; border: 3px solid; border-radius: 9px; background: #dcebf0; flex: none; }
 .gr { color: #1d1a1c; font-size: 11px; padding: 0 5px; border-radius: 4px; }
-.wide { width: 100%; margin-top: 10px; } .hd { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+.wide { width: 100%; margin-top: 10px; } .hd { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; } .hd.first { margin-top: 0; }
 
 /* ── 떠오르는 글자와 알림 ── */
 .ft { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-weight: 700; font-size: 17px; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; animation: ft 1s ease-out forwards; }

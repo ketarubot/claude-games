@@ -13,7 +13,7 @@ export const BAL = {
     match: 2,                                   // 직업이 맞을 때
     releaseSec: 8,                              // 집에 보낼 때 받는 생산 시간
   },
-  bag: 40,
+  bag: 60,
 
   /* 낚아채기 */
   gradeByZone: [[80, 18, 2, 0, 0], [55, 35, 9, 1, 0], [30, 42, 22, 5.5, 0.5], [12, 35, 35, 15, 3], [5, 20, 38, 27, 10]],
@@ -26,7 +26,11 @@ export const BAL = {
   /* 시대 발전 비용: 앞쪽은 표, 은하 단계는 배율로 이어 간다 */
   eraCost: [2.2e4, 4e6, 4.5e8, 7e9, 3e11, 4.4e12, 5.2e13, 7e14], galaxyCostGrowth: 8,
 
-  city: { lots: 16 },
+  /* 도시: 터와 확장, 건설. frac은 그 시대 발전 비용에 대한 비율 */
+  city: {
+    lots: 16, start: 2, maxExt: 7, extFrac: 0.1, outerFrac: 0.15, outerBonus: 0.05,
+    buildFirst: 40, buildFrac: 0.02, copyMul: 3, copies: 3, refund: 0.5, stages: [0, 10, 25, 50],
+  },
   wp: {
     perLv: 0.2, seats: 3,
     lvBase: 25, lvGrowth: 1.5, seatBase: 120, seatGrowth: 5, eraMul: 25,   // eraMul^해금 시대

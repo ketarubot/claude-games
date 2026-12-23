@@ -1,6 +1,6 @@
 /* 화면(DOM) */
 import * as M from './sim.js';
-import { eraName, WORKPLACES, WP, JOBS, workerName } from './data.js';
+import { eraName, WORKPLACES, WP, JOBS, workerName, josa } from './data.js';
 import { BAL as B } from './balance.js';
 import { ZONES, GRADES, GRADE_COLORS, SP, SIZES, COLORS, GIANT, WHIPS, WHIP, SPECIES, COLOR_KEYS, ERAS } from './data.js';
 import { portrait, whipIcon } from './portrait.js';
@@ -21,7 +21,7 @@ export function init(state, actions) {
   $('#eg').onclick = () => act.advance();
   $('#ui').prepend(html('<div id="labels"></div>')); $('#ui').prepend(html('<div id="zones" hidden></div>'));
   for (const z of ZONES) $('#zones').append(html(`<span class="zone">${z}</span>`));
-  for (let n = 0; n < WORKPLACES.length; n++) { const e = html('<button class="lab"></button>'); e.onclick = () => openLot(n); $('#labels').append(e); labels[n] = e; }
+  for (let n = 0; n < B.city.lots; n++) { const e = html('<button class="lab"></button>'); e.onclick = () => openLot(n); $('#labels').append(e); labels[n] = e; }
   $('#ui').append(html(`<section id="panel" class="card" hidden><header><h2></h2><button class="btn x" aria-label="닫기">✕</button></header><div class="body"></div></section>`));
   $('#ui').append(html(`<nav id="nav">${TABS.map(([k, i, n]) => `<button class="tab" data-a="tab:${k}" data-k="${k}"><i>${i}</i>${n}<u hidden></u></button>`).join('')}</nav>`));
   $('#ui').append(html('<div id="throw" hidden><p></p><div class="gauge"><i></i></div><button class="btn go">던지기</button></div>'));
@@ -147,13 +147,19 @@ ACT.settings = () => {
 };
 ACT.toggle = k => { S.settings[k] = !S.settings[k]; act.saved?.(); }; ACT.reset = () => { resetAsk = true; }; ACT.resetNo = () => { resetAsk = false; }; ACT.resetYes = () => act.reset();
 /* ── 강화 ── */
-const line = (icon, name, desc, btn) => `<div class="wk"><span class="ic">${icon}</span><div class="i"><b>${name}</b><br>${desc}</div>${btn}</div>`;
+const line = (icon, name, desc, btn, cls = '') => `<div class="wk ${cls}"><span class="ic">${icon}</span><div class="i"><b>${name}</b><br>${desc}</div>${btn}</div>`;
+/* 다음 도시 확장 */
+function expandLine() {
+  const x = M.nextExpand(S), o = x.kind === 'outer', wait = x.cost === Infinity;
+  const desc = o ? `은하 외곽을 넓혀요. 도시 생산량 +${pct(B.city.outerBonus)}p<br><span class="dim">지금 +${pct(B.city.outerBonus * S.city.outer)}</span>` : '새 터가 하나 열려요.';
+  return line('🏛️', `도시 확장 <small class="dim">터 ${M.lotCount(S)}/${B.city.lots}</small>`, wait ? `<span class="dim">${eraName(x.era)}가 되면 더 넓힐 수 있어요.</span>` : desc, wait ? '' : costBtn('expand', '확장', x.cost, 'go'));
+}
 const lots = () => { const r = []; M.eachLot(S, (l, n) => r.push([l, n])); return r; };
 function openUpgrades() {
   open('강화', () => {
     const o = S.overseer, at = n => (B.overseer.from - B.overseer.per * n).toFixed(1);
     return line('📯', `감독관 ${o ? 'Lv.' + o : ''}`, `${o ? `딴짓 ${at(o)}초 만에 자동으로 깨워요.` : '오래 딴짓하는 이정우를 자동으로 깨워요.'} 콤보는 없어요.${o < B.overseer.max ? `<br><span class="dim">다음: ${at(o + 1)}초</span>` : ''}`, costBtn('overseer', o ? '강화' : '고용', M.overseerCost(S)))
-      + '<h3>일터</h3>' + lots().map(([l, n]) => line(WP[l.type].icon, `${WP[l.type].name} Lv.${l.lv}`, `<span class="dim">${fxText(l.type)}</span>`, costBtn('wpLv:' + n, '강화', M.wpLvCost(S, n)))).join('') + odds();
+      + expandLine() + '<h3>건물</h3>' + lots().map(([l, n]) => line(WP[l.type].icon, `${WP[l.type].name} Lv.${l.lv}`, `<span class="dim">${fxText(l.type)}</span>`, costBtn('wpLv:' + n, '강화', M.wpLvCost(S, n)))).join('') + odds();
   });
 }
 /* 지금 적용되는 실제 확률. 천문대와 채찍 능력이 포함된다 */
@@ -176,14 +182,30 @@ function fxText(id) {
   const v = M.effect(S, id);
   return { farm: `딴짓 ${pct(v)} 감소`, workshop: `강화 비용 ${pct(v)} 할인`, fishing: `${B.fx.fishing.every}초마다 ${v.toFixed(1)}초치 대어`, plaza: `딴짓 보너스 +${pct(v)}`, mine: `기본 생산량 ×${B.wp.baseMul.mine}, 딴짓이 잦음`, lab: `마을 생산량 +${pct(v)}`, stage: `콤보 유지 +${v.toFixed(1)}초`, observatory: `변이 확률 +${pct(v)}` }[id];
 }
+let swap = null;                                             // 바꿔 짓기: null | 'list' | 바꿀 종류
 export function openLot(n) {
-  const id = S.city.lots[n].type, d = WP[id]; pick = null;
-  open(`${d.icon} ${d.name}`, () => {
-    const l = M.lotAt(S, n); if (!l) return `<p>${eraName(d.era)}가 되면 열려요.</p><p class="dim">${JOBS[d.job]} 일터 · ${d.fx}</p>`;
-    return `<p><b>${JOBS[d.job]}</b> 일터 · ${fxText(id)}</p>
-      <div class="row">${costBtn('wpLv:' + n, `레벨 ${l.lv} → ${l.lv + 1}<br><small>생산량 +${pct(B.wp.perLv)}p</small>`, M.wpLvCost(S, n))}${costBtn('seat:' + n, `자리 ${l.seats.length}/${B.wp.seats}<br><small>한 명 더</small>`, M.seatCost(S, n))}</div>` + (pick != null ? picker(l, n) : seats(l) + '<button class="btn wide" data-a="auto">자동 배치 (마을 전체)</button>');
+  pick = swap = null;
+  open(() => { const l = M.lotAt(S, n); return l && !swap ? `${WP[l.type].icon} ${WP[l.type].name}` : swap ? '바꿔 짓기' : '빈 터'; }, () => {
+    const l = M.lotAt(S, n); if (!l) return buildList(n); if (swap) return swap === 'list' ? buildList(n) : swapBox(n, l);
+    return `<p><b>${JOBS[WP[l.type].job]}</b> 직업 · ${fxText(l.type)}</p>
+      <div class="row">${costBtn('wpLv:' + n, `레벨 ${l.lv} → ${l.lv + 1}<br><small>생산량 +${pct(B.wp.perLv)}p</small>`, M.wpLvCost(S, n))}${costBtn('seat:' + n, `자리 ${l.seats.length}/${B.wp.seats}<br><small>한 명 더</small>`, M.seatCost(S, n))}</div>` + (pick != null ? picker(l, n) : seats(l) + '<div class="row foot"><button class="btn" data-a="auto">자동 배치<br><small>도시 전체</small></button><button class="btn" data-a="swap:list">바꿔 짓기<br><small>다른 건물로</small></button></div>');
   });
 }
+/* 지을 수 있는 건물 목록 */
+function buildList(n) {
+  const old = M.lotAt(S, n), back = M.refundOf(old), list = WORKPLACES.filter(d => d.id !== old?.type);
+  return (old ? `<div class="hd first"><span class="dim">지금 건물에 쓴 문명력의 절반을 돌려받아요.</span><button class="btn" data-a="swap:">취소</button></div>` : '<p>무엇을 지을까요?</p>') + list.map(d => {
+    const lock = S.era < d.era, k = M.countOf(S, d.id), c = M.buildCost(S, n, d.id), full = k >= B.city.copies;
+    const btn = lock ? '' : full ? '<button class="btn" disabled>가득</button>' : `<button class="btn go" data-a="${old ? 'swap' : 'build:' + n}:${d.id}" ${c <= S.power + back ? '' : 'disabled'}>짓기<br><b>${M.fmt(c)}</b></button>`;
+    return line(d.icon, `${d.name} <small class="dim">${k}/${B.city.copies}</small>`, lock ? `<span class="dim">${eraName(d.era)}에 지을 수 있어요</span>` : `${JOBS[d.job]} 직업<br><span class="dim">${d.fx}</span>`, btn, lock ? 'lock' : '');
+  }).join('');
+}
+function swapBox(n, l) {
+  const d = WP[swap], c = M.buildCost(S, n, swap), back = M.refundOf(l), who = l.seats.filter(x => x != null).length, net = c - back;
+  return `<div class="ask"><b>${WP[l.type].name}${josa(WP[l.type].name)} 허물고 ${d.name}${josa(d.name)} 지을까요?</b><p>레벨 ${l.lv}과 늘린 자리는 사라져요.${who ? ` 일하던 ${who}명은 보관함으로 가요.` : ''}<br>건설 ${M.fmt(c)} − 돌려받기 ${M.fmt(back)} = <b>${net >= 0 ? M.fmt(net) + ' 필요' : M.fmt(-net) + ' 받음'}</b></p><div class="row"><button class="btn go" data-a="swapYes:${n}" ${c <= S.power + back ? '' : 'disabled'}>바꿔 짓기</button><button class="btn" data-a="swap:list">취소</button></div></div>`;
+}
+ACT.swap = t => { swap = t || null; $('#panel .body').scrollTop = 0; };
+ACT.swapYes = n => { const t = swap; swap = null; act.build(n, t); };
 const seats = l => l.seats.map((x, i) => {
   const w = x != null && M.workerById(S, x);
   return w ? `<div class="wk">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(l, w) * M.globalMul(S))} ${M.isMatch(w, l.type) ? '<em>직업 일치 ×2</em>' : `<span class="dim">${JOBS[SP[w.sp].job]} 직업</span>`}</div><div class="b">${costBtn('train:' + w.id, `Lv.${w.lv + 1}`, M.workerLvCost(S, w))}</div><div class="b"><button class="btn" data-a="pick:${i}">교체</button><button class="btn" data-a="leave:${w.id}">빼기</button></div></div>`
@@ -197,7 +219,8 @@ ACT.pick = i => { pick = i === '' ? null : +i; };
 ACT.put = (n, w) => { act.assign(+w, +n, pick); pick = null; };
 ACT.leave = id => act.unassign(+id);
 export function placeLabels(at) {
-  labels.forEach((e, n) => { const p = at(n); if (!p) return; const l = M.lotAt(S, n), d = WP[S.city.lots[n].type]; const t = l ? `${d.icon} ${d.name} <small>${l.lv}</small>` : `🔒 ${eraName(d.era)}`; if (e._t !== t) { e.innerHTML = e._t = t; e.classList.toggle('off', !l); } e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; });
+  const open = M.lotCount(S);
+  labels.forEach((e, n) => { e.hidden = n >= open; if (e.hidden) return; const p = at(n); if (!p) return; const l = M.lotAt(S, n), d = l && WP[l.type]; const t = l ? `${d.icon} ${d.name} <small>${l.lv}</small>` : '＋ 짓기'; if (e._t !== t) { e.innerHTML = e._t = t; e.classList.toggle('new', !l); } e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; });
 }
 export function setView(k) { $('#labels').hidden = k !== 'village'; $('#zones').hidden = $('#throw').hidden = k !== 'field'; tab = k; marks(); }
 export function placeZones(l) { [...$('#zones').children].forEach((e, i) => { const z = l[i]; e.hidden = !(z.ok && z.on && z.y > 60); e.style.transform = `translate(${z.x.toFixed(1)}px,${z.y.toFixed(1)}px) translate(-50%,-50%)`; }); }
