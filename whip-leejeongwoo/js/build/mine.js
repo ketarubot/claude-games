@@ -11,6 +11,6 @@ function all(b, c, n, st, era) {
   if (st > 1) { /* 끌어올리는 탑 */ const x = -2.7, h = st > 2 ? 4.6 : 3.4, z = -2; for (const s of [-1, 1]) for (const e of [-1, 1]) b.add(cyl(0.07, 0.09, h, 5), c.trunk, [x + s * 0.45, h / 2, z + e * 0.4], [e * -0.06, 0, s * 0.07]); b.add(box(1.2, 0.16, 1.1), c.trunk, [x, h * 0.55, z]).add(box(0.9, 0.16, 0.9), c.trunk, [x, h - 0.1, z]).add(torus(0.5, 0.09, 16), '#c9803f', [x, h + 0.4, z]).add(box(0.9, 0.07, 0.07), '#c9803f', [x, h + 0.4, z]).add(box(0.07, 0.9, 0.07), '#c9803f', [x, h + 0.4, z]); }
   if (st > 2) for (const [x, h, q, r] of [[2.4, 2.6, '#57d3e6', -0.12], [3.3, 1.9, '#c77dff', -0.35], [1.6, 1.8, '#8ff0ff', 0.25]]) { b.add(cone(0.42, h, 6), q, [x, 1.7 + h / 2, -2.8], [0, 0, r]); b.glow(cone(0.16, h * 0.6, 5), '#ffffff', [x, 1.7 + h * 0.42, -2.42], [0, 0, r]); }
   each(n, (x, i) => { b.add(ico(0.5), '#8b8076', [x, 0.3, SEAT_Z + 1.15], [i, 1, 0]); b.add(cone(0.14, 0.5, 5), ['#57d3e6', '#f2c94c', '#c77dff'][i], [x + 0.22, 0.75, SEAT_Z + 1.1], [0, 0, -0.4]); });
-  dress(b, c, st);
+  dress(b, c, st, era);
 }
 export default [all];

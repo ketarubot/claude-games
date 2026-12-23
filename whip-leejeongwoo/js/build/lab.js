@@ -13,6 +13,6 @@ function all(b, c, n, st, era) {
     const k = ['#ff6b8b', '#5fd0ff', '#b58cff'][i]; b.add(cone(0.2, 0.36, 8), k, [x + 0.45, 1.02, SEAT_Z + 1.05]).add(cyl(0.06, 0.06, 0.18, 6), '#e8f4fa', [x + 0.45, 1.22, SEAT_Z + 1.05]);
     b.add(box(0.46, 0.05, 0.34), '#fffdf2', [x - 0.2, 0.86, SEAT_Z + 1], [0, 0.2, 0]).add(box(0.2, 0.12, 0.3), '#d8432f', [x - 0.6, 0.9, SEAT_Z + 1.05]);
   });
-  dress(b, c, st);
+  dress(b, c, st, era);
 }
 export default [all];

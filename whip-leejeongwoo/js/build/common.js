@@ -52,11 +52,34 @@ export const each = (n, f) => { for (let i = 0; i < n; i++) f(SEAT_X[i], i); };
 /* 성장 단계 st: 0 오두막, 1 큰 건물, 2 부속 건물과 장식, 3 대형 시설. 본채는 단계마다 커진다 */
 export const GROW = [0.78, 1, 1.12, 1.28];
 export const main = (b, c, era, st, x, z, w, d, h) => hall(b, c, era, x, z, w * GROW[st], d * Math.min(1.12, GROW[st]), h * [0.8, 1, 1.18, 1.5][st]);
-/* 2단계부터 화단과 울타리, 3단계에는 등과 금빛 장식 */
-export function dress(b, c, st) {
-  if (st < 2) return;
-  for (const s of [-1, 1]) { b.add(box(0.16, 0.34, 5.6), c.trim, [s * 4.55, 0.2, -1.2]); b.add(box(0.9, 0.36, 0.5), c.trunk, [s * 4.05, 0.2, 3.05]); for (let i = 0; i < 3; i++) b.add(ico(0.2), ['#ff6b8b', '#ffd84d', '#ffffff'][i], [s * 4.05 + (i - 1) * 0.27, 0.48, 3.05]); }
-  if (st < 3) return;
-  for (const s of [-1, 1]) for (const z of [-3.9, 1.8]) { b.add(cyl(0.08, 0.11, 2, 6), '#c9952b', [s * 4.55, 1, z]).add(cyl(0.2, 0.12, 0.14, 8), '#f2c94c', [s * 4.55, 2, z]); b.glow(sph(0.22, 8, 6), '#fff0a8', [s * 4.55, 2.24, z]); }
+const FLOWERS = ['#ff6b8b', '#ffd84d', '#ffffff'];
+/* 시대별 울타리(옆면)와 앞 모서리 장식 */
+const SIDES = [
+  (b, c, s) => { for (let i = 0; i < 6; i++) b.add(ico(0.26), i % 2 ? '#9a917f' : '#b3a994', [s * 4.55, 0.16, -3.8 + i * 1.05], [i, i, 0]); b.add(cone(0.13, 0.9, 5), '#fff6e2', [s * 4.2, 0.45, 3], [0, 0, s * 0.35]); },
+  (b, c, s) => { for (let i = 0; i < 5; i++) b.add(cyl(0.06, 0.06, 0.75, 5), '#a9874a', [s * 4.55, 0.37, -3.8 + i * 1.3]); b.add(box(0.07, 0.07, 5.3), '#c8a65e', [s * 4.55, 0.5, -1.2]).add(sph(0.26, 9, 7), '#8a5a3a', [s * 4.2, 0.26, 3]).add(cyl(0.15, 0.15, 0.1, 8), '#6b4128', [s * 4.2, 0.5, 3]); },
+  (b, c, s) => { b.add(box(0.22, 0.36, 5.4), '#c98f5c', [s * 4.55, 0.2, -1.2]).add(box(0.3, 0.08, 5.5), c.trim, [s * 4.55, 0.42, -1.2]).add(sph(0.24, 9, 7), c.trim, [s * 4.2, 0.36, 3], [0, 0, 0], [1, 1.35, 1]).add(cyl(0.16, 0.08, 0.22, 8), c.trim, [s * 4.2, 0.74, 3]); },
+  (b, c, s) => { for (let i = 0; i < 5; i++) b.add(box(0.1, 0.62, 0.14), c.trunk, [s * 4.55, 0.31, -3.8 + i * 1.3]); for (const y of [0.25, 0.48]) b.add(box(0.06, 0.08, 5.3), c.trunk, [s * 4.55, y, -1.2]); flowerBox(b, c, s); },
+  (b, c, s) => { for (let i = 0; i < 9; i++) b.add(cone(0.06, 0.75, 4), '#34373d', [s * 4.55, 0.37, -3.8 + i * 0.65]); b.add(box(0.05, 0.05, 5.4), '#34373d', [s * 4.55, 0.42, -1.2]).add(cyl(0.24, 0.24, 0.55, 10), '#8f6a45', [s * 4.2, 0.28, 3]).add(torus(0.24, 0.03, 12), '#34373d', [s * 4.2, 0.38, 3], [PI / 2, 0, 0]); },
+  (b, c, s) => { b.add(box(0.36, 0.42, 5.4), '#4fae5c', [s * 4.5, 0.22, -1.2]).add(box(0.4, 0.1, 5.5), '#d5dbe0', [s * 4.5, 0.05, -1.2]); flowerBox(b, c, s); },
+  (b, c, s) => { b.add(box(0.14, 0.2, 5.4), '#8a93b5', [s * 4.55, 0.12, -1.2]).glow(box(0.08, 0.06, 5.4), c.trim, [s * 4.55, 0.26, -1.2]).add(cyl(0.2, 0.26, 0.4, 8), '#cfd6ea', [s * 4.2, 0.2, 3]).glow(sph(0.15, 8, 6), c.trim, [s * 4.2, 0.46, 3]); },
+  (b, c, s) => { for (let i = 0; i < 5; i++) b.glow(ico(0.13), i % 2 ? c.trim : c.leaf, [s * 4.55, 0.4 + (i % 2) * 0.16, -3.8 + i * 1.3], [0, i, 0], [1, 1.7, 1]); b.add(ico(0.3), c.roof, [s * 4.2, 0.5, 3], [0.4, 0.3, 0]); },
+];
+function flowerBox(b, c, s) { b.add(box(0.9, 0.36, 0.5), c.trunk, [s * 4.05, 0.2, 3.05]); for (let i = 0; i < 3; i++) b.add(ico(0.2), FLOWERS[i], [s * 4.05 + (i - 1) * 0.27, 0.48, 3.05]); }
+/* 시대별 등: 횃불, 초롱, 화로, 등잔, 가스등, 가로등, 유도등, 떠 있는 빛 */
+export function lamp(b, c, x, z, era) {
+  const e = Math.min(era, 7), post = (r, h, m) => b.add(cyl(r, r * 1.35, h, 6), m, [x, h / 2, z]);
+  if (e === 0) { post(0.08, 1.7, '#7a5535'); b.glow(cone(0.2, 0.55, 6), '#ff9a3a', [x, 1.95, z]).glow(cone(0.1, 0.3, 5), '#ffe27a', [x, 1.95, z + 0.12]); }
+  else if (e === 1) { post(0.06, 2, '#8a5d38'); b.glow(sph(0.25, 9, 7), '#ff8a5c', [x, 1.95, z], [0, 0, 0], [1, 1.2, 1]).add(cyl(0.14, 0.14, 0.08, 8), '#5a3a26', [x, 2.27, z]); }
+  else if (e === 2) { post(0.13, 1.5, '#fbf3e2'); b.add(cyl(0.34, 0.16, 0.26, 10), c.trim, [x, 1.6, z]).glow(cone(0.22, 0.5, 6), '#ffb03a', [x, 1.95, z]); }
+  else if (e === 3) { post(0.08, 1.9, c.trunk); b.glow(box(0.26, 0.36, 0.26), '#ffdf8a', [x, 2.05, z]).add(cone(0.28, 0.26, 4), '#34373d', [x, 2.36, z], [0, PI / 4, 0]); }
+  else if (e === 4) { post(0.07, 2.1, '#2f3238'); b.glow(cyl(0.2, 0.13, 0.38, 6), '#ffe9a8', [x, 2.25, z]).add(cone(0.26, 0.22, 6), '#2f3238', [x, 2.54, z]); }
+  else if (e === 5) { post(0.05, 2.3, '#8f979f'); b.add(box(0.6, 0.06, 0.12), '#8f979f', [x - Math.sign(x) * 0.25, 2.3, z]).glow(box(0.36, 0.05, 0.14), '#fffbe0', [x - Math.sign(x) * 0.36, 2.25, z]); }
+  else if (e === 6) { post(0.09, 1.5, '#cfd6ea'); b.glow(torus(0.24, 0.05, 16), c.trim, [x, 1.8, z]).glow(sph(0.1, 7, 5), '#ffffff', [x, 1.8, z]); }
+  else b.glow(ico(0.24), '#ffffff', [x, 1.9, z], [0, 0.4, 0], [0.8, 1.6, 0.8]).glow(torus(0.36, 0.03, 18), c.trim, [x, 1.9, z], [PI / 2, 0, 0]);
+}
+/* 2단계부터 울타리, 3단계에는 등. 모두 시대에 맞는 모양이다 */
+export function dress(b, c, st, era) {
+  if (st < 2) return; for (const s of [-1, 1]) SIDES[Math.min(era, 7)](b, c, s);
+  if (st > 2) for (const s of [-1, 1]) for (const z of [-3.9, 1.8]) lamp(b, c, s * 4.55, z, era);
 }
 export const star = (b, x, y, z, k = 1) => b.glow(ico(0.26 * k), '#ffd84d', [x, y, z], [0, 0.4, 0], [1, 1.35, 1]);
