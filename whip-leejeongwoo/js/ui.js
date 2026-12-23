@@ -116,7 +116,7 @@ function abilityText(id) {
     vine: '기본 채찍이에요' }[id] || WHIP[id].ability;
 }
 /* 강화 단계 막대. 블랙홀은 10단계를 넘으면 숫자만 오른다 */
-const stars = (id, lv) => `<span class="st">${Array.from({ length: B.whip.max }, (_, i) => `<i class="${i < lv ? 'f' : ''} ${i === 4 || i === 9 ? 'k' : ''}"></i>`).join('')}</span>${lv < 5 ? '<small class="dim">+5에서 능력 강화</small>' : lv < 10 ? '<small class="dim">+10에서 완성형</small>' : id === 'blackhole' ? '<small class="dim">끝없이 강화할 수 있어요</small>' : ''}`;
+const stars = (id, lv) => `<span class="st">${Array.from({ length: B.whip.max }, (_, i) => `<i class="${i < lv ? 'f' : ''} ${i === 4 || i === 9 ? 'k' : ''}"></i>`).join('')}</span>${lv < 5 ? '<small class="dim">' + (id === 'vine' ? '+5에서 모양이 화려해져요' : '+5에서 능력 강화') + '</small>' : lv < 10 ? '<small class="dim">+10에서 완성형</small>' : id === 'blackhole' ? '<small class="dim">끝없이 강화할 수 있어요</small>' : ''}`;
 function openWhips() {
   open('채찍', () => WHIPS.map(d => {
     const own = S.whips[d.id] !== undefined, lock = S.era < d.era, st = M.whipStats(S, d.id), on = S.whip === d.id;
