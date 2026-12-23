@@ -28,7 +28,7 @@ const HAIRS = {
     for (let i = 0; i < 15; i++) { const a = i / 15 * PI * 2, u = 0.5 + (i % 3) * 0.32, f = Math.cos(a) > 0.5; b.add(cone(0.15, 0.42, 5), i % 4 ? HAIR : '#3a2c25', [Math.sin(a) * 0.45 * Math.sin(u + 0.4), 0.5 + (f ? 0.36 : 0.12) + Math.cos(u) * 0.28, Math.cos(a) * 0.4 * Math.sin(u + 0.4) - 0.06], [Math.cos(a) * (f ? 0.7 : 1.2), 0, -Math.sin(a) * 1.2]); }
   },
   /* 머리를 다 덮는 모자(소품의 full)를 쓸 때: 모자 아래 옆머리만 */
-  under(b) { b.add(dome(0.515, 14, 6, PI * 0.5), HAIR, [0, 0.42, -0.05], [-0.34, 0, 0], [1.01, 0.96, 0.98]); },
+  under(b) { b.add(dome(0.53, 16, 7, PI * 0.47), HAIR, [0, 0.45, -0.045], [-0.3, 0, 0], [1, 0.97, 0.98]); },
 };
 
 /* ── 몸 ── */
@@ -108,7 +108,36 @@ OUTFITS.push(
     leg: b => { b.add(capsule(0.14, 0.24), '#f3f5fb', [0, -0.24, 0]).add(torus(0.135, 0.03, 10), '#ff8a3d', [0, -0.26, 0], [PI / 2, 0, 0]).add(box(0.25, 0.17, 0.36), '#7d89a8', [0, -0.51, 0.05]); },
   },
 );
-export const outfitOf = gen => OUTFITS[Math.min(gen, OUTFITS.length - 1)];
+
+/* ── 은하 단계: 번호로 색·무늬·장신구를 조합한다. 바로 앞 단계와는 색상, 무늬, 머리 장신구가 모두 달라진다 ── */
+const PATTERN = [
+  (b, c) => { for (let i = 0; i < 4; i++) b.add(cyl(0.352, 0.352, 0.05, 16), i % 2 ? c.b : c.a, [0, 0.08 + i * 0.15, 0], [0, 0, 0], [1, 1, 0.85]); },                             // 줄무늬
+  (b, c) => { b.add(cone(0.2, 0.34, 3), c.a, [0, 0.38, 0.26], [PI + 0.1, PI / 3, 0], [1, 1, 0.45]).add(sph(0.075, 9, 7), c.c, [0, 0.42, 0.345]); for (const s of [-1, 1]) b.add(box(0.07, 0.6, 0.05), c.b, [s * 0.24, 0.28, 0.24], [0, s * 0.6, 0]); },   // 가슴 보석
+  (b, c) => { for (let i = 0; i < 11; i++) b.add(sph(0.055, 7, 5), i % 2 ? c.a : c.c, [((i * 5) % 7 - 3) * 0.085, 0.02 + i * 0.055, 0.3 - Math.abs((i * 5) % 7 - 3) * 0.022], [0, 0, 0], [1, 1, 0.5]); },      // 별 점무늬
+  (b, c) => { b.add(torus(0.35, 0.05, 20), c.a, [0, 0.33, 0], [PI / 2, 0.7, 0], [1.03, 0.9, 1]).add(torus(0.35, 0.05, 20), c.b, [0, 0.33, 0], [PI / 2, -0.7, 0], [1.03, 0.9, 1]).add(ico(0.1), c.c, [0, 0.34, 0.33]); },   // 교차 띠
+];
+const CREST = [
+  (b, c) => { for (const s of [-1, 1]) b.add(cyl(0.022, 0.022, 0.42, 5), c.b, [s * 0.26, 1.08, -0.05], [0, 0, s * -0.35]).add(sph(0.095, 9, 7), c.a, [s * 0.34, 1.3, -0.05]); },                                    // 더듬이
+  (b, c) => { b.add(torus(0.42, 0.045, 26), c.a, [0, 1.2, -0.08], [PI / 2 - 0.25, 0, 0]).add(torus(0.55, 0.02, 26), c.c, [0, 1.2, -0.08], [PI / 2 - 0.25, 0, 0]); },                                         // 고리
+  (b, c) => { for (const s of [-1, 1]) for (let i = 0; i < 3; i++) b.add(cone(0.13 - i * 0.035, 0.24, 7), i % 2 ? c.b : c.a, [s * (0.36 + i * 0.08), 0.92 + i * 0.16, -0.05], [0, 0, s * (-0.75 + i * 0.4)]); },      // 뿔
+  (b, c) => { for (let i = 0; i < 5; i++) b.add(cone(0.085, 0.5 - i * 0.07, 4), i % 2 ? c.c : c.a, [0, 1.12 - i * 0.05, 0.12 - i * 0.14], [-0.15 - i * 0.25, 0, 0]); },                                          // 볏
+  (b, c) => { for (let i = 0; i < 5; i++) { const a = (i - 2) * 0.42; b.add(ico(i === 2 ? 0.14 : 0.1), i % 2 ? c.b : c.a, [Math.sin(a) * 0.56, 0.84 + Math.cos(a) * 0.14, 0.24 - Math.abs(i - 2) * 0.12], [0.2, a, 0], [0.7, 1.6, 0.7]); } },   // 수정 왕관
+];
+const SHOULDER = [(b, c) => b.add(sph(0.18, 9, 7), c.a, [0, 0, 0], [0, 0, 0], [1.1, 0.8, 1.1]), (b, c, s) => b.add(cone(0.14, 0.34, 5), c.a, [s * 0.1, 0.06, 0], [0, 0, s * -0.9]), (b, c) => b.add(torus(0.16, 0.05, 12), c.a, [0, -0.02, 0], [PI / 2, 0, 0])];
+export function galaxyParts(n) { return { hue: galaxyHue(n), pattern: (n - 1) % PATTERN.length, crest: (n - 1) % CREST.length, shoulder: (n - 1) % SHOULDER.length, dark: n % 2 === 0 }; }
+const galaxyCache = new Map();
+function galaxyOutfit(era) {
+  const n = galaxyNo(era); if (galaxyCache.has(n)) return galaxyCache.get(n);
+  const g = galaxyParts(n), h = g.hue, c = { base: g.dark ? hsl(h, 0.5, 0.26) : hsl(h, 0.45, 0.86), a: hsl(h + 175, 0.95, 0.6), b: hsl(h + 40, 0.8, g.dark ? 0.62 : 0.45), c: hsl(h + 90, 0.95, 0.68), boot: hsl(h + 175, 0.5, 0.36) };
+  const o = {
+    hair: HAIRS.neat, hat: b => CREST[g.crest](b, c),
+    torso(b) { b.add(capsule(0.35, 0.28, 12), c.base, [0, 0.32, 0], [0, 0, 0], [1, 1, 0.84]).add(torus(0.27, 0.06, 16), c.b, [0, 0.67, 0], [PI / 2, 0, 0]); belt(b, c.a, 0.02, 0.36); PATTERN[g.pattern](b, c); },
+    arm(b, s) { b.add(capsule(0.125, 0.3), c.base, [0, -0.22, 0]).add(cyl(0.14, 0.14, 0.06, 10), c.a, [0, -0.3, 0]).add(sph(0.13, 8, 6), c.b, [0, -0.5, 0]); SHOULDER[g.shoulder](b, c, s); },
+    leg(b) { b.add(capsule(0.13, 0.26), c.base, [0, -0.25, 0]).add(cyl(0.15, 0.17, 0.2, 10), c.boot, [0, -0.42, 0]).add(box(0.23, 0.14, 0.35), c.boot, [0, -0.53, 0.05]).add(cyl(0.155, 0.155, 0.04, 10), c.a, [0, -0.32, 0]); },
+  };
+  galaxyCache.set(n, o); return o;
+}
+export const outfitOf = gen => gen < GALAXY_FROM ? OUTFITS[gen] : galaxyOutfit(gen);
 
 /* 부위별 Builder에 겉모습을 그린다. B: { torso, head, armL, armR, legL, legR } */
 export function drawLook(B, sp, era) {
