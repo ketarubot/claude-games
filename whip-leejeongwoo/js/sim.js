@@ -32,12 +32,14 @@ export function eachSeat(S, fn) {
 export const placed = S => { const m = new Map(); eachSeat(S, (w, wp, i) => m.set(w.id, { wp, i })); return m; };
 export const bagWorkers = S => { const p = placed(S); return S.workers.filter(w => !p.has(w.id)); };
 
-/* 일터 고유 효과. 모두 상한이 있다 */
+/* 일터 고유 효과. 모두 상한이 있다. fxPart는 한 사람 몫, fxMul은 일터 몫 */
+const fxPart = (w, type) => B.fxGrade[w.grade] * (isMatch(w, type) ? 1 : 0.5) * B.fx[type].per / B.wp.seats;
+const fxMul = st => 1 + st.lv / (st.lv + B.fxLvHalf);
 export function effect(S, wpId) {
   const f = B.fx[wpId]; if (!f || !wpOpen(S, wpId)) return 0;
   let q = 0; const st = S.wp[wpId];
-  for (const id of st.seats) { const w = id != null && workerById(S, id); if (w) q += B.fxGrade[w.grade] * (isMatch(w, wpId) ? 1 : 0.5); }
-  return Math.min(f.cap, f.per * q / B.wp.seats * (1 + st.lv / (st.lv + B.fxLvHalf)));
+  for (const id of st.seats) { const w = id != null && workerById(S, id); if (w) q += fxPart(w, wpId); }
+  return Math.min(f.cap, q * fxMul(st));
 }
 export const globalMul = S => (1 + effect(S, 'lab')) * (1 + B.dex * Object.keys(S.dex).length);
 /* full: 딴짓과 가속을 뺀 기본 생산량 */
@@ -154,32 +156,32 @@ export function bestSeat(S, id) {
   });
   return best;
 }
+/* 총생산량이 가장 커지게 채운다. 강한 순서로 넣은 뒤, 맞바꿔서 늘면 채택한다. 바뀌는 값만 다시 계산한다 */
 export function autoAssign(S) {
-  const seats = [];
-  for (const d of WORKPLACES) if (wpOpen(S, d.id)) S.wp[d.id].seats.forEach((_, i) => seats.push([d.id, i]));
-  for (const [w, i] of seats) S.wp[w].seats[i] = null;
-  const get = s => S.wp[s[0]].seats[s[1]], set = (s, v) => { S.wp[s[0]].seats[s[1]] = v; };
-  const top = [...S.workers].sort((a, b) => workerBase(b) - workerBase(a)).slice(0, seats.length + 8);
-  for (const w of top) {                                     // 강한 순서로 가장 좋은 빈자리에
-    let best = null, bv = -1;
-    for (const s of seats) if (get(s) == null) { const v = seatRate(S, s[0], w); if (v > bv) { bv = v; best = s; } }
-    if (best) set(best, w.id);
+  const seats = []; for (const d of WORKPLACES) if (wpOpen(S, d.id)) S.wp[d.id].seats.forEach((_, i) => seats.push({ at: d.id, type: d.id, i, k: (1 + B.wp.perLv * S.wp[d.id].lv) * (B.wp.baseMul[d.id] || 1), fx: d.id === 'lab' ? fxMul(S.wp[d.id]) : 0 }));
+  const base = new Map(S.workers.map(w => [w, workerBase(w)])), top = [...S.workers].sort((a, b) => base.get(b) - base.get(a)).slice(0, seats.length + 8), cur = seats.map(() => null);
+  const val = (w, s) => w ? base.get(w) * (isMatch(w, s.type) ? B.worker.match : 1) * s.k : 0, fx = (w, s) => w && s.fx ? fxPart(w, s.type) * s.fx : 0;
+  const total = (v, q) => v * (1 + Math.min(B.fx.lab.cap, q));
+  let V = 0, Q = 0;
+  for (const w of top) {
+    let best = -1, bv = -1; seats.forEach((s, i) => { if (!cur[i]) { const v = val(w, s); if (v > bv) { bv = v; best = i; } } });
+    if (best >= 0) { cur[best] = w; V += bv; Q += fx(w, seats[best]); }
   }
-  for (let pass = 0; pass < 6; pass++) {                     // 맞바꿔서 총생산량이 늘면 채택
-    let better = false, cur = rate(S, true);
-    const keep = undo => { const v = rate(S, true); if (v > cur * (1 + 1e-9)) { cur = v; better = true; } else undo(); };
+  const used = new Set(cur.filter(Boolean));
+  const keep = (v, q) => { if (total(V + v, Q + q) > total(V, Q) * (1 + 1e-9)) { V += v; Q += q; return true; } return false; };
+  for (let pass = 0; pass < 8; pass++) {
+    let better = false;
     for (let a = 0; a < seats.length; a++) {
+      const A = seats[a];
       for (let b = a + 1; b < seats.length; b++) {
-        const x = get(seats[a]), y = get(seats[b]); if (x === y || seats[a][0] === seats[b][0]) continue;
-        set(seats[a], y); set(seats[b], x); keep(() => { set(seats[a], x); set(seats[b], y); });
+        const D = seats[b], x = cur[a], y = cur[b]; if (x === y || A.at === D.at) continue;
+        if (keep(val(y, A) + val(x, D) - val(x, A) - val(y, D), fx(y, A) + fx(x, D) - fx(x, A) - fx(y, D))) { cur[a] = y; cur[b] = x; better = true; }
       }
-      for (const w of top) {
-        if (seats.some(s => get(s) === w.id)) continue;
-        const x = get(seats[a]); set(seats[a], w.id); keep(() => set(seats[a], x));
-      }
+      for (const w of top) { const x = cur[a]; if (used.has(w)) continue; if (keep(val(w, A) - val(x, A), fx(w, A) - fx(x, A))) { used.delete(x); used.add(w); cur[a] = w; better = true; } }
     }
     if (!better) break;
   }
+  seats.forEach((s, i) => { S.wp[s.at].seats[s.i] = cur[i] ? cur[i].id : null; });
   const p = placed(S); for (const w of S.workers) if (!p.has(w.id)) clearRt(S, w.id);
 }
 export function release(S, id) {
