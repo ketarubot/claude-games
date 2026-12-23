@@ -146,6 +146,14 @@ export function assign(S, id, wpId, i) {
   st[i] = id;
   return true;
 }
+/* 이 이정우를 넣었을 때 총생산량이 가장 많이 느는 자리. 늘지 않으면 null */
+export function bestSeat(S, id) {
+  const w = workerById(S, id), m = globalMul(S); let best = null; if (!w) return null;
+  for (const d of WORKPLACES) if (wpOpen(S, d.id)) S.wp[d.id].seats.forEach((x, i) => {
+    const o = x != null && workerById(S, x), g = (seatRate(S, d.id, w) - (o ? seatRate(S, d.id, o) : 0)) * m; if (x !== id && g > (best ? best.gain : 0)) best = { wp: d.id, i, old: x, gain: g };
+  });
+  return best;
+}
 export function autoAssign(S) {
   const seats = [];
   for (const d of WORKPLACES) if (wpOpen(S, d.id)) S.wp[d.id].seats.forEach((_, i) => seats.push([d.id, i]));

@@ -8,7 +8,7 @@ import * as ui from './ui.js';
 import * as fx from './fx.js';
 import { tickMaterials } from './jeongwoo.js';
 import { swing, updateSwings } from './whips.js';
-import { HIT_LINES, SULK_LINES, workerName } from './data.js';
+import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT } from './data.js';
 
 const canvas = document.getElementById('c');
 let renderer;
@@ -32,8 +32,8 @@ ui.init(S, {
   seat(id) { if (M.buySeat(S, id)) { village.syncPlots(S); village.syncWorkers(S); } },
   assign(id, wp, i) { M.assign(S, id, wp, i); village.syncWorkers(S); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
-  charge() { if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { field.release(); }, throwCancel() { field.cancel(); },
-  go(k) { field.cancel(); view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
+  charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { field.release(); }, throwCancel() { field.cancel(); },
+  go(k) { field.cancel(); ui.dismissCard(); view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
   overseer() { M.buyOverseer(S); },
   auto() { M.autoAssign(S); village.syncWorkers(S); },
 });
@@ -41,12 +41,17 @@ village.setTap((x, y) => { const u = village.unitAt(x, y); if (u) return crack(u
 
 /* 스페이스로 던지고 좌우 화살표로 조준한다 */
 const keys = {};
-addEventListener('keydown', e => { if (view !== field || ui.isOpen()) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) field.charge(); } keys[e.code] = true; });
+addEventListener('keydown', e => { if (view !== field || ui.isOpen()) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { ui.dismissCard(); field.charge(); } } keys[e.code] = true; });
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' && view === field) { e.preventDefault(); field.release(); } });
 addEventListener('blur', () => { field.cancel(); for (const k in keys) keys[k] = false; });
 field.setCallbacks({
   land(got) { if (!got.length) fx.floatText('빈손!', field.landScreen()); },
-  caught(list) { for (const r of list) fx.toast(`${workerName(r.w)} 획득!`); },
+  caught(list) {
+    ui.catchCards(list);
+    const { w } = list.reduce((a, b) => (b.w.size - a.w.size || b.w.grade - a.w.grade) > 0 ? b : a), col = GRADE_COLORS[w.grade];
+    if (w.size >= GIANT) { if (S.settings.shake) field.shake(w.size > GIANT ? 1.6 : 0.9, 0.9); ui.flash(w.size > GIANT ? '#ffe27a' : '#fff'); field.celebrate([col, '#ffe27a', '#ffffff'], w.size > GIANT ? 90 : 55); }
+    else if (w.grade >= 3 || w.color !== 'none') field.celebrate([col, '#ffe27a'], 26);
+  },
 });
 
 village.scene.add(fx.group);
@@ -72,6 +77,7 @@ function onEvent(e) {
   }
 }
 
+if (!S.workers.length) ui.start('field');                   // 처음에는 잡을 이정우가 있는 들판에서 시작한다
 let last = performance.now(), uiT = 0;
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;

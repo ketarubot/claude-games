@@ -44,10 +44,12 @@ export function build(state) {
 const look = new THREE.Vector3(0, 0, -5), pos = new THREE.Vector3(0, 8, 10), tl = new THREE.Vector3(), tp = new THREE.Vector3();
 export let aim = 0; const AIM = () => aspect < 0.9 ? 0.2 : 0.36;
 export function drag(dx) { aim = Math.max(-AIM(), Math.min(AIM(), aim + dx * (aspect < 0.9 ? 0.0018 : 0.0014))); }
+let shakeT = 0, shakeP = 0; export function shake(p, t = 0.6) { shakeT = t; shakeP = p; }
 const reach = () => M.whipStats(S).len * U;
 function moveCam(dt) {
   const r = reach(); tl.set(0, 0, -r * 0.5); tp.set(0, 5 + r * 0.42, 7 + r * 0.16);
   const k = 1 - Math.exp(-dt * 5); look.lerp(tl, k); pos.lerp(tp, k); camera.position.copy(pos); camera.lookAt(look);
+  if (shakeT > 0) { shakeT -= dt; const a = shakeP * Math.max(0, shakeT); camera.position.x += (Math.random() - 0.5) * a; camera.position.y += (Math.random() - 0.5) * a; }
 }
 /* ── 야생 이정우 ── */
 const PER = () => aspect < 0.9 ? [3, 4, 3, 3, 4] : [5, 5, 4, 4, 5], wilds = [], rnd = (a, b) => a + Math.random() * (b - a);
@@ -132,3 +134,5 @@ export function toScreen(x, y, z) { v.set(x, y, z).project(camera); return { x: 
 /* 구역 이름표 자리 */
 export const zoneLabels = () => ZONES.map((n, i) => ({ n, ...toScreen(0, 0, -(i ? zoneZ(i) + 0.9 : 1.2)), on: zoneZ(i) < reach() * 1.25 }));
 export const landScreen = () => T ? toScreen(T.to.x, 1.6, T.to.z) : null;
+/* 화면 가운데 앞쪽에 터지는 축하 */
+export function celebrate(colors, n) { const d = new THREE.Vector3(0, 0, -9).applyQuaternion(camera.quaternion).add(camera.position); burst(d.toArray(), { kind: 'star', color: colors, n, speed: 5, up: 5, g: 6, size: 1.5, spread: 2, life: 1.3 }); }

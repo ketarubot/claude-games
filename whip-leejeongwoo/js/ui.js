@@ -2,7 +2,7 @@
 import * as M from './sim.js';
 import { eraName, WORKPLACES, WP, JOBS, workerName } from './data.js';
 import { BAL as B } from './balance.js';
-import { ZONES, GRADES, GRADE_COLORS, SP } from './data.js';
+import { ZONES, GRADES, GRADE_COLORS, SP, SIZES, COLORS, GIANT } from './data.js';
 import { portrait } from './portrait.js';
 const $ = s => document.querySelector(s);
 export const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
@@ -116,3 +116,22 @@ export function throwBar(g, busy) {
   el.querySelector('i').style.transform = `translateX(${(g ?? 0) * 100}%)`; el.querySelector('.gauge').style.visibility = g == null ? 'hidden' : 'visible'; b.disabled = full || busy;
   const t = full ? `보관함이 가득 찼어요 (${B.bag}칸)` : g != null ? '노란 고리가 이정우에게 닿을 때 떼세요' : S.stats.throws < 3 ? '버튼을 꾹 눌렀다 떼면 채찍이 날아가요' : ''; const p = el.querySelector('p'); if (p.textContent !== t) p.textContent = t; p.hidden = !t;
 }
+
+/* ── 획득 카드. 여러 명이면 한 장씩 보여 준다 ── */
+const queue = []; let card = null;
+export const cardOpen = () => !!card;
+export function catchCards(list) { queue.push(...list); if (!card) nextCard(); }
+function nextCard() {
+  card?.remove(); card = null; const r = queue.shift(); if (!r) return; const { w, fresh } = r, b = M.bestSeat(S, w.id), big = w.size >= GIANT;
+  const mul = [[`등급 ×${B.worker.grade[w.grade]}`, w.grade], [`${COLORS[w.color]} ×${B.worker.color[w.color]}`, w.color !== 'none'], [`${SIZES[w.size]} ×${B.worker.size[w.size]}`, w.size]].filter(x => x[1]).map(x => `<span>${x[0]}</span>`).join('');
+  card = html(`<div id="catch" class="card ${big ? 'big' : ''} ${w.grade >= 3 ? 'rare' : ''}" role="dialog" aria-label="획득한 이정우" style="--g:${GRADE_COLORS[w.grade]}">
+    ${big ? `<div class="ttl">${SIZES[w.size]} 등장!</div>` : ''}<div class="top">${face(w)}<div>${grade(w)} ${fresh ? '<em class="new">NEW</em>' : ''}<h2>${workerName(w)}</h2><div class="dim">${JOBS[SP[w.sp].job]} 직업 · 초당 ${M.fmt(M.workerBase(w))}</div></div></div>
+    ${mul ? `<div class="mul">${mul}</div>` : ''}<p>“${SP[w.sp].line}”</p>
+    <div class="row">${b ? `<button class="btn go" data-a="cardPut">${WP[b.wp].name}에 ${b.old != null ? '교체' : '배치'}<br><small>초당 +${M.fmt(b.gain)}</small></button>` : ''}<button class="btn" data-a="cardKeep">보관하기</button></div></div>`);
+  card.w = w; $('#ui').append(card); act.onCard?.(w);
+}
+ACT.cardKeep = () => nextCard();
+ACT.cardPut = () => { const b = M.bestSeat(S, card.w.id); if (b) act.assign(card.w.id, b.wp, b.i); nextCard(); };
+export function dismissCard() { if (card) { queue.length = 0; nextCard(); } }
+export function flash(color) { if (!S.settings.flash) return; const e = html(`<div id="flash" style="background:${color}"></div>`); $('#ui').prepend(e); setTimeout(() => e.remove(), 700); }
+export const start = k => ACT.tab(k);
