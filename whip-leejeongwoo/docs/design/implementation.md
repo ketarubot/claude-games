@@ -17,7 +17,7 @@
 | js/fx.js | 파티클, 떠오르는 글자, 알림 |
 | js/input.js | 탭·드래그·확대 구분 |
 | js/buildings.js | 건물 8종, 도시 회관, 빈 터 |
-| js/build/ | 건물마다 파일 하나. 시대별 모습과 성장 4단계 |
+| js/build/ | 건물마다 파일 하나. 시대별 모습과 성장 4단계. 도시 회관은 `cityhall.js` |
 | js/scenery.js, js/residents.js | 외곽의 집·나무·소품 / 길을 다니는 주민과 탈것 |
 | js/village.js, js/field.js | 도시 장면, 들판 장면 |
 | js/space.js | 블랙홀 채찍을 쓸 때 우주로 바뀌는 하늘 |
