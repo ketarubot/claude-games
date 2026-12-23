@@ -1,12 +1,12 @@
 #!/usr/bin/env node
 /* 헤드리스 Chrome으로 게임을 열어 콘솔 오류를 확인하고 스크린샷을 찍는다. 설치할 패키지는 없다.
-   node tools/smoke.mjs [--size=1280x800] [--mobile] [--path=/whip-leejeongwoo/?dev] [--eval='JS'] [--wait=ms] [--shot=파일] [--slow=배수] [--init=먼저 실행할 JS 파일] [--sleep=ms] [--chrome=크롬 옵션]
+   node tools/smoke.mjs [--size=1280x800] [--mobile] [--root=폴더] [--path=/whip-leejeongwoo/?dev] [--eval='JS'] [--wait=ms] [--shot=파일] [--slow=배수] [--init=먼저 실행할 JS 파일] [--sleep=ms] [--chrome=크롬 옵션]
    --eval, --shot, --sleep은 여러 번 쓸 수 있고 적은 순서대로 실행한다. 찍고 싶은 시점에 --shot을 끼워 넣는다. --slow=6은 CPU를 6배 늦춘다. 결과가 있으면 출력한다. CHROME 환경 변수로 실행 파일을 바꿀 수 있다. */
 import http from 'node:http'; import fs from 'node:fs'; import os from 'node:os'; import path from 'node:path';
 import { spawn } from 'node:child_process'; import { fileURLToPath } from 'node:url';
 const args = process.argv.slice(2), opt = (k, d) => (args.find(a => a.startsWith(`--${k}=`)) || `=${d}`).split('=').slice(1).join('=');
 const mobile = args.includes('--mobile'), [W, H] = opt('size', mobile ? '375x812' : '1280x800').split('x').map(Number);
-const root = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..');
+const root = path.resolve(opt('root', '') || path.resolve(path.dirname(fileURLToPath(import.meta.url)), '../..'));
 const TYPES = { '.html': 'text/html', '.js': 'text/javascript', '.mjs': 'text/javascript', '.css': 'text/css', '.svg': 'image/svg+xml', '.json': 'application/json' };
 const srv = http.createServer((q, r) => {
   let f = path.join(root, decodeURIComponent(q.url.split('?')[0])); if (!f.startsWith(root)) return r.writeHead(403).end();

@@ -24,5 +24,17 @@ python3 -m http.server 8765
 4. `whip-jeongwoo-verify` 스킬로 검증한다.
 5. 통과하면 커밋한다.
 
+## 알파 테스트 배포
+```bash
+node tools/build-alpha.mjs
+```
+
+`alpha-build/`(게임)와 `alpha-first/`(빈 페이지)가 생긴다. 둘 다 커밋하지 않는다. Cloudflare Pages에는 직접 업로드로 올린다.
+1. `alpha-first/`로 프로젝트를 만든다. 게임은 아직 올리지 않는다.
+2. Cloudflare Access에서 `프로젝트.pages.dev`와 `*.프로젝트.pages.dev`를 모두 막고 테스터의 이메일만 허용한다.
+3. 시크릿 창에서 두 주소 모두 로그인 화면이 뜨는지 본다.
+4. Supabase의 Redirect URLs에 알파 주소를 추가한다.
+5. `alpha-build/`를 새 배포로 올린다. 게임을 고치면 폴더를 다시 만들어 올린다.
+
 ## 공개 전
 이정우가 실제 인물을 본뜬 캐릭터라면 본인 동의를 확인한다.

@@ -27,6 +27,7 @@
 | js/whips.js, js/whip-designs.js | 채찍 줄 움직임과 휘두르기, 10종 디자인 |
 | js/ui.js, js/audio.js, js/main.js | 화면, 소리, 루프와 입력 |
 | tools/balance-test.mjs | 밸런스 시뮬레이션 |
+| tools/build-alpha.mjs | 알파 테스트용 업로드 폴더 만들기 |
 | tools/gallery.html | 이정우, 채찍, 건물, 외곽 장식을 늘어놓고 외형을 확인하는 화면 |
 | tools/smoke.mjs | 헤드리스 Chrome으로 열어 오류 확인과 스크린샷 |
 
