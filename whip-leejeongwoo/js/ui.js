@@ -83,7 +83,8 @@ function detail(w) {
   const at = M.placed(S).get(w.id);
   return `<button class="btn" data-a="sel:">← 목록</button>
     <div class="det">${face(w)}<div>${grade(w)}<h2>${workerName(w)}</h2><div class="dim">${JOBS[SP[w.sp].job]} 직업 · Lv.${w.lv}<br>초당 ${M.fmt(M.workerBase(w))}${at ? ` · ${WP[at.wp].name}에서 일하는 중` : ''}</div></div></div><p>“${SP[w.sp].line}”</p>
-    <div class="row"><button class="btn" data-a="lock:${w.id}">${w.lock ? '🔒 잠금 풀기' : '🔓 잠그기'}</button><button class="btn" data-a="send:${w.id}" ${w.lock ? 'disabled' : ''}>집에 보내기<br><small>문명력 +${M.fmt(M.releaseValue(w))}</small></button></div>`;
+    <div class="row">${costBtn('train:' + w.id, `레벨 올리기 <small>생산량 +${pct(B.worker.perLv)}p</small>`, M.workerLvCost(S, w), 'go')}</div>
+    <div class="row" style="margin-top:8px"><button class="btn" data-a="lock:${w.id}">${w.lock ? '🔒 잠금 풀기' : '🔓 잠그기'}</button><button class="btn" data-a="send:${w.id}" ${w.lock ? 'disabled' : ''}>집에 보내기<br><small>문명력 +${M.fmt(M.releaseValue(w))}</small></button></div>`;
 }
 /* ── 집에 보내기 ── */
 let ask = null;                                              // { ids, text }
@@ -158,7 +159,7 @@ export function openWorkplace(id) {
 }
 const seats = id => S.wp[id].seats.map((x, i) => {
   const w = x != null && M.workerById(S, x);
-  return w ? `<div class="wk">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(S, id, w) * M.globalMul(S))} ${M.isMatch(w, id) ? '<em>직업 일치 ×2</em>' : `<span class="dim">${JOBS[SP[w.sp].job]} 직업</span>`}</div><div class="b"><button class="btn" data-a="pick:${i}">교체</button><button class="btn" data-a="leave:${w.id}">빼기</button></div></div>`
+  return w ? `<div class="wk">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(S, id, w) * M.globalMul(S))} ${M.isMatch(w, id) ? '<em>직업 일치 ×2</em>' : `<span class="dim">${JOBS[SP[w.sp].job]} 직업</span>`}</div><div class="b">${costBtn('train:' + w.id, `Lv.${w.lv + 1}`, M.workerLvCost(S, w))}</div><div class="b"><button class="btn" data-a="pick:${i}">교체</button><button class="btn" data-a="leave:${w.id}">빼기</button></div></div>`
     : `<button class="wk empty" data-a="pick:${i}">＋ 빈자리에 배치</button>`;
 }).join('');
 function picker(id) {
