@@ -4,7 +4,7 @@ import { palette } from './palette.js';
 import { BUILD, SEAT_X, SEAT_Z, hall, cityHall, nextSign, emptyLot } from './buildings.js';
 import { SIZE_SCALE, SLACKS } from './data.js';
 import { Jeongwoo, SPARK } from './jeongwoo.js';
-import { placed, workerById, lotCount, cityLevel, nextExpand } from './sim.js';
+import { placed, workerById, lotCount, cityLevel, nextExpand, stageOf } from './sim.js';
 import { sparkle } from './field.js';
 import { burst } from './fx.js';
 
@@ -125,12 +125,12 @@ function deco(b, c, R, i, x, z, h) {
 const plots = [];                                           // 터 번호 → { g, key }
 export function syncPlots(S) {
   for (let i = 0; i < lotCount(S); i++) {
-    const l = S.city.lots[i], n = l?.seats.length, key = `${S.era}|${l?.type}|${n}`;
+    const l = S.city.lots[i], n = l?.seats.length, st = l ? stageOf(l.lv) : 0, key = `${S.era}|${l?.type}|${n}|${st}`;
     const p = plots[i] ||= { g: new THREE.Group() }; const [x, z] = plotPos(i); p.g.position.set(x, 0, z); p.x = x; p.z = z;
     if (p.key === key) continue; p.key = key;
     if (p.m) disposeGroup(p.m);
     const b = new Builder(), c = palette(S.era);
-    if (l) BUILD[l.type](b, c, S.era, n);
+    if (l) BUILD[l.type](b, c, S.era, n, st);
     else emptyLot(b, c);
     p.m = b.build({ shadow: true }); p.g.add(p.m); scene.add(p.g);
   }

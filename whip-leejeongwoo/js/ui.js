@@ -183,12 +183,14 @@ function fxText(id) {
   const v = M.effect(S, id);
   return { farm: `딴짓 ${pct(v)} 감소`, workshop: `강화 비용 ${pct(v)} 할인`, fishing: `${B.fx.fishing.every}초마다 ${v.toFixed(1)}초치 대어`, plaza: `딴짓 보너스 +${pct(v)}`, mine: `기본 생산량 ×${B.wp.baseMul.mine}, 딴짓이 잦음`, lab: `도시 생산량 +${pct(v)}`, stage: `콤보 유지 +${v.toFixed(1)}초`, observatory: `변이 확률 +${pct(v)}` }[id];
 }
+/* 다음에 건물이 커지는 레벨 */
+const nextLook = lv => { const t = B.city.stages[M.stageOf(lv) + 1]; return `<br><span class="dim">${t ? `레벨 ${t}에 건물이 더 커져요` : '가장 큰 모습이에요'}</span>`; };
 let swap = null;                                             // 바꿔 짓기: null | 'list' | 바꿀 종류
 export function openLot(n) {
   pick = swap = null;
   open(() => { const l = M.lotAt(S, n); return l && !swap ? `${WP[l.type].icon} ${WP[l.type].name}` : swap ? '바꿔 짓기' : '빈 터'; }, () => {
     const l = M.lotAt(S, n); if (!l) return buildList(n); if (swap) return swap === 'list' ? buildList(n) : swapBox(n, l);
-    return `<p><b>${JOBS[WP[l.type].job]}</b> 직업 · ${fxText(l.type)}</p>
+    return `<p><b>${JOBS[WP[l.type].job]}</b> 직업 · ${fxText(l.type)}${nextLook(l.lv)}</p>
       <div class="row">${costBtn('wpLv:' + n, `레벨 ${l.lv} → ${l.lv + 1}<br><small>생산량 +${pct(B.wp.perLv)}p</small>`, M.wpLvCost(S, n))}${costBtn('seat:' + n, `자리 ${l.seats.length}/${B.wp.seats}<br><small>한 명 더</small>`, M.seatCost(S, n))}</div>` + (pick != null ? picker(l, n) : seats(l) + '<div class="row foot"><button class="btn" data-a="auto">자동 배치<br><small>도시 전체</small></button><button class="btn" data-a="swap:list">바꿔 짓기<br><small>다른 건물로</small></button></div>');
   });
 }

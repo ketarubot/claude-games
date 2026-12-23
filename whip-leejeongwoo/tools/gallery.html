@@ -4,8 +4,10 @@
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script></head>
 <body><canvas id="c"></canvas>
 <script type="module">
-/* ?mode=face | species&era=3 | eras&sp=axe | variants | poses | whips */
-import { initRenderer, THREE } from '../js/gfx.js';
+/* ?mode=face | species&era=3 | eras&sp=axe | variants | poses | whips | buildings&era=0&id=farm,mine (성장 4단계) */
+import { initRenderer, THREE, Builder } from '../js/gfx.js';
+import { BUILD } from '../js/buildings.js';
+import { palette } from '../js/palette.js';
 import { Jeongwoo } from '../js/jeongwoo.js';
 import * as D from '../js/data.js';
 import { Whip } from '../js/whips.js';
@@ -28,7 +30,14 @@ if (mode === 'whips') {
     list.push({ update(dt) { v.update(dt); v.shape(1.15); t -= dt; if (q.get('hit') && t < 0) { t = 0.9; v.strike([v.e.x, v.e.y, 0.5]); } } }); });
   list.push({ update: dt => fx.update(dt) }); w = cols * 5.2; h = rows * 4.4 + 0.2;
 }
+/* 건물: 세로는 종류, 가로는 성장 단계 */
+if (mode === 'buildings') {
+  const ids = (q.get('id') || D.WORKPLACES.map(x => x.id).join()).split(','), c = palette(era), pair = ids.length > 2 ? 2 : 1, rows = Math.ceil(ids.length / pair);
+  ids.forEach((id, i) => { for (let st = 0; st < 4; st++) { const b = new Builder(); BUILD[id](b, c, era, 3, st); const g = b.build(); g.position.set(((i % pair) * 4 + st - (pair * 4 - 1) / 2) * 10.2, 0, (Math.floor(i / pair) - (rows - 1) / 2) * 12.5); scene.add(g); } });
+  scene.background = new THREE.Color(c.ground); w = pair * 41; h = w * innerHeight / innerWidth;
+}
 const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h - 0.2, -0.2, 0.1, 60); cam.position.set(0, 3, 20); cam.rotation.x = -0.13; cam.position.y = 2.6;
+if (mode === 'buildings') { cam.top = h / 2; cam.bottom = -h / 2; cam.far = 200; cam.position.set(0, 60, 46); cam.lookAt(0, 1, 0); cam.updateProjectionMatrix(); }
 const k = innerWidth / w; R.setPixelRatio(Math.min(2, devicePixelRatio)); R.setSize(innerWidth, k * h);
 let last = performance.now(); R.setAnimationLoop(n => { const dt = (n - last) / 1000; last = n; list.forEach(j => j.update?.(dt)); R.render(scene, cam); });
 </script></body></html>
