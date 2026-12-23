@@ -4,7 +4,7 @@
 <script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script></head>
 <body><canvas id="c"></canvas>
 <script type="module">
-/* ?mode=face | species&era=3 | eras&sp=axe | variants | poses | whips | buildings&era=0&id=farm,mine (성장 4단계) | residents (시대별 주민) | scenery (시대별 외곽 장식) */
+/* ?mode=face | species&era=3 | eras&sp=axe | variants | poses | whips | buildings&era=0&id=farm,mine (성장 4단계) | buildings&id=farm&all=1 (모든 시대 × 4단계) | residents (시대별 주민) | scenery (시대별 외곽 장식) */
 import { initRenderer, THREE, Builder, box } from '../js/gfx.js';
 import { BUILD } from '../js/buildings.js';
 import { residentGeo, rideModel } from '../js/residents.js';
@@ -34,7 +34,11 @@ if (mode === 'whips') {
   list.push({ update: dt => fx.update(dt) }); w = cols * 5.2; h = rows * 4.4 + 0.2;
 }
 /* 건물: 세로는 종류, 가로는 성장 단계 */
-if (mode === 'buildings') {
+if (mode === 'buildings' && q.get('all')) {
+  const id = q.get('id') || 'farm', from = D.WP[id].era;
+  for (let e = from; e < 8; e++) for (let st = 0; st < 4; st++) { const b = new Builder(), c = palette(e), k = e - from; b.add(box(10.2, 0.1, 12.4), c.ground, [0, -0.08, -0.6]); BUILD[id](b, c, e, 3, st); const g = b.build(); g.position.set((k % 2 * 4 + st - 3.5) * 10.4, 0, (Math.floor(k / 2) - (Math.ceil((8 - from) / 2) - 1) / 2) * 12.6); scene.add(g); }
+  w = 84; h = w * innerHeight / innerWidth;
+} else if (mode === 'buildings') {
   const ids = (q.get('id') || D.WORKPLACES.map(x => x.id).join()).split(','), c = palette(era), pair = ids.length > 2 ? 2 : 1, rows = Math.ceil(ids.length / pair);
   ids.forEach((id, i) => { for (let st = 0; st < 4; st++) { const b = new Builder(); BUILD[id](b, c, era, 3, st); const g = b.build(); g.position.set(((i % pair) * 4 + st - (pair * 4 - 1) / 2) * 10.2, 0, (Math.floor(i / pair) - (rows - 1) / 2) * 12.5); scene.add(g); } });
   scene.background = new THREE.Color(c.ground); w = pair * 41; h = w * innerHeight / innerWidth;
