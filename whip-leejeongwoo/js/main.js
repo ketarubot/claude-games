@@ -8,6 +8,7 @@ import { BAL as B } from './balance.js';
 import * as ui from './ui.js';
 import * as store from './save.js';
 import * as fx from './fx.js';
+import { initAudio, sfx } from './audio.js';
 import { updateSpace } from './space.js';
 import { tickMaterials } from './jeongwoo.js';
 import { swing, updateSwings, hitWord, hitAfro } from './whips.js';
@@ -19,6 +20,7 @@ try { renderer = initRenderer(canvas); }
 catch (e) { clearTimeout(window.bootTimer); window.showFail('이 브라우저에서 3D 화면을 켤 수 없어요. WebGL을 켜거나 다른 브라우저로 열어 주세요.'); throw e; }
 
 const saved = store.load(), S = saved.S;
+initAudio(() => S.settings.mute);
 let view = village;
 const rebuild = () => { village.buildGround(S.era); village.syncPlots(S); village.syncWorkers(S); field.build(S); };
 function resize() {
@@ -32,38 +34,40 @@ bindInput(canvas, { tap: (x, y) => view.tap?.(x, y), drag: (x, y) => view.drag?.
 ui.init(S, {
   advance() {
     if (!M.advanceEra(S)) return; ui.close(); if (view !== village) ui.start('village');
-    village.changeClothes(S); rebuild(); ui.refresh(); ui.eraBanner(); if (S.settings.shake) village.shake(0.5);
+    village.changeClothes(S); rebuild(); ui.refresh(); ui.eraBanner(); sfx('era'); if (S.settings.shake) village.shake(0.5);
   },
-  wpLv(id) { M.buyWpLv(S, id); },
-  seat(id) { if (M.buySeat(S, id)) { village.syncPlots(S); village.syncWorkers(S); } },
-  assign(id, wp, i) { M.assign(S, id, wp, i); village.syncWorkers(S); },
+  wpLv(id) { if (M.buyWpLv(S, id)) sfx('buy'); },
+  seat(id) { if (M.buySeat(S, id)) { village.syncPlots(S); village.syncWorkers(S); sfx('buy'); } },
+  assign(id, wp, i) { M.assign(S, id, wp, i); village.syncWorkers(S); sfx('put'); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
-  charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { field.release(); }, throwCancel() { field.cancel(); },
+  charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { throwNow(); }, throwCancel() { field.cancel(); },
   go(k) { field.cancel(); ui.dismissCard(); view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
-  equip(id) { if (S.whips[id] !== undefined) S.whip = id; }, buyWhip(id) { if (M.buyWhip(S, id)) fx.toast(`${WHIP[id].name}을 샀어요!`); },
-  upWhip(id) { if (M.upWhip(S, id) && (S.whips[id] === 5 || S.whips[id] === 10)) fx.toast(S.whips[id] === 10 ? `${WHIP[id].name} 완성형!` : `${WHIP[id].name}의 능력이 세졌어요!`); },
+  equip(id) { if (S.whips[id] !== undefined) S.whip = id; }, buyWhip(id) { if (M.buyWhip(S, id)) { sfx('buy'); fx.toast(`${WHIP[id].name}을 샀어요!`); } },
+  upWhip(id) { if (!M.upWhip(S, id)) return; sfx('buy'); if ((S.whips[id] === 5 || S.whips[id] === 10)) fx.toast(S.whips[id] === 10 ? `${WHIP[id].name} 완성형!` : `${WHIP[id].name}의 능력이 세졌어요!`); },
   onLookClose() { view.scene.add(fx.group); },
-  released(n, g) { village.syncWorkers(S); if (n) fx.toast(`${n}명이 집에 갔어요. 문명력 +${M.fmt(g)}`); },
+  released(n, g) { village.syncWorkers(S); if (n) sfx('home'); if (n) fx.toast(`${n}명이 집에 갔어요. 문명력 +${M.fmt(g)}`); },
   reset() { store.wipe(); location.reload(); },
-  train(id) { M.levelWorker(S, +id); },
-  overseer() { M.buyOverseer(S); },
-  auto() { M.autoAssign(S); village.syncWorkers(S); },
+  train(id) { if (M.levelWorker(S, +id)) sfx('buy'); },
+  overseer() { if (M.buyOverseer(S)) sfx('buy'); },
+  auto() { M.autoAssign(S); village.syncWorkers(S); sfx('put'); },
 });
 village.setTap((x, y) => { const u = village.unitAt(x, y); if (u) return crack(u); const id = village.plotAt(x, y); if (id) ui.openWorkplace(id); else ui.close(); });
 
+function throwNow() { if (field.charging()) sfx('swoosh'); field.release(); }
 /* 스페이스로 던지고 좌우 화살표로 조준한다 */
 const keys = {};
 addEventListener('keydown', e => { if (view !== field || ui.isOpen()) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { ui.dismissCard(); field.charge(); } } keys[e.code] = true; });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' && view === field) { e.preventDefault(); field.release(); } });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' && view === field) { e.preventDefault(); throwNow(); } });
 addEventListener('blur', () => { field.cancel(); for (const k in keys) keys[k] = false; });
 field.setCallbacks({
   bounce() { fx.floatText('튕겼다!', field.landScreen(), 'big'); },
   land(got) {
     const wd = hitWord(S.whip); if (wd && got.length) { const a = field.landScreen(); fx.floatText(wd, a && { ...a, y: a.y - 40 }, 'big'); } if (hitAfro(S.whip)) got.forEach(o => o.j.afro(9));
-    if (!got.length) fx.floatText('빈손!', field.landScreen()); else if (got.length > 1) fx.floatText('한 번에 2명!', field.landScreen(), 'big'); },
+    if (!got.length) { sfx('miss'); fx.floatText('빈손!', field.landScreen()); } else if (got.length > 1) fx.floatText('한 번에 2명!', field.landScreen(), 'big'); },
   caught(list) {
     ui.catchCards(list);
     const { w } = list.reduce((a, b) => (b.w.size - a.w.size || b.w.grade - a.w.grade) > 0 ? b : a), col = GRADE_COLORS[w.grade];
+    if (w.size >= GIANT) sfx('giant', w.size > GIANT); else sfx('caught', w.grade, w.color !== 'none');
     if (w.size >= GIANT) { if (S.settings.shake) field.shake(w.size > GIANT ? 1.6 : 0.9, 0.9); ui.flash(w.size > GIANT ? '#ffe27a' : '#fff'); field.celebrate([col, '#ffe27a', '#ffffff'], w.size > GIANT ? 90 : 55); }
     else if (w.grade >= 3 || w.color !== 'none') field.celebrate([col, '#ffe27a'], 26);
   },
@@ -85,15 +89,16 @@ function chainNext(u) {
 }
 function react(u, r) {
   const at = village.headAt(u.id);
+  if (r.ok) sfx('hit', r.combo); else sfx('wrong');
   if (r.ok) { u.hit = 0.75; if (hitAfro(S.whip)) u.j.afro(); fx.floatText(`+${M.fmt(r.gain)}`, at, r.combo >= 5 ? 'big' : ''); ui.combo(); const wd = hitWord(S.whip); if (wd) fx.floatText(wd, at && { ...at, x: at.x + 46, y: at.y + 34 }, 'big'); if (Math.random() < 0.35) fx.floatText(pick(HIT_LINES), at && { ...at, y: at.y - 34 }, 'say'); }
   else { fx.floatText(pick(SULK_LINES), at, 'say'); ui.combo(); }
 }
 /* 시뮬레이션에서 일어난 일을 화면에 보여 준다 */
 const inVillage = () => view === village;
 function onEvent(e) {
-  if (e.t === 'overseer' && inVillage()) { const u = village.unit(e.id), at = village.headAt(e.id); if (u && !u.walk) { u.hit = 0.75; fx.floatText(`삑! +${M.fmt(e.gain)}`, at); } }
+  if (e.t === 'overseer' && inVillage()) { const u = village.unit(e.id), at = village.headAt(e.id); if (u && !u.walk) { sfx('whistle'); u.hit = 0.75; fx.floatText(`삑! +${M.fmt(e.gain)}`, at); } }
   if (e.t === 'bigfish' && inVillage()) {
-    const p = village.plotCenter('fishing', 0.6, 3); fx.burst(p, { color: ['#7cc8ea', '#ffffff'], n: 22, up: 5, speed: 2.4 });
+    sfx('fish'); const p = village.plotCenter('fishing', 0.6, 3); fx.burst(p, { color: ['#7cc8ea', '#ffffff'], n: 22, up: 5, speed: 2.4 });
     fx.floatText(`대어다! +${M.fmt(e.gain)}`, village.toScreen(p[0], 2.6, p[2]), 'big');
   }
 }

@@ -5,6 +5,7 @@ import { BAL as B } from './balance.js';
 import { ZONES, GRADES, GRADE_COLORS, SP, SIZES, COLORS, GIANT, WHIPS, WHIP, SPECIES, COLOR_KEYS, ERAS } from './data.js';
 import { portrait, whipIcon } from './portrait.js';
 import * as preview from './preview.js';
+import { sfx } from './audio.js';
 const $ = s => document.querySelector(s);
 export const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
 let S, act, cur = null, sig = '';
@@ -54,7 +55,7 @@ const can = c => c <= S.power ? '' : 'disabled';
 const costBtn = (a, label, c, cls = '') => `<button class="btn ${cls}" data-a="${a}" ${can(c)}>${label}<br><b>${c === Infinity ? '최대' : M.fmt(c)}</b></button>`;
 export function onAction(e) {                                 // data-a="이름:값:값"
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
-  const [k, ...a] = b.dataset.a.split(':'); (ACT[k] || act[k])?.(...a); redraw(); refresh();
+  sfx('tap'); const [k, ...a] = b.dataset.a.split(':'); (ACT[k] || act[k])?.(...a); redraw(); refresh();
 }
 const TABS = [['village', '🏘️', '마을'], ['field', '🌿', '들판'], ['bag', '🎒', '보관함'], ['whip', '🪢', '채찍'], ['dex', '📖', '도감'], ['up', '⬆️', '강화']];
 const PANELS = { up: openUpgrades, whip: openWhips, bag: openBag, dex: openDex };
@@ -235,5 +236,5 @@ export function eraBanner() {
 export function welcome({ sec, gain }) {
   document.getElementById('back')?.remove(); const h = Math.floor(sec / 3600), m = Math.floor(sec % 3600 / 60), best = [...S.workers].sort((a, b) => M.workerBase(b) - M.workerBase(a))[0];
   const e = html(`<div id="back" class="card" role="dialog" aria-label="다녀온 동안의 보상">${best ? face(best) : ''}<h2>다녀오셨어요?</h2><p>${h ? h + '시간 ' : ''}${m}분 동안 이정우들이 일했어요.${sec >= B.offline.capSec ? `<br><span class="dim">보상은 최대 ${B.offline.capSec / 3600}시간까지 쌓여요.</span>` : ''}</p><div class="big">문명력 +${M.fmt(gain)}</div><button class="btn go wide">받기</button></div>`);
-  e.querySelector('button').onclick = () => e.remove(); $('#ui').append(e);
+  e.querySelector('button').onclick = () => { sfx('welcome'); e.remove(); }; $('#ui').append(e);
 }

@@ -27,9 +27,8 @@ function loop(now) {
     swingT += dt; const a = Math.min(1, swingT / 0.35), b = Math.min(1, Math.max(0, swingT - 0.35) / 0.16), c = Math.min(1, Math.max(0, swingT - 0.6) / 0.5);
     if (b < 1) { w.e.set(0.2 - 2.9 * ez(a) + 4.3 * b * b, 1.6 + 1.7 * ez(a) - 1.8 * b * b, 0.3); w.c.set(-1.2 - 0.6 * ez(a) + 1.9 * b, 3.4 + 0.4 * a, 0.3); }
     else { w.e.set(1.6 - 1.4 * ez(c), 1.5 + 0.1 * c, 0.3); w.c.set(0.1 - 1.3 * ez(c), 3 + 0.4 * c, 0.3); }
-    if (b >= 1 && !done) { done = true; const p = new THREE.Vector3(1.6, 1.6, 0.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot); w.strike(p.toArray()); dummy.setPose('hit'); if (hitAfro(ID)) dummy.afro(1.4); onHit?.(ID); }
+    if (b >= 1 && !done) { done = true; const p = new THREE.Vector3(1.6, 1.6, 0.4).applyAxisAngle(new THREE.Vector3(0, 1, 0), rot); w.strike(p.toArray()); dummy.setPose('hit'); if (hitAfro(ID)) dummy.afro(1.4); }
     if (swingT > 1.15) { swingT = -1; dummy.setPose('idle'); w.hitT = -1; }
   } else { w.e.set(0.2, 1.6 + Math.sin(now / 500) * 0.08, 0.3); w.c.set(-1.2, 3.4, 0.3); }
   w.update(dt); w.shape(0.85, 0.85); dummy.update(dt); R.render(scene, cam);
 }
-export let onHit = null; export const setOnHit = f => { onHit = f; };
