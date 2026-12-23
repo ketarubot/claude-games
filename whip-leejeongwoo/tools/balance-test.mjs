@@ -5,7 +5,7 @@
 import { Worker, isMainThread, parentPort, workerData } from 'node:worker_threads';
 import * as M from '../js/sim.js';
 import { BAL as B } from '../js/balance.js';
-import { WHIPS, WORKPLACES, eraName } from '../js/data.js';
+import { WHIPS, WORKPLACES, WP, eraName } from '../js/data.js';
 
 const HOURS = isMainThread ? +process.argv[2] || 24 : workerData.hours;
 const fails = [], check = (ok, msg) => { console.log((ok ? '  ✓ ' : '  ✗ ') + msg); if (!ok) fails.push(msg); };
@@ -19,7 +19,15 @@ const POLICY = {
 
 function shop(S, log) {
   for (let n = 0; n < 40; n++) {
-    if (M.advanceEra(S)) { log.rate[S.era - 1] = M.rate(S, true); log.era[S.era] = S.stats.time; M.autoAssign(S); continue; }
+    if (M.advanceEra(S)) { log.rate[S.era - 1] = M.rate(S, true); log.era[S.era] = S.stats.time; log.lots[S.era] = S.city.lots.filter(Boolean).length; log.lv[S.era] = S.city.lots.map(l => l ? l.lv : '-').join(' '); M.autoAssign(S); continue; }
+    /* 도시: 넓힐 수 있으면 넓히고, 빈 터에는 아직 적게 지은 건물부터 짓는다 */
+    const ex = M.nextExpand(S); if (ex.cost <= S.power && ex.cost < M.eraCost(S) * 0.3) { const e = S.era; M.expand(S); (log.ext[ex.kind] ||= []).push([e, S.stats.time - log.era[e]]); continue; }
+    const empty = S.city.lots.findIndex((l, n) => !l && n < M.lotCount(S));
+    if (empty >= 0) {
+      const jobs = {}; M.eachLot(S, l => { jobs[WP[l.type].job] = (jobs[WP[l.type].job] || 0) + 1; });
+      const d = [...WORKPLACES].filter(d => M.buildCost(S, empty, d.id) <= S.power).sort((a, b) => M.countOf(S, a.id) - M.countOf(S, b.id) || (jobs[a.job] || 0) - (jobs[b.job] || 0))[0];
+      if (d) { M.build(S, empty, d.id); M.autoAssign(S); continue; }
+    }
     const r = M.rate(S, true), left = (M.eraCost(S) - S.power) / Math.max(r, 1e-9), opts = [];
     const add = (cost, gain, go) => { if (cost <= S.power && gain > 0) opts.push({ pay: cost / gain, go }); };
     const spare = M.bagWorkers(S).sort((a, b) => M.workerBase(b) - M.workerBase(a))[0];
@@ -42,7 +50,7 @@ function shop(S, log) {
   }
 }
 function run(name, seed) {
-  M.rng.f = seeded(seed); const P = POLICY[name], S = M.newState(), log = { era: { 0: 0 }, whip: {}, up: {}, big: 0, rate: {} };
+  M.rng.f = seeded(seed); const P = POLICY[name], S = M.newState(), log = { era: { 0: 0 }, ext: {}, lots: {}, lv: {}, whip: {}, up: {}, big: 0, rate: {} };
   let next = 0, end = HOURS * 3600;
   for (let t = 0; t < end; t++) {
     M.tick(S, 1);
@@ -53,7 +61,7 @@ function run(name, seed) {
         const z = M.zoneAt(M.whipStats(S).len * (P.acc[0] + M.rng.f() * (P.acc[1] - P.acc[0])));
         const c = M.catchWild(S, M.rollWild(S, z)); if (c && c.w.size >= 3) log.big++;
         const low = Math.min(...[...M.placed(S).keys()].map(id => M.workerBase(M.workerById(S, id))));
-        if (M.placed(S).size < 24 || c && M.workerBase(c.w) > low * 0.5) M.autoAssign(S);
+        if (M.placed(S).size < B.city.lots * B.wp.seats || c && M.workerBase(c.w) > low * 0.5) M.autoAssign(S);
         const bag = M.bagWorkers(S).sort((a, b) => M.workerBase(b) - M.workerBase(a)); bag.slice(6).forEach(w => M.release(S, w.id));
       }
     }
@@ -76,6 +84,9 @@ console.log('시대'.padEnd(12), Object.keys(R).join('\t'));
 for (let e = 1; e <= Math.min(maxEra, 14); e++) console.log(eraName(e).padEnd(12), Object.values(R).map(r => hm(r.log.era[e])).join('\t'));
 for (const n in R) { const { S, log } = R[n]; console.log(`${n}: ${eraName(S.era)}, 초당 ${M.fmt(M.rate(S, true))}, 이정우 레벨 ${Math.max(...S.workers.map(w => w.lv))}, 감독관 ${S.overseer}, 거대 ${log.big}, 채찍 ${WHIPS.filter(w => log.whip[w.id] !== undefined).map(w => `${w.name.split(' ')[0]}(${hm(log.whip[w.id])},+${log.up[w.id] || 0})`).join(' ')}`); }
 
+for (const n in R) console.log(`${n}: 확장(시대 시작부터) ${(R[n].log.ext.lot || []).map(([e, t]) => `${e}:${hm(t)}`).join(' ')} · 외곽 ${(R[n].log.ext.outer || []).length} · 건물 수 ${Object.values(R[n].log.lots).slice(0, 9).join(' ')}`);
+console.log('적극 건물 레벨'); for (const e in R.적극.log.lv) if (e < 13) console.log('  ' + eraName(e).padEnd(10), R.적극.log.lv[e]);
+
 console.log('■ 기준 검사');
 const t = (n, e) => R[n].log.era[e];
 check(t('방치', 3) !== undefined, '방치해도 중세까지 간다');
@@ -92,7 +103,14 @@ check(WHIPS.slice(1, 9).filter(w => R.적극.log.up[w.id] >= 2).length >= 6, '�
 { /* 자이언트·타이탄 하나를 넣었을 때 앞서가는 정도 */
   const lead = m => Math.log(m) / Math.log(B.worker.genGrowth); check(lead(10) < 1.6 && lead(30) < 2.2, `자이언트 ${lead(10).toFixed(1)}시대, 타이탄 ${lead(30).toFixed(1)}시대 앞섬`); }
 { const S = R.적극.S, share = {}; let sum = 0; M.eachSeat(S, (w, l) => { const v = M.seatRate(l, w); share[l.type] = (share[l.type] || 0) + v; sum += v; });
-  const mx = Math.max(...Object.values(share)) / sum; check(Object.keys(share).length === 8 && mx < 0.5, `일터 8곳을 모두 쓰고 최대 비중 ${(mx * 100).toFixed(0)}%`); }
+  const mx = Math.max(...Object.values(share)) / sum; check(Object.keys(share).length === 8 && mx < 0.5, `건물 8종을 모두 쓰고 최대 비중 ${(mx * 100).toFixed(0)}%`); }
+{ const a = R.적극.log, n = (a.ext.lot || []).length; check(n >= 7 && a.ext.lot.every(([e], i) => e === i), `적극: 시대마다 다음 시대 전에 확장한다 (${n}번)`);
+  check(a.lots[7] >= 13 && a.lots[8] === B.city.lots, `적극: 은하 1기에 들어설 때 건물 ${a.lots[7]}채, 2기에 ${a.lots[8]}채`); }
+{ /* 같은 사람들로 직업을 고르게 지은 도시와 한두 직업에 몰아 지은 도시를 비교한다 */
+  M.rng.f = seeded(11); const mk = types => { const S = M.newState(); S.era = 7; S.city.ext = 7; S.city.lots = types.map((t, i) => ({ ...M.newBuilding(t), lv: 20, seats: [null, null, null] })); return S; };
+  const even = mk([...WORKPLACES, ...WORKPLACES].map(d => d.id)), lean = ['farm', 'fishing', 'workshop', 'mine', 'stage'].flatMap(t => [t, t, t]).concat('plaza'), one = mk(lean);
+  for (let i = 0; i < 60; i++) { const w = { ...M.rollWild(even, 2), color: 'none', size: 0, lv: 0, lock: false }; for (const S of [even, one]) S.workers.push({ ...w, id: S.nextId++ }); }
+  M.autoAssign(even); M.autoAssign(one); const r = M.rate(even, true) / M.rate(one, true); check(r > 1.05, `고르게 지은 도시가 몰아 지은 도시의 ${r.toFixed(2)}배`); }
 { const S = M.newState(); M.rng.f = seeded(3); const n = 200000, c = [0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) c[M.rollWild(S, 0).size]++;
   check(Math.abs(c[1] / n - 0.1) < 0.005 && Math.abs(c[2] / n - 0.04) < 0.003 && Math.abs(c[3] / n - 0.009) < 0.001 && Math.abs(c[4] / n - 0.001) < 0.0004, `크기 확률 ${c.map(x => (x / n * 100).toFixed(2)).join('/')}%`); }
 { const S = R.적극.S; S.era = 400; S.whips.blackhole = 5000; for (const l of S.city.lots) if (l) l.lv = 5000; S.workers.forEach(w => { w.gen = 400; w.lv = 5000; });

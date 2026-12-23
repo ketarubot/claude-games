@@ -28,7 +28,7 @@ export const BAL = {
 
   /* 도시: 터와 확장, 건설. frac은 그 시대 발전 비용에 대한 비율 */
   city: {
-    lots: 16, start: 2, maxExt: 7, extFrac: 0.1, outerFrac: 0.15, outerBonus: 0.05,
+    lots: 16, start: 2, maxExt: 7, extFrac: 0.04, outerFrac: 0.15, outerBonus: 0.05,
     buildFirst: 40, buildFrac: 0.02, copyMul: 3, copies: 3, refund: 0.5, stages: [0, 10, 25, 50],
   },
   wp: {
