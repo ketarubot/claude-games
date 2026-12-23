@@ -222,16 +222,17 @@ export const labelAt = n => { const p = plots[n] || extra[n]; return p && pxUnit
 let onTap = null; export const setTap = f => { onTap = f; }; export const tap = (x, y) => onTap?.(x, y);
 export const plotCenter = (n, y = 1, dz = 0) => { const p = plots[n]; return [p.x, y, p.z + dz]; };
 /* 화면 밖에서 딴짓하는 이정우: 가장자리에 띄울 화살표의 위치와 방향 */
+let padR = 0, padB = 0; export function setPad(r, b) { padR = r; padB = b; }   // 창이 가린 폭과 높이
 export function hidden(S) {
-  const l = [], top = 104, bottom = innerHeight - 74, cx = innerWidth / 2, cy = (top + bottom) / 2;
+  const l = [], top = 104, bottom = innerHeight - Math.max(74, padB), right = innerWidth - padR, w = right - (padR ? 0 : 60), cx = w / 2, cy = (top + bottom) / 2;
   for (const id in S.rt.slack) {
-    const u = units.get(+id), p = u && !u.walk && toScreen(u.j.g.position.x, 1.2, u.j.g.position.z); if (!p || (p.x > 8 && p.x < innerWidth - 8 && p.y > top - 20 && p.y < bottom + 8)) continue;
+    const u = units.get(+id), p = u && !u.walk && toScreen(u.j.g.position.x, 1.2, u.j.g.position.z); if (!p || (p.x > 8 && p.x < right - 8 && p.y > top - 20 && p.y < bottom + 8)) continue;
     const dx = p.x - cx, dy = p.y - cy, k = Math.min((cx - 28) / Math.max(1e-6, Math.abs(dx)), (cy - top - 24) / Math.max(1e-6, Math.abs(dy))), a = { id: +id, x: cx + dx * k, y: cy + dy * k, a: Math.atan2(dy, dx) };
     if (!l.some(o => Math.hypot(o.x - a.x, o.y - a.y) < 46)) l.push(a);   // 겹치면 하나만 보여 준다
   }
   return l;
 }
-export function goTo(id) { const u = units.get(id); if (u) { back = null; lookAt(u.x, u.z); } }
+export function goTo(id) { const u = units.get(id); if (u) { back = null; const d = cam.dist; lookAt(u.x + (padR ? d * 0.12 : 0), u.z + (padB ? d * 0.2 : 0)); } }
 /* 멀리서 보면 이름표를 아이콘과 레벨로 줄인다 */
 export const cellPx = () => pxUnit() * CW;
 export const headAt = id => { const u = units.get(id); if (!u) return null; const p = u.j.g.position; return toScreen(p.x, p.y + u.j.top + 0.3, p.z); };

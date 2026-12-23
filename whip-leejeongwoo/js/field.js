@@ -67,11 +67,19 @@ export function pickAt(x, y) {
   if (b === null || T) return false; aim = b / (near.length - 1) * 2 - 1; return true;
 }
 
+/* 창이 가린 만큼 화면의 중심을 부드럽게 옮긴다 */
+const pad = { r: 0, b: 0, x: 0, y: 0 }; export function setPad(r, b) { pad.r = r; pad.b = b; }
+/* 좁은 화면: 던질 수풀이 창에 가리면 보일 만큼만 올린다 */
+const lift = () => { const b = near[0]; return b ? Math.max(0, toScreen(b.x, 0, b.z).y + pad.y - (innerHeight - pad.b - 16)) : 0; };
+function movePad(dt) {
+  const k = 1 - Math.exp(-dt * 9), ease = (v, to) => Math.abs(to - v) < 0.5 ? to : v + (to - v) * k; pad.x = ease(pad.x, pad.r / 2); pad.y = ease(pad.y, !pad.b ? 0 : T?.st === 'show' ? pad.b * 0.38 : lift());
+  if (pad.x || pad.y) camera.setViewOffset(innerWidth, innerHeight, pad.x, pad.y, innerWidth, innerHeight); else if (camera.view?.enabled) camera.clearViewOffset();
+}
 /* ── 카메라: 닿는 곳까지 보여 주고, 드러나는 순간에는 가까이 간다 ── */
 const look = new THREE.Vector3(0, 0, -5), pos = new THREE.Vector3(0, 8, 10), tl = new THREE.Vector3(), tp = new THREE.Vector3();
 let shakeT = 0, shakeP = 0; export function shake(p, t = 0.6) { shakeT = t; shakeP = p; }
 function moveCam(dt) {
-  const r = reach(), show = T?.st === 'show'; let v = 5;
+  movePad(dt); const r = reach(), show = T?.st === 'show'; let v = 5;
   if (show) { const k = T.big, d = (aspect < 0.9 ? 7.5 : 6.5) + k * (aspect < 0.9 ? 4.4 : 2.6); tl.set(T.to.x, 1.25 * k, T.to.z + 1); tp.set(T.to.x * 0.8, 1.6 + k * 1.3, T.to.z + 1 + d); v = 9; }
   else { tl.set(0, 0, -r * 0.5); tp.set(0, 5 + r * 0.42, 7 + r * 0.16); }
   const k = 1 - Math.exp(-dt * v); look.lerp(tl, k); pos.lerp(tp, k); camera.position.copy(pos); camera.lookAt(look);

@@ -38,7 +38,7 @@ export function refresh() {
   setHtml($('#lu'), `🍱 <b>${Math.floor(S.lunch)}</b>/${M.lunchCap(S)} <small>${S.lunch >= M.lunchCap(S) ? '가득 참' : `분당 +${M.lunchRate(S).toFixed(1)}`}</small>`);
   const ml = $('#ml'); ml.hidden = !(S.meal > 0); setHtml(ml, `🍱 새참 ×${B.meal.mul} <b>${clock(S.meal)}</b>`);
   $('#en').textContent = eraName(S.era); $('#ep').textContent = `${Math.floor(k * 100)}%`; $('#eb').style.transform = `scaleX(${k})`;
-  const b = $('#eg'); b.textContent = `${eraName(S.era + 1).replace('은하 문명', '은하')}로 · ${M.fmt(c)}`; b.disabled = k < 1; combo(); redraw();
+  const b = $('#eg'); b.textContent = `${eraName(S.era + 1).replace('은하 문명', '은하')}로 · ${M.fmt(c)}`; b.disabled = k < 1; combo(); redraw(); measure();
 }
 
 let shown = 0;
@@ -48,9 +48,15 @@ export function combo() {
   el.querySelector('i').style.transform = `scaleX(${Math.max(0, S.rt.comboT / M.comboTime(S))})`;
 }
 /* ── 패널: draw()가 만든 HTML이 바뀔 때만 다시 그린다 ── */
-export function open(title, draw, cls = '') { cur = { title, draw }; sig = ''; const p = $('#panel'); p.hidden = false; p.className = 'card ' + cls; $('#panel .body').scrollTop = 0; redraw(); act.onPanel?.(); marks(); }
-export function close() { closeLook(); cur = null; $('#panel').hidden = true; act.onPanel?.(); marks(); }
+export function open(title, draw, cls = '') { cur = { title, draw }; sig = ''; const p = $('#panel'); p.hidden = false; p.className = 'card ' + cls; $('#panel .body').scrollTop = 0; redraw(); measure(); act.onPanel?.(); marks(); }
+export function close() { closeLook(); cur = null; $('#panel').hidden = true; measure(); act.onPanel?.(); marks(); }
 export const isOpen = () => !!cur;
+/* 창이 가린 폭(r)과 높이(b). 뒤 화면은 남은 곳의 가운데를 쓴다 */
+export const pad = { r: 0, b: 0 };
+function measure() {
+  pad.r = pad.b = 0; if (cur) { const p = $('#panel').getBoundingClientRect(); if (p.width > innerWidth * 0.75) pad.b = innerHeight - p.top; else pad.r = innerWidth - p.left; }
+  $('#ui').style.setProperty('--pr', pad.r + 'px'); $('#ui').classList.toggle('win', !!cur);
+}
 export function redraw() {
   if (!cur) return; const h = cur.draw(); $('#panel h2').textContent = typeof cur.title === 'function' ? cur.title() : cur.title;
   if (h === sig) return; sig = h; const b = $('#panel .body'), y = b.scrollTop; b.innerHTML = h; b.scrollTop = y;
@@ -67,7 +73,7 @@ const WINDOWS = [['bag', '🎒', '보관함'], ['whip', '🪢', '채찍'], ['dex
 const PANELS = { up: openUpgrades, whip: openWhips, bag: openBag, dex: openDex };
 let tab = 'village';
 const ACT = {
-  tab(k) { closeLook(); if (PANELS[k]) { if (cur?.tab === k) close(); else { PANELS[k](); cur.tab = k; } } else { close(); act.go(k); tab = k; } marks(); },
+  tab(k) { closeLook(); if (PANELS[k]) { if (cur?.tab === k) close(); else { PANELS[k](); cur.tab = k; } } else if (k !== tab) { if (k === 'field' && cur?.place) close(); act.go(k); } marks(); },
 };
 export const badge = (k, n) => { const u = $(`.tab[data-k="${k}"] u`); if (u) { u.hidden = !n; u.textContent = n || ''; } };
 export function marks() { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.k === tab || b.dataset.k === cur?.tab)); }
@@ -210,7 +216,7 @@ export function openLot(n) {
     const l = M.lotAt(S, n); if (!l) return buildList(n); if (swap) return swap === 'list' ? buildList(n) : swapBox(n, l);
     return `<p><b>${JOBS[WP[l.type].job]}</b> 직업 · ${fxText(l.type)}${nextLook(l.lv)}</p>
       <div class="row">${costBtn('wpLv:' + n, `레벨 ${l.lv} → ${l.lv + 1}<br><small>생산량 +${pct(B.wp.perLv)}p</small>`, M.wpLvCost(S, n))}${costBtn('seat:' + n, `자리 ${l.seats.length}/${B.wp.seats}<br><small>한 명 더</small>`, M.seatCost(S, n))}</div>` + (pick != null ? picker(l, n) : seats(l) + '<div class="row foot"><button class="btn" data-a="auto">자동 배치<br><small>도시 전체</small></button><button class="btn" data-a="swap:list">바꿔 짓기<br><small>다른 건물로</small></button></div>');
-  });
+  }); cur.place = true;
 }
 /* 지을 수 있는 건물 목록 */
 function buildList(n) {
@@ -263,13 +269,13 @@ export function openHall() {
     const n = M.lotCount(S), l = lots(), seat = l.reduce((a, [b]) => a + b.seats.length, 0), empty = n - l.length;
     return `<div class="facts"><div><b>${n}</b><small>터</small></div><div><b>${l.length}</b><small>건물</small></div><div><b>${M.placed(S).size}/${seat}</b><small>일하는 이정우</small></div></div>${empty ? `<p>빈 터가 ${empty}곳 있어요. 붉은 ‘짓기’를 눌러 건물을 지어 보세요.</p>` : ''}` + expandLine() + mealLine()
       + `<p class="dim" style="margin-top:10px">${n < B.city.lots ? '시대가 바뀔 때마다 터가 하나씩 저절로 늘고, 시대마다 한 번씩 더 넓힐 수 있어요.' : '터는 모두 열렸어요. 은하 단계마다 외곽을 한 번씩 넓힐 수 있어요.'}</p>` + '<button class="btn wide" data-a="auto">자동 배치 (도시 전체)</button>';
-  });
+  }); cur.place = true;
 }
-export function setView(k) { $('#labels').hidden = k !== 'village'; $('#zones').hidden = $('#throw').hidden = k !== 'field'; tab = k; marks(); }
+export function setView(k) { $('#labels').hidden = k !== 'village'; $('#zones').hidden = $('#throw').hidden = k !== 'field'; $('#ui').classList.toggle('field', k === 'field'); measure(); tab = k; marks(); }
 export function placeZones(l) { [...$('#zones').children].forEach((e, i) => { const z = l[i]; e.hidden = !(z.ok && z.on && z.y > 60); e.style.transform = `translate(${z.x.toFixed(1)}px,${z.y.toFixed(1)}px) translate(-50%,-50%)`; }); }
 /* 던지기 버튼. 던질 수 없으면 이유를, 아니면 닿는 구역을 보여 준다 */
 export function throwBar(busy) {
-  const el = $('#throw'), why = M.throwBlock(S), b = el.querySelector('button'); el.classList.toggle('off', !!cur); b.disabled = !!why || busy; setHtml(b, `던지기 <small>🍱 <b>1</b></small>`);
+  const el = $('#throw'), why = M.throwBlock(S), b = el.querySelector('button'); b.disabled = !!why || busy; setHtml(b, `던지기 <small>🍱 <b>1</b></small>`);
   const r = M.reach(S), wait = Math.ceil((1 - S.lunch) / M.lunchRate(S) * 60);
   setHtml(el.querySelector('p'), why === 'bag' ? `보관함이 가득 찼어요 (${B.bag}칸)` : why ? `도시락이 없어요 · <b>${wait}초</b> 뒤에 1개` : S.stats.throws < 3 ? '수풀에 누가 숨어 있을까요? 던져 보세요!' : `💪 ${pct(M.throwPct(S))} · ${r.toFixed(0)}m <b>${ZONES[M.zoneAt(r)]}</b>${M.zoneAt(r) < ZONES.length - 1 ? ' · ' + zoneNote() : ''}`);
 }
