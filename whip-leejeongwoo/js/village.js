@@ -1,6 +1,8 @@
 /* 마을 장면 */
 import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, skyTexture, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
+import { BUILD } from './buildings.js';
+import { WORKPLACES, WP } from './data.js';
 
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 220);
@@ -84,4 +86,19 @@ export function buildGround(era) {
   }
   ground = b.build({ shadow: true }); scene.add(ground);
   scene.background = skyTexture(...c.sky); shadowsDirty();
+}
+
+/* ── 일터 ── */
+const plots = {};                                           // id → { g, key }
+export function syncPlots(S) {
+  WORKPLACES.forEach((d, i) => {
+    const open = S.era >= d.era, n = S.wp[d.id].seats.length, key = `${S.era}|${open}|${n}`;
+    const p = plots[d.id] ||= { g: new THREE.Group() }; const [x, z] = plotPos(i); p.g.position.set(x, 0, z); p.x = x; p.z = z;
+    if (p.key === key) return; p.key = key;
+    if (p.m) disposeGroup(p.m);
+    const b = new Builder(), c = palette(S.era);
+    if (open && BUILD[d.id]) BUILD[d.id](b, c, S.era, n);
+    p.m = b.build({ shadow: true }); p.g.add(p.m); scene.add(p.g);
+  });
+  shadowsDirty();
 }

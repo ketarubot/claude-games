@@ -12,15 +12,16 @@ catch (e) { clearTimeout(window.bootTimer); window.showFail('이 브라우저에
 
 const S = M.newState();
 let view = village;
+const rebuild = () => { village.buildGround(S.era); village.syncPlots(S); };
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false);
-  if (village.resize(innerWidth, innerHeight)) village.buildGround(S.era);
+  if (village.resize(innerWidth, innerHeight)) rebuild();
 }
-addEventListener('resize', resize); resize(); village.buildGround(S.era);
+addEventListener('resize', resize); resize(); rebuild();
 bindInput(canvas, { tap: (x, y) => view.tap?.(x, y), drag: (x, y) => view.drag?.(x, y), zoom: f => view.zoom?.(f) });
 
 ui.init(S, {
-  advance() { if (M.advanceEra(S)) { village.buildGround(S.era); ui.refresh(); } },
+  advance() { if (M.advanceEra(S)) { rebuild(); ui.refresh(); } },
 });
 
 let last = performance.now(), uiT = 0;

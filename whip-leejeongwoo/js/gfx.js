@@ -20,6 +20,9 @@ export const sph = (r, a = 12, b = 8) => G(`s${r},${a},${b}`, () => new THREE.Sp
 export const dome = (r, a = 12, b = 6, t = Math.PI / 2) => G(`d${r},${a},${b},${t}`, () => new THREE.SphereGeometry(r, a, b, 0, Math.PI * 2, 0, t));
 export const cyl = (rt, rb, h, n = 10, open = false) => G(`c${rt},${rb},${h},${n},${open}`, () => new THREE.CylinderGeometry(rt, rb, h, n, 1, open));
 export const cone = (r, h, n = 8) => G(`k${r},${h},${n}`, () => new THREE.ConeGeometry(r, h, n));
+/* 바닥 1×1, 높이 1인 네모 지붕 / 삼각 지붕 */
+export const pyr = () => G('pyr', () => new THREE.ConeGeometry(Math.SQRT1_2, 1, 4, 1).rotateY(Math.PI / 4));
+export const gable = () => G('gab', () => { const s = new THREE.Shape(); s.moveTo(-0.5, -0.5); s.lineTo(0.5, -0.5); s.lineTo(0, 0.5); return new THREE.ExtrudeGeometry(s, { depth: 1, bevelEnabled: false }).translate(0, 0, -0.5); });
 export const capsule = (r, l, a = 8) => G(`p${r},${l},${a}`, () => new THREE.CapsuleGeometry(r, l, 3, a));
 export const torus = (R, r, a = 12, arc = Math.PI * 2, b = 6) => G(`t${R},${r},${a},${arc},${b}`, () => new THREE.TorusGeometry(R, r, b, a, arc));
 export const ico = (r, d = 0) => G(`i${r},${d}`, () => new THREE.IcosahedronGeometry(r, d));
