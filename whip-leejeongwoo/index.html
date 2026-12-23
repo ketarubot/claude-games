@@ -1,0 +1,27 @@
+<!doctype html>
+<html lang="ko">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no, viewport-fit=cover">
+<title>이정우 문명 타이쿤</title>
+<link rel="icon" href="/favicon.svg" type="image/svg+xml">
+<link rel="stylesheet" href="https://cdn.jsdelivr.net/npm/galmuri@2.40.3/dist/galmuri.css">
+<link rel="stylesheet" href="style.css">
+<script type="importmap">{ "imports": { "three": "https://cdn.jsdelivr.net/npm/three@0.160.0/build/three.module.js" } }</script>
+</head>
+<body>
+<canvas id="c"></canvas>
+<div id="ui"></div>
+<div id="fail" hidden>
+  <h1>게임을 열지 못했어요</h1>
+  <p id="failMsg"></p>
+  <button type="button" onclick="location.reload()">다시 시도</button>
+</div>
+<script>
+  /* 모듈이나 CDN을 읽지 못하면 빈 화면 대신 안내를 보여 준다 */
+  window.showFail = function (m) { document.getElementById('failMsg').textContent = m; document.getElementById('fail').hidden = false; };
+  window.bootTimer = setTimeout(function () { showFail('인터넷 연결을 확인한 뒤 다시 시도해 주세요.'); }, 15000);
+</script>
+<script type="module" src="js/main.js" onerror="showFail('게임 파일을 불러오지 못했어요. 인터넷 연결을 확인해 주세요.')"></script>
+</body>
+</html>
