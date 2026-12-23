@@ -15,16 +15,16 @@ const POLICY = {
   방치: { hit: 0, every: 240, use: 'throw' },
   가끔: { hit: 0.06, every: 45, use: 'throw' },
   적극: { hit: 0.55, every: 12, use: 'mix' },
-  /* 도시락을 한 곳에 몰아 쓰는 적극적인 방식. 어느 하나가 늘 정답이면 안 된다 */
-  던지기만: { hit: 0.55, every: 12, use: 'throw' }, 새참위주: { hit: 0.55, every: 12, use: 'meal' }, 먹이기위주: { hit: 0.55, every: 12, use: 'feed' },
+  /* 도시락을 쓰는 순서만 다른 적극적인 방식. 먼저 쓰고 남으면 던진다. 어느 하나가 늘 정답이면 안 된다 */
+  던지기만: { hit: 0.55, every: 12, use: 'throw' }, 새참먼저: { hit: 0.55, every: 12, use: 'meal' }, 먹이기먼저: { hit: 0.55, every: 12, use: 'feed' },
   자동새참: { hit: 0, every: 240, use: 'throw', auto: true },   // 방치하면서 자동 새참만 켠 경우
 };
 const MAIN = ['방치', '가끔', '적극'];
-/* 던지고 남은 도시락을 쓴다. 새참 위주는 새참이 끊기지 않을 때만 던지고, 먹이기 위주는 한도의 1/4 안에서 먹일 사람이 없을 때만 던진다 */
-function spend(S, use) {
+/* 던지고 남은 도시락을 쓴다. 새참 먼저는 새참이 끊기지 않을 때만 던지고, 먹이기 먼저는 한도의 1/4 안에서 먹일 사람이 없을 때만 던진다 */
+function spend(S, use, used) {
   if (use === 'throw') return; const spare = use === 'mix' ? M.lunchCap(S) * 0.4 : 0; if (S.lunch < spare) return;
-  if (use !== 'feed') M.serveMeal(S);
-  if (use !== 'meal') { let b = null, bv = 0; M.eachSeat(S, (w, l) => { const c = M.feedCost(w), v = M.seatRate(l, w) / (1 + B.worker.perLv * w.lv) / c; if (c <= S.lunch - spare * 0.5 && (use === 'mix' || c <= M.lunchCap(S) / 4) && v > bv) { bv = v; b = w; } }); if (b) M.feedWorker(S, b.id); }
+  let was = S.lunch; if (use !== 'feed') M.serveMeal(S); used.meal += was - S.lunch; was = S.lunch;
+  if (use !== 'meal') { let b = null, bv = 0; M.eachSeat(S, (w, l) => { const c = M.feedCost(w), v = M.seatRate(l, w) / (1 + B.worker.perLv * w.lv) / c; if (c <= S.lunch - spare * 0.5 && (use === 'mix' || c <= M.lunchCap(S) / 4) && v > bv) { bv = v; b = w; } }); if (b) M.feedWorker(S, b.id); used.feed += was - S.lunch; }
 }
 
 function shop(S, log) {
@@ -61,14 +61,14 @@ function shop(S, log) {
   }
 }
 function run(name, seed) {
-  M.rng.f = seeded(seed); const P = POLICY[name], S = M.newState(); S.settings.autoMeal = !!P.auto; const log = { era: { 0: 0 }, ext: {}, lots: {}, lv: {}, whip: {}, up: {}, big: 0, rate: {}, full: 0, dry: 0, throws: 0, zone: {} };
+  M.rng.f = seeded(seed); const P = POLICY[name], S = M.newState(); S.settings.autoMeal = !!P.auto; const log = { era: { 0: 0 }, ext: {}, lots: {}, lv: {}, whip: {}, up: {}, big: 0, rate: {}, full: 0, dry: 0, throws: 0, used: { throw: 0, meal: 0, feed: 0 }, zone: {} };
   let next = 0, end = HOURS * 3600;
   for (let t = 0; t < end; t++) {
-    M.tick(S, 1); if (S.lunch >= M.lunchCap(S)) log.full++; if (S.lunch < 1 && S.era === 0) log.dry++;
+    const had = S.lunch; M.tick(S, 1); if (S.lunch < had) log.used.meal += had - S.lunch; if (S.lunch >= M.lunchCap(S)) log.full++; if (S.lunch < 1 && S.era === 0) log.dry++;
     if (P.hit) for (const id in S.rt.slack) if (M.rng.f() < P.hit) M.whipHit(S, +id);
     if (t >= next) {
       next = t + P.every;
-      const go = P.use === 'meal' ? S.meal > B.meal.sec : P.use === 'feed' ? !S.workers.some(w => M.placed(S).has(w.id) && M.feedCost(w) <= M.lunchCap(S) / 4) : true, r = go || M.placed(S).size < 6 ? M.throwWhip(S) : null; spend(S, P.use); log.zone[S.era] ??= M.zoneAt(M.reach(S));
+      const go = P.use === 'meal' ? S.meal > B.meal.sec : P.use === 'feed' ? !S.workers.some(w => M.placed(S).has(w.id) && M.feedCost(w) <= M.lunchCap(S) / 4) : true, was = S.lunch, r = go || M.placed(S).size < 6 ? M.throwWhip(S) : null; log.used.throw += was - S.lunch; spend(S, P.use, log.used); log.zone[S.era] ??= M.zoneAt(M.reach(S));
       for (const c of r?.got || []) {
         if (c.w.size >= 3) log.big++; log.throws++;
         const low = Math.min(...[...M.placed(S).keys()].map(id => M.workerBase(M.workerById(S, id))));
@@ -96,7 +96,7 @@ for (let e = 1; e <= Math.min(maxEra, 14); e++) console.log(eraName(e).padEnd(12
 for (const n in R) { const { S, log } = R[n]; console.log(`${n}: ${eraName(S.era)}, 초당 ${M.fmt(M.rate(S, true))}, 이정우 레벨 ${Math.max(...S.workers.map(w => w.lv))}, 감독관 ${S.overseer}, 거대 ${log.big}, 채찍 ${WHIPS.filter(w => log.whip[w.id] !== undefined).map(w => `${w.name.split(' ')[0]}(${hm(log.whip[w.id])},+${log.up[w.id] || 0})`).join(' ')}`); }
 
 for (const n in R) console.log(`${n}: 확장(시대 시작부터) ${(R[n].log.ext.lot || []).map(([e, t]) => `${e}:${hm(t)}`).join(' ')} · 외곽 ${(R[n].log.ext.outer || []).length} · 건물 수 ${Object.values(R[n].log.lots).slice(0, 9).join(' ')}`);
-for (const n in R) { const l = R[n].log; console.log(`${n}: 뽑기 ${l.throws}명, 도시락이 가득 찬 시간 ${(l.full / HOURS / 36).toFixed(0)}%, 첫 시대에 못 던진 시간 ${hm(l.dry)}, 힘 100% ${hm(l.might)}, 시대별 구역 ${Object.values(l.zone).slice(0, 9).join(' ')}`); }
+for (const n in R) { const l = R[n].log; console.log(`${n}: 뽑기 ${l.throws}명, 도시락 던지기 ${l.used.throw.toFixed(0)} 새참 ${l.used.meal.toFixed(0)} 먹이기 ${l.used.feed.toFixed(0)}, 도시락이 가득 찬 시간 ${(l.full / HOURS / 36).toFixed(0)}%, 첫 시대에 못 던진 시간 ${hm(l.dry)}, 힘 100% ${hm(l.might)}, 시대별 구역 ${Object.values(l.zone).slice(0, 9).join(' ')}`); }
 console.log('적극 건물 레벨'); for (const e in R.적극.log.lv) if (e < 13) console.log('  ' + eraName(e).padEnd(10), R.적극.log.lv[e]);
 
 console.log('■ 기준 검사');
@@ -107,8 +107,8 @@ check(t('적극', 7) >= 2 * 3600 && t('적극', 7) <= 9 * 3600, `적극: 은하 
 const ratio = t('방치', 5) / t('적극', 5); check(ratio >= 2 && ratio <= 6.5, `현대까지 방치가 적극의 2~6.5배 (${ratio.toFixed(1)}배)`);
 { const l = R.적극.log; check(l.might > t('적극', 6) && l.might < t('적극', 8), `적극: 힘 100%를 은하 1기 무렵에 채운다 (${hm(l.might)})`);
   check(l.dry < t('적극', 1) * 0.5, `적극: 첫 시대에 도시락이 없는 시간이 절반 아래 (${hm(l.dry)})`); check(l.full < HOURS * 360, `적극: 도시락이 가득 찬 채로 있는 시간이 10% 아래 (${(l.full / HOURS / 36).toFixed(1)}%)`);
-  const v = ['적극', '던지기만', '새참위주', '먹이기위주'].map(n => [n, t(n, 7)]), best = Math.min(...v.map(x => x[1]));
-  check(v[0][1] <= best * 1.1, `도시락을 섞어 쓰는 것이 가장 빠르거나 비슷하다 (${v.map(([n, x]) => n + ' ' + hm(x)).join(', ')})`); check(v.every(x => x[1] < best * 1.6), '한 곳에 몰아 써도 1.6배 넘게 뒤처지지 않는다'); }
+  const v = ['적극', '던지기만', '새참먼저', '먹이기먼저'].map(n => [n, t(n, 7)]), best = Math.min(...v.map(x => x[1]));
+  check(v[0][1] <= best * 1.1, `도시락을 섞어 쓰는 것이 가장 빠르거나 비슷하다 (${v.map(([n, x]) => n + ' ' + hm(x)).join(', ')})`); check(v.every(x => x[1] < best * 1.6), '새참이나 먹이기에 먼저 쓰고 남은 것으로 던져도 1.6배 넘게 뒤처지지 않는다'); }
 { const a = t('자동새참', 5), b = t('방치', 5); check(a < b && a > t('적극', 5) * 2, `자동 새참을 켜면 방치가 빨라지되 적극의 2배보다는 느리다 (현대까지 ${hm(b)} → ${hm(a)})`); }
 const gaps = []; for (let e = 8; t('적극', e + 1); e++) gaps.push(t('적극', e + 1) - t('적극', e));
 check(gaps.length > 3 && Math.max(...gaps) < 6 * 3600 && Math.min(...gaps) > 600, `은하 단계 간격이 10분~6시간 (${hm(Math.min(...gaps))}~${hm(Math.max(...gaps))})`);
