@@ -36,12 +36,13 @@ export function drag(dx, dy) {
 /* 도시가 화면 밖으로 사라지지 않게 잡는다. 멀리서 볼수록 가운데로 모인다 */
 function hold() { const { x, z, w, d } = area, r = clamp(1.3 - cam.dist / cam.max, 0.1, 1); cam.x = clamp(cam.x, x - w * r, x + w * r); cam.z = clamp(cam.z, z - d * r, z + d * r + 2); }
 export function zoom(f) { goal = back = null; cam.dist = clamp(cam.dist * f, cam.min, cam.max); hold(); }
-/* 새 터를 잠깐 가까이 보여 준다. 패널이 가리지 않게 살짝 비켜 잡는다 */
+/* 새 터나 섬, 커진 건물을 잠깐 가까이 보여 준다. 패널이 가리지 않게 살짝 비켜 잡는다 */
 let back = null;                                            // 가까이 보기 전의 시점
 export function unfocus() { if (back) { goal = back; back = null; } }
 /* 도시 전체가 보이는 시점 */
 export const home = () => ({ x: area.x, z: area.z + (portrait ? 0.5 : 60 * cam.full * HALF / cam.vh), dist: cam.full });
-export function focusLot(n, from) { back = from || back || { x: cam.x, z: cam.z, dist: cam.dist }; const [x, z] = plotPos(n), d = Math.min(cam.full, portrait ? 58 : 46); lookAt(x + (portrait ? 0 : d * 0.12), z + (portrait ? d * 0.2 : 0), d); }
+export function focusLot(n, from) { focusAt(plotPos(n), from); }
+function focusAt([x, z], from) { back = from || back || { x: cam.x, z: cam.z, dist: cam.dist }; const d = Math.min(cam.full, portrait ? 58 : 46); lookAt(x + (portrait ? 0 : d * 0.12), z + (portrait ? d * (innerHeight < 620 ? 0.25 : 0.2) : 0), d); }
 export function lookAt(x, z, dist = cam.dist) { goal = { x, z, dist: clamp(dist, cam.min, cam.max) }; }
 const shakeV = { t: 0, p: 0 };
 export function shake(p) { shakeV.t = 0.35; shakeV.p = p; }
@@ -88,8 +89,8 @@ function isle(b, c, era, R, i) {
 }
 /* 높이를 y만큼 옮겨 그리는 Builder */
 const shift = (b, y) => ({ add(g, c, p, r, s) { b.add(g, c, [p[0], p[1] + y, p[2]], r, s); return this; }, glow(g, c, p, r, s) { b.glow(g, c, [p[0], p[1] + y, p[2]], r, s); return this; } });
-/* 가장 최근에 생긴 섬에서 반짝인다 */
-export function popIsle(S) { const i = Math.min(ISLES, S.city.outer) - 1; if (i < 0) return; const [x, z] = islePos(i); burst([x, 2, z], { kind: 'star', color: ['#ffe27a', '#ffffff', '#9fe9ff'], n: 40, up: 6, speed: 5, g: 6, life: 1.4, size: 3, spread: 4 }); }
+/* 가장 최근에 생긴 섬을 가까이 보여 주며 반짝인다 */
+export function popIsle(S) { const i = Math.min(ISLES, S.city.outer) - 1; if (i < 0) return; const [x, z] = islePos(i); focusAt([x, z], home()); burst([x, 2, z], { kind: 'star', color: ['#ffe27a', '#ffffff', '#9fe9ff'], n: 40, up: 6, speed: 5, g: 6, life: 1.4, size: 3, spread: 4 }); }
 /* 다음에 넓힐 수 있는 터의 자리. 지금 살 수 없으면 null */
 const nextSpot = S => { const x = nextExpand(S); return x.kind === 'lot' && x.cost < Infinity ? plotPos(lotCount(S)) : null; };
 /* now: 카메라를 바로 옮긴다. 아니면 새 땅이 보이게 천천히 물러난다 */

@@ -39,7 +39,7 @@ ui.init(S, {
   },
   wpLv(n) {
     const l = S.city.lots[n], was = M.stageOf(l.lv); if (!M.buyWpLv(S, +n)) return; if (M.stageOf(l.lv) === was) return sfx('buy');
-    village.syncPlots(S); village.pop(+n, 0.7); sfx('grow'); fx.toast(`${WP[l.type].icon} ${WP[l.type].name}${josa(WP[l.type].name, '이', '가')} 더 커졌어요!`);
+    village.syncPlots(S); village.pop(+n, 0.7); if (view === village) village.focusLot(+n); sfx('grow'); fx.toast(`${WP[l.type].icon} ${WP[l.type].name}${josa(WP[l.type].name, '이', '가')} 더 커졌어요!`);
   },
   seat(n) { if (M.buySeat(S, +n)) { village.syncPlots(S); village.syncWorkers(S); sfx('buy'); } },
   build(n, type) { if (!M.build(S, +n, type)) return; village.syncPlots(S); village.syncWorkers(S); village.pop(+n); sfx('build'); fx.toast(`${WP[type].icon} ${WP[type].name}${josa(WP[type].name)} 지었어요!`); },
