@@ -56,14 +56,35 @@ export function onAction(e) {                                 // data-a="이름:
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const [k, ...a] = b.dataset.a.split(':'); (ACT[k] || act[k])?.(...a); redraw(); refresh();
 }
-const TABS = [['village', '🏘️', '마을'], ['field', '🌿', '들판'], ['whip', '🪢', '채찍'], ['up', '⬆️', '강화']];
-const PANELS = { up: openUpgrades, whip: openWhips };
+const TABS = [['village', '🏘️', '마을'], ['field', '🌿', '들판'], ['bag', '🎒', '보관함'], ['whip', '🪢', '채찍'], ['up', '⬆️', '강화']];
+const PANELS = { up: openUpgrades, whip: openWhips, bag: openBag };
 let tab = 'village';
 const ACT = {
   tab(k) { closeLook(); if (PANELS[k]) { if (cur?.tab === k) close(); else { PANELS[k](); cur.tab = k; } } else { close(); act.go(k); tab = k; } marks(); },
 };
 export const badge = (k, n) => { const u = $(`.tab[data-k="${k}"] u`); if (u) { u.hidden = !n; u.textContent = n || ''; } };
 export function marks() { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', cur?.tab ? b.dataset.k === cur.tab : b.dataset.k === tab)); }
+/* ── 보관함 ── */
+const SORTS = { rate: ['생산량', (a, b) => M.workerBase(b) - M.workerBase(a)], grade: ['등급', (a, b) => b.grade - a.grade || b.size - a.size || M.workerBase(b) - M.workerBase(a)], fresh: ['최근', (a, b) => b.id - a.id], job: ['직업', (a, b) => SP[a.sp].job.localeCompare(SP[b.sp].job) || M.workerBase(b) - M.workerBase(a)] };
+let sort = 'rate', sel = null;
+const badges = w => `${w.lock ? '<i class="lk">🔒</i>' : ''}${w.size ? `<i class="sz s${w.size}">${SIZES[w.size]}</i>` : ''}`;
+function openBag() {
+  sel = null;
+  open(() => `보관함 ${M.bagWorkers(S).length}/${B.bag}`, () => {
+    if (sel != null && M.workerById(S, sel)) return detail(M.workerById(S, sel)); sel = null;
+    const at = M.placed(S), l = [...S.workers].sort(SORTS[sort][1]), cell = w => `<button class="cell" style="--g:${GRADE_COLORS[w.grade]}" data-a="sel:${w.id}" aria-label="${workerName(w)}"><img src="${portrait(w, S.era)}" alt="">${badges(w)}<span>${M.fmt(M.workerBase(w))}</span></button>`;
+    const bag = l.filter(w => !at.has(w.id)), work = l.filter(w => at.has(w.id));
+    return `<div class="row sorts">${Object.entries(SORTS).map(([k, [n]]) => `<button class="btn ${sort === k ? 'go' : ''}" data-a="sort:${k}">${n}</button>`).join('')}</div>`
+      + (bag.length ? `<div class="grid">${bag.map(cell).join('')}</div>` : '<p class="dim">보관함이 비었어요. 들판에서 낚아채 오세요.</p>') + (work.length ? `<h3>일하는 중 ${work.length}명</h3><div class="grid">${work.map(cell).join('')}</div>` : '') + '<button class="btn wide" data-a="auto">자동 배치 (마을 전체)</button>';
+  });
+}
+function detail(w) {
+  const at = M.placed(S).get(w.id);
+  return `<button class="btn" data-a="sel:">← 목록</button>
+    <div class="det">${face(w)}<div>${grade(w)}<h2>${workerName(w)}</h2><div class="dim">${JOBS[SP[w.sp].job]} 직업 · Lv.${w.lv}<br>초당 ${M.fmt(M.workerBase(w))}${at ? ` · ${WP[at.wp].name}에서 일하는 중` : ''}</div></div></div><p>“${SP[w.sp].line}”</p>
+    <div class="row"><button class="btn" data-a="lock:${w.id}">${w.lock ? '🔒 잠금 풀기' : '🔓 잠그기'}</button></div>`;
+}
+ACT.sort = k => { sort = k; }; ACT.sel = id => { sel = id === '' ? null : +id; $('#panel .body').scrollTop = 0; }; ACT.lock = id => { const w = M.workerById(S, +id); w.lock = !w.lock; };
 /* ── 채찍 상점 ── */
 const pc = v => `${Math.round(v * 1000) / 10}%`;
 function abilityText(id) {
