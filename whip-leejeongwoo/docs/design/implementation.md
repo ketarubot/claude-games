@@ -11,7 +11,7 @@
 | js/sim.js | 규칙 계산. DOM과 THREE에 의존하지 않고 난수를 바꿔 끼울 수 있다 |
 | js/save.js | 저장, 불러오기, 버전 처리 |
 | js/gfx.js | 렌더러, 재질, 정점 색을 합치는 `Builder`, 파티클 |
-| js/jeongwoo.js | 이정우 모델과 동작 |
+| js/jeongwoo.js, js/looks.js | 이정우 뼈대와 동작 / 얼굴, 시대 옷차림, 종류 소품 |
 | js/palette.js | 시대별 마을 색, 은하 단계 자동 색 |
 | js/portrait.js, js/preview.js | 이정우 초상화·채찍 아이콘 / 상점의 채찍 미리보기 |
 | js/fx.js | 파티클, 떠오르는 글자, 알림 |

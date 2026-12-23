@@ -1,32 +1,13 @@
-/* 이정우 모델: 몸체 + 시대 옷차림 층 + 종류 소품 층 + 변이 색. 부위별로 하나의 지오메트리로 합쳐 캐시한다.
+/* 이정우 모델: 몸체 + 시대 옷차림 층 + 종류 소품 층 + 변이 색. 부위별로 하나의 지오메트리로 합쳐 캐시한다. 옷과 소품은 looks.js에 있다.
    얼굴 규칙(필수): 반뿔테 안경과 살짝 튀어나온 광대는 어떤 조합에서도 유지한다. */
 import { THREE, MAT, Builder, box, sph, dome, cyl, capsule, torus, disc, ico } from './gfx.js';
+import { INK, HAIR, drawLook, hasHelmet } from './looks.js';
 import { SIZE_SCALE, GRADE_COLORS, GIANT } from './data.js';
 
-export const SKIN = '#f3c49b', CHEEK = '#f9cfa8', HAIR = '#2b211d', INK = '#1d1a1c';
 
 /* ── 부위: 원점은 관절 위치 ── */
 export const PIVOT = { torso: [0, 0.62, 0], head: [0, 1.34, 0], armL: [-0.4, 1.22, 0], armR: [0.4, 1.22, 0], legL: [-0.17, 0.6, 0], legR: [0.17, 0.6, 0] };
 const PARTS = Object.keys(PIVOT);
-
-function baseHead(b, hair) {
-  b.add(sph(0.5, 16, 12), SKIN, [0, 0.42, 0], [0, 0, 0], [0.98, 0.98, 0.94]);
-  b.add(sph(0.3, 12, 8), SKIN, [0, 0.16, 0.12], [0, 0, 0], [1.05, 0.72, 0.95]);            // 턱
-  for (const s of [-1, 1]) {
-    b.add(sph(0.14, 12, 8), CHEEK, [s * 0.335, 0.275, 0.262], [0, s * 0.75, s * 0.4], [1.15, 0.62, 0.8]);   // 광대
-    b.add(sph(0.1, 8, 6), SKIN, [s * 0.5, 0.38, 0], [0, 0, 0], [0.6, 1, 0.8]);             // 귀
-    b.add(sph(0.058, 8, 6), INK, [s * 0.18, 0.4, 0.437], [0, 0, 0], [0.8, 1.15, 0.5]);     // 눈
-  }
-  b.add(sph(0.06, 8, 6), '#eab288', [0, 0.32, 0.49], [0, 0, 0], [0.9, 0.9, 0.8]);          // 코
-  b.add(torus(0.08, 0.018, 8, Math.PI), '#a5503f', [0, 0.2, 0.44], [0.25, 0, Math.PI]);    // 입
-  hair(b);
-}
-export const HAIRS = {
-  neat(b) {
-    b.add(dome(0.535, 16, 7, Math.PI * 0.47), HAIR, [0, 0.45, -0.045], [-0.3, 0, 0], [1, 1, 0.98]);
-    b.add(sph(0.2, 8, 6), HAIR, [0.14, 0.83, 0.25], [0.3, 0, -0.35], [1.7, 0.55, 0.9]); b.add(sph(0.16, 8, 6), HAIR, [-0.24, 0.8, 0.22], [0.3, 0, 0.5], [1.2, 0.55, 0.9]);
-  },
-};
 
 /* 반뿔테: 위는 굵은 검은 테, 아래는 가는 금속 테 */
 function glassesGeo() {
@@ -44,16 +25,6 @@ const lensGeo = () => { const b = new Builder(); for (const s of [-1, 1]) b.add(
 const lensMat = new THREE.MeshBasicMaterial({ color: '#e6f6ff', transparent: true, opacity: 0.28, depthWrite: false });
 const glintMat = new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.5, depthWrite: false });
 let GL = null;
-
-/* ── 옷차림 ── */
-const tube = (b, color, r = 0.33) => b.add(capsule(r, 0.3, 12), color, [0, 0.32, 0], [0, 0, 0], [1, 1, 0.82]);
-const arm = (b, sleeve, long = false) => { b.add(capsule(0.1, 0.32), long ? sleeve : SKIN, [0, -0.24, 0]); b.add(capsule(0.12, long ? 0.26 : 0.08), sleeve, [0, long ? -0.18 : -0.08, 0]); b.add(sph(0.12, 8, 6), SKIN, [0, -0.5, 0]); };
-const leg = (b, pants, shoe, long = true) => { b.add(capsule(0.115, 0.28), long ? pants : SKIN, [0, -0.26, 0]); b.add(box(0.2, 0.13, 0.32), shoe, [0, -0.53, 0.05]); };
-export const OUTFITS = [];
-const plain = {
-  torso: b => tube(b, '#6fa8dc'), head: b => baseHead(b, HAIRS.neat), arm: b => arm(b, '#6fa8dc'), leg: b => leg(b, '#4a5568', '#3a2f2a'),
-};
-const outfitOf = gen => OUTFITS[Math.min(gen, OUTFITS.length - 1)] || plain;
 
 /* ── 동작. p=부위, r=전체, t=시간. 매 프레임 자세를 처음부터 다시 잡는다 ── */
 const sin = Math.sin, abs = Math.abs, ease = x => x * x * (3 - 2 * x);
@@ -133,9 +104,8 @@ const ringGeo = new THREE.RingGeometry(0.6, 0.74, 32).rotateX(-Math.PI / 2), big
 const cache = new Map();
 function lookGeo(sp, era, color) {
   const key = `${sp}|${era}|${color}`; if (cache.has(key)) return cache.get(key);
-  const o = outfitOf(era), B = {}; for (const p of PARTS) B[p] = new Builder(TINT[color]);
-  o.torso(B.torso, era); o.head(B.head, era);
-  for (const [k, s] of [['L', -1], ['R', 1]]) { o.arm(B['arm' + k], s, era); o.leg(B['leg' + k], s, era); }
+  const B = {}; for (const p of PARTS) B[p] = new Builder(TINT[color]);
+  drawLook(B, sp, era);
   const g = {}; for (const p of PARTS) g[p] = B[p].geometry();
   cache.set(key, g); return g;
 }
@@ -180,7 +150,7 @@ export class Jeongwoo {
   setPose(n) { if (this.pose !== n) { this.pose = n; this.pt = 0; } }
   /* 감전: 잠깐 폭탄 머리가 된다. 안경은 그대로 보인다 */
   afro(sec = 2) {
-    if (!this.af) { afroGeo ||= (() => { const b = new Builder(), h = '#2b211d'; b.add(ico(0.62, 1), h, [0, 0.86, -0.14]); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; b.add(ico(0.27, 1), h, [Math.cos(a) * 0.52, 0.86 + sin(a) * 0.42, -0.16]); } return b.geometry(); })(); this.af = new THREE.Mesh(afroGeo, MAT.solid); this.af.userData.shared = true; this.p.head.add(this.af); }
+    if (!this.af) { afroGeo ||= (() => { const b = new Builder(), h = HAIR; b.add(ico(0.62, 1), h, [0, 0.86, -0.14]); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; b.add(ico(0.27, 1), h, [Math.cos(a) * 0.52, 0.86 + sin(a) * 0.42, -0.16]); } return b.geometry(); })(); this.af = new THREE.Mesh(afroGeo, MAT.solid); this.af.userData.shared = true; this.p.head.add(this.af); }
     this.afT = sec; this.af.visible = true;
   }
   ring() {
