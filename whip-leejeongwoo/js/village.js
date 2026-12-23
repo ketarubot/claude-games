@@ -158,3 +158,13 @@ export const labelAt = id => { const p = plots[id]; return p && toScreen(p.x, 0,
 let onTap = null; export const setTap = f => { onTap = f; }; export const tap = (x, y) => onTap?.(x, y);
 export const plotCenter = (id, y = 1, dz = 0) => { const p = plots[id]; return [p.x, y, p.z + dz]; };
 export const headAt = id => { const u = units.get(id); if (!u) return null; const p = u.j.g.position; return toScreen(p.x, p.y + u.j.top + 0.3, p.z); };
+/* 탭한 곳에서 가장 가까운 이정우. 큰 이정우는 판정도 크다 */
+export function unitAt(x, y) {
+  let best = null, bd = Infinity;
+  for (const u of units.values()) {
+    if (u.walk) continue;
+    const p = u.j.g.position, c = toScreen(p.x, p.y + 1.15 * u.j.scale, p.z), t = toScreen(p.x, p.y + 2.3 * u.j.scale, p.z), r = Math.max(26, Math.abs(c.y - t.y) * 1.25), d = Math.hypot(c.x - x, c.y - y) / r;
+    if (d < 1 && d < bd) { bd = d; best = u; }
+  }
+  return best;
+}

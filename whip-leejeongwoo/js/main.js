@@ -5,6 +5,8 @@ import * as village from './village.js';
 import * as M from './sim.js';
 import * as ui from './ui.js';
 import * as fx from './fx.js';
+import { swing, updateSwings } from './whips.js';
+import { HIT_LINES, SULK_LINES } from './data.js';
 
 const canvas = document.getElementById('c');
 let renderer;
@@ -29,9 +31,21 @@ ui.init(S, {
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
   auto() { M.autoAssign(S); village.syncWorkers(S); },
 });
-village.setTap((x, y) => { const id = village.plotAt(x, y); if (id) ui.openWorkplace(id); else ui.close(); });
+village.setTap((x, y) => { const u = village.unitAt(x, y); if (u) return crack(u); const id = village.plotAt(x, y); if (id) ui.openWorkplace(id); else ui.close(); });
 
 village.scene.add(fx.group);
+const pick = a => a[Math.floor(Math.random() * a.length)];
+/* 채찍질: 판정은 바로 하고, 반응은 채찍이 닿는 순간 보여 준다 */
+function crack(u) {
+  const r = M.whipHit(S, u.id); if (!r) return;
+  const p = u.j.g.position, k = u.j.scale;
+  swing(village.scene, S.whip, S.whips[S.whip], [p.x, p.y + 1.5 * k, p.z + 0.3 * k], () => react(u, r), 0.8 + k * 0.25);
+}
+function react(u, r) {
+  const at = village.headAt(u.id);
+  if (r.ok) { u.hit = 0.75; fx.floatText(`+${M.fmt(r.gain)}`, at); if (Math.random() < 0.35) fx.floatText(pick(HIT_LINES), at && { ...at, y: at.y - 34 }, 'say'); }
+  else { fx.floatText(pick(SULK_LINES), at, 'say'); }
+}
 /* 시뮬레이션에서 일어난 일을 화면에 보여 준다 */
 const inVillage = () => view === village;
 function onEvent(e) {
@@ -45,7 +59,7 @@ let last = performance.now(), uiT = 0;
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   for (const e of M.tick(S, dt)) onEvent(e);
-  fx.update(dt);
+  fx.update(dt); updateSwings(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); }
   view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt);
   renderer.render(view.scene, view.camera);
