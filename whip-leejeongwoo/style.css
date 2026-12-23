@@ -70,3 +70,4 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tab i { font-style: normal; font-size: 19px; line-height: 1.1; } .tab.on { background: var(--line); color: var(--paper); }
 .tab u { position: absolute; right: 3px; top: 3px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; text-decoration: none; padding: 0 4px; }
 .ic { font-size: 26px; width: 38px; text-align: center; flex: none; } #panel h3 { margin: 14px 0 0; font-size: 14px; }
+#zones { position: absolute; inset: 0; overflow: hidden; } .zone { position: absolute; left: 0; top: 0; font-size: 13px; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; white-space: nowrap; }

@@ -2,6 +2,7 @@
 import { initRenderer } from './gfx.js';
 import { bindInput } from './input.js';
 import * as village from './village.js';
+import * as field from './field.js';
 import * as M from './sim.js';
 import * as ui from './ui.js';
 import * as fx from './fx.js';
@@ -15,9 +16,10 @@ catch (e) { clearTimeout(window.bootTimer); window.showFail('이 브라우저에
 
 const S = M.newState();
 let view = village;
-const rebuild = () => { village.buildGround(S.era); village.syncPlots(S); village.syncWorkers(S); };
+const rebuild = () => { village.buildGround(S.era); village.syncPlots(S); village.syncWorkers(S); field.build(S); };
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false);
+  field.resize(innerWidth, innerHeight);
   if (village.resize(innerWidth, innerHeight)) rebuild();
 }
 addEventListener('resize', resize); resize(); rebuild();
@@ -29,7 +31,7 @@ ui.init(S, {
   seat(id) { if (M.buySeat(S, id)) { village.syncPlots(S); village.syncWorkers(S); } },
   assign(id, wp, i) { M.assign(S, id, wp, i); village.syncWorkers(S); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
-  go() { },
+  go(k) { view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
   overseer() { M.buyOverseer(S); },
   auto() { M.autoAssign(S); village.syncWorkers(S); },
 });
@@ -63,10 +65,10 @@ renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   for (const e of M.tick(S, dt)) onEvent(e);
   fx.update(dt); updateSwings(dt);
-  if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); }
-  view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt);
+  if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); ui.badge('village', view === village ? 0 : Object.keys(S.rt.slack).length); }
+  view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt); else ui.placeZones(field.zoneLabels());
   renderer.render(view.scene, view.camera);
 });
 clearTimeout(window.bootTimer);
 
-if (new URLSearchParams(location.search).has('dev')) window.WJ = { fx, rebuild, village, S, M, ui };
+if (new URLSearchParams(location.search).has('dev')) window.WJ = { fx, field, rebuild, village, S, M, ui };

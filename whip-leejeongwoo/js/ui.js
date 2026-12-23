@@ -2,7 +2,7 @@
 import * as M from './sim.js';
 import { eraName, WORKPLACES, WP, JOBS, workerName } from './data.js';
 import { BAL as B } from './balance.js';
-import { GRADES, GRADE_COLORS, SP } from './data.js';
+import { ZONES, GRADES, GRADE_COLORS, SP } from './data.js';
 import { portrait } from './portrait.js';
 const $ = s => document.querySelector(s);
 export const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
@@ -17,7 +17,8 @@ export function init(state, actions) {
   </div>`));
   $('#ui').append(html('<div id="combo" hidden><b></b><div class="bar"><i></i></div></div>'));
   $('#eg').onclick = () => act.advance();
-  $('#ui').prepend(html('<div id="labels"></div>'));
+  $('#ui').prepend(html('<div id="labels"></div>')); $('#ui').prepend(html('<div id="zones" hidden></div>'));
+  for (const z of ZONES) $('#zones').append(html(`<span class="zone">${z}</span>`));
   for (const d of WORKPLACES) { const e = html(`<button class="lab" data-id="${d.id}"></button>`); e.onclick = () => openWorkplace(d.id); $('#labels').append(e); labels[d.id] = e; }
   $('#ui').append(html(`<section id="panel" class="card" hidden><header><h2></h2><button class="btn x" aria-label="닫기">✕</button></header><div class="body"></div></section>`));
   $('#ui').append(html(`<nav id="nav">${TABS.map(([k, i, n]) => `<button class="tab" data-a="tab:${k}" data-k="${k}"><i>${i}</i>${n}<u hidden></u></button>`).join('')}</nav>`));
@@ -51,7 +52,7 @@ export function onAction(e) {                                 // data-a="이름:
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const [k, ...a] = b.dataset.a.split(':'); (ACT[k] || act[k])?.(...a); redraw(); refresh();
 }
-const TABS = [['village', '🏘️', '마을'], ['up', '⬆️', '강화']];
+const TABS = [['village', '🏘️', '마을'], ['field', '🌿', '들판'], ['up', '⬆️', '강화']];
 const PANELS = { up: openUpgrades };
 let tab = 'village';
 const ACT = {
@@ -104,3 +105,5 @@ ACT.leave = id => act.unassign(+id);
 export function placeLabels(at) {
   for (const d of WORKPLACES) { const p = at(d.id), e = labels[d.id]; if (!p) continue; const o = M.wpOpen(S, d.id); const t = o ? `${d.icon} ${d.name} <small>${S.wp[d.id].lv}</small>` : `🔒 ${eraName(d.era)}`; if (e._t !== t) { e.innerHTML = e._t = t; e.classList.toggle('off', !o); } e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; }
 }
+export function setView(k) { $('#labels').hidden = k !== 'village'; $('#zones').hidden = k !== 'field'; tab = k; marks(); }
+export function placeZones(l) { [...$('#zones').children].forEach((e, i) => { const z = l[i]; e.hidden = !(z.ok && z.on && z.y > 60); e.style.transform = `translate(${z.x.toFixed(1)}px,${z.y.toFixed(1)}px) translate(-50%,-50%)`; }); }
