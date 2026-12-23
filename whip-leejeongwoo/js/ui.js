@@ -24,7 +24,8 @@ export function init(state, actions) {
   for (let n = 0; n < B.city.lots; n++) { const e = html('<button class="lab"></button>'); e.onclick = () => openLot(n); $('#labels').append(e); labels[n] = e; }
   for (const k of ['hall', 'next']) { const e = html(`<button class="lab ${k}"></button>`); e.onclick = openHall; $('#labels').append(e); more[k] = e; }
   $('#ui').append(html(`<section id="panel" class="card" hidden><header><h2></h2><button class="btn x" aria-label="닫기">✕</button></header><div class="body"></div></section>`));
-  $('#ui').append(html(`<nav id="nav">${TABS.map(([k, i, n]) => `<button class="tab" data-a="tab:${k}" data-k="${k}"><i>${i}</i>${n}<u hidden></u></button>`).join('')}</nav>`));
+  const btns = l => l.map(([k, i, n]) => `<button class="tab" data-a="tab:${k}" data-k="${k}"><i>${i}</i>${n}<u hidden></u></button>`).join('');
+  $('#ui').append(html(`<nav id="nav" aria-label="화면">${btns(VIEWS)}</nav>`)); $('#ui').append(html(`<nav id="side" aria-label="창">${btns(WINDOWS)}</nav>`));
   $('#ui').append(html('<div id="throw" hidden><p></p><button class="btn go" data-a="throwIt"></button></div>'));
   $('#panel .x').onclick = close; $('#ui').addEventListener('click', onAction);
 }
@@ -60,14 +61,16 @@ export function onAction(e) {                                 // data-a="이름:
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   sfx('tap'); const [k, ...a] = b.dataset.a.split(':'); (ACT[k] || act[k])?.(...a); redraw(); refresh();
 }
-const TABS = [['village', '🏙️', '도시'], ['field', '🌿', '들판'], ['bag', '🎒', '보관함'], ['whip', '🪢', '채찍'], ['dex', '📖', '도감'], ['up', '⬆️', '강화']];
+/* 아래는 화면 전환, 오른쪽은 창 열기 */
+const VIEWS = [['village', '🏙️', '도시'], ['field', '🌿', '들판']];
+const WINDOWS = [['bag', '🎒', '보관함'], ['whip', '🪢', '채찍'], ['dex', '📖', '도감'], ['up', '⬆️', '강화']];
 const PANELS = { up: openUpgrades, whip: openWhips, bag: openBag, dex: openDex };
 let tab = 'village';
 const ACT = {
   tab(k) { closeLook(); if (PANELS[k]) { if (cur?.tab === k) close(); else { PANELS[k](); cur.tab = k; } } else { close(); act.go(k); tab = k; } marks(); },
 };
 export const badge = (k, n) => { const u = $(`.tab[data-k="${k}"] u`); if (u) { u.hidden = !n; u.textContent = n || ''; } };
-export function marks() { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', cur?.tab ? b.dataset.k === cur.tab : b.dataset.k === tab)); }
+export function marks() { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', b.dataset.k === tab || b.dataset.k === cur?.tab)); }
 /* ── 보관함 ── */
 const SORTS = { rate: ['생산량', (a, b) => M.workerBase(b) - M.workerBase(a)], grade: ['등급', (a, b) => b.grade - a.grade || b.size - a.size || M.workerBase(b) - M.workerBase(a)], fresh: ['최근', (a, b) => b.id - a.id], job: ['직업', (a, b) => SP[a.sp].job.localeCompare(SP[b.sp].job) || M.workerBase(b) - M.workerBase(a)] };
 let sort = 'rate', sel = null;
