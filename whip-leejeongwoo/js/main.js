@@ -12,7 +12,7 @@ import { initAudio, sfx } from './audio.js';
 import { updateSpace } from './space.js';
 import { tickMaterials, trimLooks } from './jeongwoo.js';
 import { swing, updateSwings, hitWord, hitAfro } from './whips.js';
-import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT, WHIP, WP, wpName, josa } from './data.js';
+import { HIT_LINES, SULK_LINES, GRADES, GRADE_COLORS, GIANT, WHIP, WP, wpName, josa } from './data.js';
 
 const canvas = document.getElementById('c');
 let renderer;
@@ -46,8 +46,8 @@ ui.init(S, {
   expand() { const k = M.expand(S); if (!k) return; village.buildGround(S, false); village.syncPlots(S); village.syncWorkers(S); sfx('expand'); village.pop('hall', 0.7); if (k === 'lot') { village.pop(M.lotCount(S) - 1); const n = M.lotCount(S) - 1; const home = village.home(); village.focusLot(n, home); ui.openLot(n); } else village.popIsle(S); fx.toast(k === 'lot' ? '도시가 넓어졌어요! 새 터에 지을 건물을 골라 보세요.' : `도시 외곽이 넓어졌어요! 생산량 +${Math.round(B.city.outerBonus * 100)}%`); },
   assign(id, lot, i) { M.assign(S, id, lot, i); village.syncWorkers(S); sfx('put'); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
-  charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { throwNow(); }, throwCancel() { field.cancel(); },
-  go(k) { field.cancel(); ui.dismissCard(); view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
+  throwIt() { throwNow(); },
+  go(k) { ui.dismissCard(); field.endThrow(); view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
   look(n) { if (view === village) village.focusLot(n); },
   equip(id) { if (S.whips[id] !== undefined) S.whip = id; }, buyWhip(id) { if (M.buyWhip(S, id)) { sfx('buy'); fx.toast(`${WHIP[id].name}을 샀어요!`); } },
   upWhip(id) { if (!M.upWhip(S, id)) return; sfx('buy'); if ((S.whips[id] === 5 || S.whips[id] === 10)) fx.toast(S.whips[id] === 10 ? `${WHIP[id].name} 완성형!` : id === 'vine' ? `${WHIP[id].name}이 화려해졌어요!` : `${WHIP[id].name}의 능력이 세졌어요!`); },
@@ -66,23 +66,30 @@ ui.init(S, {
 });
 village.setTap((x, y) => { const u = village.unitAt(x, y); if (u) return crack(u); const n = village.plotAt(x, y); if (n === 'hall' || n === 'next') ui.openHall(); else if (n != null) ui.openLot(n); else ui.close(); });
 
-function throwNow() { if (field.charging()) sfx('swoosh'); field.release(); }
-/* 스페이스로 던지고 좌우 화살표로 조준한다 */
+/* 한 번 던진다. 뽑기는 이 순간 끝나고 바로 저장하므로 연출 중에 꺼도 잃지 않는다 */
+function throwNow() {
+  if (view !== field || field.busy() || ui.isOpen()) return; const r = M.throwWhip(S); ui.dismissCard();
+  if (!r) { const bag = M.bagFull(S); sfx('miss'); fx.toast(bag ? '보관함이 가득 찼어요' : '도시락이 없어요. 농장과 낚시터가 만들어요.'); return; }
+  save(); sfx('swoosh'); field.launch(r); if (r.free) fx.toast('🍱 도시락을 아꼈어요!');
+}
+field.setTap((x, y) => { if (field.pickAt(x, y)) throwNow(); });
+/* 스페이스로 던지고 좌우 화살표로 수풀을 고른다 */
 const keys = {};
-addEventListener('keydown', e => { if (view !== field || ui.isOpen()) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) { ui.dismissCard(); field.charge(); } } keys[e.code] = true; });
-addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' && view === field) { e.preventDefault(); throwNow(); } });
-addEventListener('blur', () => { field.cancel(); for (const k in keys) keys[k] = false; });
+addEventListener('keydown', e => { if (view !== field || ui.isOpen()) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) throwNow(); } keys[e.code] = true; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' && view === field) e.preventDefault(); });
+addEventListener('blur', () => { for (const k in keys) keys[k] = false; });
 field.setCallbacks({
-  bounce() { fx.floatText('튕겼다!', field.landScreen(), 'big'); },
-  land(got) {
-    const wd = hitWord(S.whip); if (wd && got.length) { const a = field.landScreen(); fx.floatText(wd, a && { ...a, y: a.y - 40 }, 'big'); } if (hitAfro(S.whip)) got.forEach(o => o.j.afro(9));
-    if (!got.length) { sfx('miss'); fx.floatText('빈손!', field.landScreen()); } else if (got.length > 1) fx.floatText('한 번에 2명!', field.landScreen(), 'big'); },
+  bounce() { sfx('rustle'); fx.floatText('튕겼다!', field.landScreen(), 'big'); },
+  /* 드러나는 순간 */
+  show(l) {
+    const w = l.reduce((a, b) => (b.w.size - a.w.size || b.w.grade - a.w.grade) > 0 ? b : a).w, wd = hitWord(S.whip), a = { x: innerWidth / 2, y: innerHeight * 0.24, ok: true };
+    sfx('rustle'); fx.floatText(l.length > 1 ? '한 번에 2명!' : `${GRADES[w.grade]}!`, a, 'big'); if (wd) fx.floatText(wd, { ...a, x: a.x + 90, y: a.y + 44 }, 'big'); if (hitAfro(S.whip)) l.forEach(j => j.afro(9));
+    if (w.size >= GIANT) { sfx('giant', w.size > GIANT); if (S.settings.shake) field.shake(w.size > GIANT ? 1.6 : 0.9, 0.9); ui.flash(w.size > GIANT ? '#ffe27a' : '#fff'); }
+  },
   caught(list) {
-    ui.catchCards(list);
-    const { w } = list.reduce((a, b) => (b.w.size - a.w.size || b.w.grade - a.w.grade) > 0 ? b : a), col = GRADE_COLORS[w.grade];
-    if (w.size >= GIANT) sfx('giant', w.size > GIANT); else sfx('caught', w.grade, w.color !== 'none');
-    if (w.size >= GIANT) { if (S.settings.shake) field.shake(w.size > GIANT ? 1.6 : 0.9, 0.9); ui.flash(w.size > GIANT ? '#ffe27a' : '#fff'); field.celebrate([col, '#ffe27a', '#ffffff'], w.size > GIANT ? 90 : 55); }
-    else if (w.grade >= 3 || w.color !== 'none') field.celebrate([col, '#ffe27a'], 26);
+    ui.catchCards(list); const { w } = list.reduce((a, b) => (b.w.size - a.w.size || b.w.grade - a.w.grade) > 0 ? b : a), col = GRADE_COLORS[w.grade];
+    sfx('caught', w.grade, w.color !== 'none'); if (view !== field) return;
+    if (w.size >= GIANT) field.celebrate([col, '#ffe27a', '#ffffff'], w.size > GIANT ? 90 : 55); else if (w.grade >= 3 || w.color !== 'none') field.celebrate([col, '#ffe27a'], 26);
   },
 });
 
@@ -140,7 +147,7 @@ renderer.setAnimationLoop(now => {
   for (let left = gap > 3 ? dt : Math.max(dt, Math.min(3, real)); left > 1e-6; left -= 0.1) for (const e of M.tick(S, Math.min(0.1, left))) onEvent(e);
   tickMaterials(dt); fx.update(dt); updateSwings(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); ui.badge('village', view === village ? 0 : Object.keys(S.rt.slack).length); }
-  view.update(dt, S); if (view === village) { ui.placeLabels(village.labelAt, village.cellPx()); ui.arrows(village.hidden(S)); } else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.charging() ? field.gauge() : null, field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
+  view.update(dt, S); if (view === village) { ui.placeLabels(village.labelAt, village.cellPx()); ui.arrows(village.hidden(S)); } else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
   updateSpace(dt, view.scene, view.camera); renderer.render(view.scene, view.camera);
 });
 if (saved.broken) fx.toast('저장을 읽지 못해 새로 시작했어요. 예전 저장은 따로 남겨 두었어요.');

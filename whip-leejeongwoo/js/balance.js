@@ -15,13 +15,12 @@ export const BAL = {
   },
   bag: 60,
 
-  /* 낚아채기 */
+  /* 던져서 뽑기 */
   gradeByZone: [[80, 18, 2, 0, 0], [55, 35, 9, 1, 0], [30, 42, 22, 5.5, 0.5], [12, 35, 35, 15, 3], [5, 20, 38, 27, 10]],
   zoneFrom: [0, 11, 22, 38, 60], fieldEnd: 100,
   colorChance: { gold: 0.05, diamond: 0.012, rainbow: 0.002 },
   sizeChance: [0, 0.10, 0.04, 0.009, 0.001],
   spawnGen: { now: 0.7, prev: 0.22 },           // 나머지는 더 옛날
-  throwMin: 0.3, catchRadius: 3.4, gaugeTime: 1.15,
 
   /* 시대 발전 비용: 앞쪽은 표, 은하 단계는 배율로 이어 간다 */
   eraCost: [2.2e4, 4e6, 4.5e8, 7e9, 3e11, 4.4e12, 5.2e13, 7e14], galaxyCostGrowth: 8,

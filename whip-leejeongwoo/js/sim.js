@@ -156,7 +156,6 @@ export function whipStats(S, id = S.whip) {
     i, lv, k,                                               // k: 고유 능력의 강화 단계(1, 1.5, 2)
     len: Math.min(B.fieldEnd, W.len * W.lenGrowth ** i * (1 + W.perLv * lv)),
     bonus: (1 + W.bonus * i) * (1 + W.bonusPerLv * lv) * (1 + W.bronze * has('bronze')),
-    gaugeTime: B.gaugeTime, radius: B.catchRadius,
     might: W.might * has('leather'), free: W.free * has('straw'), bounce: W.bounce * has('rubber'),
     sulkMul: 1 - W.sulk * has('silk'), chain: has('chain') > 0, chainRange: 7 * has('chain'),
     boostMul: 1 + W.boost * has('neon'),

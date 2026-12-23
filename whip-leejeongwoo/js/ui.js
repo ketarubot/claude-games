@@ -25,9 +25,7 @@ export function init(state, actions) {
   for (const k of ['hall', 'next']) { const e = html(`<button class="lab ${k}"></button>`); e.onclick = openHall; $('#labels').append(e); more[k] = e; }
   $('#ui').append(html(`<section id="panel" class="card" hidden><header><h2></h2><button class="btn x" aria-label="닫기">✕</button></header><div class="body"></div></section>`));
   $('#ui').append(html(`<nav id="nav">${TABS.map(([k, i, n]) => `<button class="tab" data-a="tab:${k}" data-k="${k}"><i>${i}</i>${n}<u hidden></u></button>`).join('')}</nav>`));
-  $('#ui').append(html('<div id="throw" hidden><p></p><div class="gauge"><i></i></div><button class="btn go">던지기</button></div>'));
-  const tb = $('#throw button'); tb.addEventListener('pointerdown', e => { e.preventDefault(); try { tb.setPointerCapture(e.pointerId); } catch (_) { /* 합성 이벤트 */ } act.charge(); });
-  tb.addEventListener('pointerup', () => act.throwIt()); tb.addEventListener('pointercancel', () => act.throwCancel()); tb.addEventListener('contextmenu', e => e.preventDefault());
+  $('#ui').append(html('<div id="throw" hidden><p></p><button class="btn go" data-a="throwIt"></button></div>'));
   $('#panel .x').onclick = close; $('#ui').addEventListener('click', onAction);
 }
 const clock = s => `${Math.floor(s / 60)}:${String(Math.floor(s % 60)).padStart(2, '0')}`;
@@ -82,7 +80,7 @@ function openBag() {
     const at = M.placed(S), l = [...S.workers].sort(SORTS[sort][1]), cell = w => `<button class="cell" style="--g:${GRADE_COLORS[w.grade]}" data-a="sel:${w.id}" aria-label="${workerName(w)}"><img src="${portrait(w, S.era)}" alt="">${badges(w)}<span>${M.fmt(M.workerBase(w))}</span></button>`;
     const bag = l.filter(w => !at.has(w.id)), work = l.filter(w => at.has(w.id));
     return `<div class="row sorts">${Object.entries(SORTS).map(([k, [n]]) => `<button class="btn ${sort === k ? 'go' : ''}" data-a="sort:${k}">${n}</button>`).join('')}</div>`
-      + (bag.length ? `<div class="grid">${bag.map(cell).join('')}</div>` : '<p class="dim">보관함이 비었어요. 들판에서 낚아채 오세요.</p>') + (work.length ? `<h3>일하는 중 ${work.length}명</h3><div class="grid">${work.map(cell).join('')}</div>` : '') + `<div class="row foot"><button class="btn" data-a="auto">자동 배치<br><small>도시 전체</small></button><button class="btn" data-a="sendAll" ${junk().length ? '' : 'disabled'}>한꺼번에 보내기<br><small>변이 없는 일반·희귀 ${junk().length}명</small></button></div>`;
+      + (bag.length ? `<div class="grid">${bag.map(cell).join('')}</div>` : '<p class="dim">보관함이 비었어요. 들판에서 뽑아 오세요.</p>') + (work.length ? `<h3>일하는 중 ${work.length}명</h3><div class="grid">${work.map(cell).join('')}</div>` : '') + `<div class="row foot"><button class="btn" data-a="auto">자동 배치<br><small>도시 전체</small></button><button class="btn" data-a="sendAll" ${junk().length ? '' : 'disabled'}>한꺼번에 보내기<br><small>변이 없는 일반·희귀 ${junk().length}명</small></button></div>`;
   });
 }
 const feedBtn = w => { const c = M.feedCost(w), far = c > M.lunchCap(S); return `<button class="btn" data-a="feed:${w.id}" ${c <= S.lunch ? '' : 'disabled'}>도시락 먹이기 <small>${far ? '너무 배불러요' : '레벨 +1'}</small><br><b>🍱 ${M.fmt(c)}</b></button>`; };
@@ -110,7 +108,7 @@ function openDex() {
   open('도감', () => {
     const all = SPECIES.length * COLOR_KEYS.length + SIZES.length, n = Object.keys(S.dex).length;
     const cell = (s, c) => { const has = S.dex[`${s.id}:${c}`]; return `<div class="cell dx ${has ? '' : 'no'}"><img src="${portrait({ sp: s.id, gen: s.era, grade: 0, color: has ? c : 'none', size: 0 }, S.era)}" alt=""><span>${has ? COLORS[c] || '보통' : '?'}</span></div>`; };
-    return `<p><b>${n}/${all}</b> 발견 · 도시 생산량 <em>+${n}%</em><br><span class="dim">새로운 종류, 색, 크기를 낚아챌 때마다 생산량이 ${B.dex * 100}%씩 올라요.</span></p><h3>크기</h3><div class="row dxs">${SIZES.map((z, i) => `<span class="${S.dex['size:' + i] ? 'on' : ''}">${S.dex['size:' + i] ? z : '?'}</span>`).join('')}</div>`
+    return `<p><b>${n}/${all}</b> 발견 · 도시 생산량 <em>+${n}%</em><br><span class="dim">새로운 종류, 색, 크기를 뽑을 때마다 생산량이 ${B.dex * 100}%씩 올라요.</span></p><h3>크기</h3><div class="row dxs">${SIZES.map((z, i) => `<span class="${S.dex['size:' + i] ? 'on' : ''}">${S.dex['size:' + i] ? z : '?'}</span>`).join('')}</div>`
       + ERAS.map((e, i) => `<h3>${e.name}</h3>` + SPECIES.filter(s => s.era === i).map(s => { const k = COLOR_KEYS.some(c => S.dex[`${s.id}:${c}`]); return `<div class="dr"><b>${k ? s.name + ' 이정우' : '???'}</b><small class="dim">${JOBS[s.job]}</small></div><div class="grid g4">${COLOR_KEYS.map(c => cell(s, c)).join('')}</div>`; }).join('')).join('');
   });
 }
@@ -148,7 +146,7 @@ let resetAsk = false;
 ACT.settings = () => {
   if (cur?.settings) return close(); closeLook(); resetAsk = false;
   open('설정', () => resetAsk ? '<div class="ask"><b>정말 처음부터 다시 할까요?</b><p>이정우, 채찍, 도감, 문명력이 모두 사라져요. 되돌릴 수 없어요.</p><div class="row"><button class="btn go" data-a="resetYes">모두 지우기</button><button class="btn" data-a="resetNo">취소</button></div></div>'
-    : [['mute', '소리', '효과음을 켜고 꺼요', 1], ['shake', '화면 흔들림', '자이언트를 잡을 때 화면이 흔들려요'], ['flash', '번쩍임', '화면이 밝게 번쩍여요']].map(([k, n, d, inv]) => { const on = !!S.settings[k] !== !!inv; return `<button class="wk sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-a="toggle:${k}"><span class="i"><b>${n}</b><br><span class="dim">${d}</span></span><u>${on ? '켜짐' : '꺼짐'}</u></button>`; }).join('') + `<p class="dim">진행은 이 브라우저에 자동으로 저장돼요.</p><h3>기록</h3><p>낚아챈 이정우 ${S.stats.catches}명 · 깨운 횟수 ${S.stats.hits}번 · 최고 콤보 ${S.stats.bestCombo}</p><h3>처음부터</h3><button class="btn wide" data-a="reset">진행 초기화</button>`);
+    : [['mute', '소리', '효과음을 켜고 꺼요', 1], ['shake', '화면 흔들림', '자이언트를 뽑을 때 화면이 흔들려요'], ['flash', '번쩍임', '화면이 밝게 번쩍여요']].map(([k, n, d, inv]) => { const on = !!S.settings[k] !== !!inv; return `<button class="wk sw ${on ? 'on' : ''}" role="switch" aria-checked="${on}" data-a="toggle:${k}"><span class="i"><b>${n}</b><br><span class="dim">${d}</span></span><u>${on ? '켜짐' : '꺼짐'}</u></button>`; }).join('') + `<p class="dim">진행은 이 브라우저에 자동으로 저장돼요.</p><h3>기록</h3><p>뽑은 이정우 ${S.stats.catches}명 · 깨운 횟수 ${S.stats.hits}번 · 최고 콤보 ${S.stats.bestCombo}</p><h3>처음부터</h3><button class="btn wide" data-a="reset">진행 초기화</button>`);
   cur.settings = true;
 };
 ACT.toggle = k => { S.settings[k] = !S.settings[k]; act.saved?.(); }; ACT.reset = () => { resetAsk = true; }; ACT.resetNo = () => { resetAsk = false; }; ACT.resetYes = () => act.reset();
@@ -234,7 +232,7 @@ const seats = l => l.seats.map((x, i) => {
 }).join('');
 function picker(b, n) {
   const at = M.placed(S), l = S.workers.filter(w => b.seats[pick] !== w.id).sort((x, y) => M.seatRate(b, y) - M.seatRate(b, x)).slice(0, 40);
-  return `<div class="hd"><b>누구를 배치할까요?</b><button class="btn" data-a="pick:">취소</button></div>` + (l.map(w => `<button class="wk" data-a="put:${n}:${w.id}">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(b, w) * M.globalMul(S))} ${M.isMatch(w, b.type) ? '<em>직업 일치 ×2</em>' : ''} ${at.has(w.id) ? `<span class="dim">${wpName(at.get(w.id).type, S.era)}에서 일하는 중</span>` : ''}</div></button>`).join('') || '<p class="dim">배치할 이정우가 없어요. 들판에서 낚아채 오세요.</p>');
+  return `<div class="hd"><b>누구를 배치할까요?</b><button class="btn" data-a="pick:">취소</button></div>` + (l.map(w => `<button class="wk" data-a="put:${n}:${w.id}">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(b, w) * M.globalMul(S))} ${M.isMatch(w, b.type) ? '<em>직업 일치 ×2</em>' : ''} ${at.has(w.id) ? `<span class="dim">${wpName(at.get(w.id).type, S.era)}에서 일하는 중</span>` : ''}</div></button>`).join('') || '<p class="dim">배치할 이정우가 없어요. 들판에서 뽑아 오세요.</p>');
 }
 ACT.pick = i => { pick = i === '' ? null : +i; };
 ACT.put = (n, w) => { act.assign(+w, +n, pick); pick = null; };
@@ -266,11 +264,11 @@ export function openHall() {
 }
 export function setView(k) { $('#labels').hidden = k !== 'village'; $('#zones').hidden = $('#throw').hidden = k !== 'field'; tab = k; marks(); }
 export function placeZones(l) { [...$('#zones').children].forEach((e, i) => { const z = l[i]; e.hidden = !(z.ok && z.on && z.y > 60); e.style.transform = `translate(${z.x.toFixed(1)}px,${z.y.toFixed(1)}px) translate(-50%,-50%)`; }); }
-/* 던지기 버튼과 게이지. g는 0~1, 누르고 있지 않으면 null */
-export function throwBar(g, busy) {
-  const el = $('#throw'), full = M.bagFull(S), b = el.querySelector('button'); el.classList.toggle('off', !!cur);
-  el.querySelector('i').style.transform = `translateX(${(g ?? 0) * 100}%)`; el.querySelector('.gauge').style.visibility = g == null ? 'hidden' : 'visible'; b.disabled = full || busy;
-  const t = full ? `보관함이 가득 찼어요 (${B.bag}칸)` : g != null ? '노란 고리가 이정우에게 닿을 때 떼세요' : S.stats.throws < 3 ? '버튼을 꾹 눌렀다 떼면 채찍이 날아가요' : ''; const p = el.querySelector('p'); if (p.textContent !== t) p.textContent = t; p.hidden = !t;
+/* 던지기 버튼. 던질 수 없으면 이유를, 아니면 닿는 구역을 보여 준다 */
+export function throwBar(busy) {
+  const el = $('#throw'), why = M.throwBlock(S), b = el.querySelector('button'); el.classList.toggle('off', !!cur); b.disabled = !!why || busy; setHtml(b, `던지기 <small>🍱 <b>1</b></small>`);
+  const r = M.reach(S), wait = Math.ceil((1 - S.lunch) / M.lunchRate(S) * 60);
+  setHtml(el.querySelector('p'), why === 'bag' ? `보관함이 가득 찼어요 (${B.bag}칸)` : why ? `도시락이 없어요 · <b>${wait}초</b> 뒤에 1개` : S.stats.throws < 3 ? '수풀에 누가 숨어 있을까요? 던져 보세요!' : `💪 ${pct(M.throwPct(S))} · ${r.toFixed(0)}m <b>${ZONES[M.zoneAt(r)]}</b> · ${zoneNote()}`);
 }
 
 /* ── 획득 카드. 여러 명이면 한 장씩 보여 준다 ── */
