@@ -152,3 +152,5 @@ export function plotAt(x, y) {
 }
 export const labelAt = id => { const p = plots[id]; return p && toScreen(p.x, 0, p.z + 4.3); };
 let onTap = null; export const setTap = f => { onTap = f; }; export const tap = (x, y) => onTap?.(x, y);
+export const plotCenter = (id, y = 1, dz = 0) => { const p = plots[id]; return [p.x, y, p.z + dz]; };
+export const headAt = id => { const u = units.get(id); if (!u) return null; const p = u.j.g.position; return toScreen(p.x, p.y + u.j.top + 0.3, p.z); };

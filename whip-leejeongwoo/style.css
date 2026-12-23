@@ -49,3 +49,12 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .face { width: 54px; height: 54px; border: 3px solid; border-radius: 9px; background: #dcebf0; flex: none; }
 .gr { color: #1d1a1c; font-size: 11px; padding: 0 5px; border-radius: 4px; }
 .wide { width: 100%; margin-top: 10px; } .hd { display: flex; justify-content: space-between; align-items: center; margin-top: 12px; }
+
+/* ── 떠오르는 글자와 알림 ── */
+.ft { position: absolute; transform: translate(-50%, -50%); white-space: nowrap; font-weight: 700; font-size: 17px; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; animation: ft 1s ease-out forwards; }
+.ft.big { font-size: 21px; color: #ffe27a; } .ft.bad { color: #ff9a8f; }
+.ft.say { font-size: 13px; font-weight: 400; color: var(--ink); -webkit-text-stroke: 0; background: #fff; border: 2px solid var(--line); border-radius: 8px; padding: 3px 8px; animation-duration: 1.5s; }
+@keyframes ft { 0% { opacity: 0; transform: translate(-50%, -20%) scale(.7); } 15% { opacity: 1; transform: translate(-50%, -60%) scale(1.08); } 70% { opacity: 1; } 100% { opacity: 0; transform: translate(-50%, -190%); } }
+#toasts { position: absolute; top: 112px; left: 50%; transform: translateX(-50%); display: flex; flex-direction: column; gap: 6px; align-items: center; width: max-content; max-width: 92vw; }
+#toasts .card { padding: 6px 12px; font-size: 13px; animation: in .2s ease-out; } @keyframes in { from { opacity: 0; transform: translateY(-8px); } }
+@media (prefers-reduced-motion: reduce) { .ft, #toasts .card { animation-timing-function: step-end; } }

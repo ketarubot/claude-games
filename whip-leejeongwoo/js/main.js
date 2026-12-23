@@ -4,6 +4,7 @@ import { bindInput } from './input.js';
 import * as village from './village.js';
 import * as M from './sim.js';
 import * as ui from './ui.js';
+import * as fx from './fx.js';
 
 const canvas = document.getElementById('c');
 let renderer;
@@ -30,14 +31,25 @@ ui.init(S, {
 });
 village.setTap((x, y) => { const id = village.plotAt(x, y); if (id) ui.openWorkplace(id); else ui.close(); });
 
+village.scene.add(fx.group);
+/* 시뮬레이션에서 일어난 일을 화면에 보여 준다 */
+const inVillage = () => view === village;
+function onEvent(e) {
+  if (e.t === 'bigfish' && inVillage()) {
+    const p = village.plotCenter('fishing', 0.6, 3); fx.burst(p, { color: ['#7cc8ea', '#ffffff'], n: 22, up: 5, speed: 2.4 });
+    fx.floatText(`대어다! +${M.fmt(e.gain)}`, village.toScreen(p[0], 2.6, p[2]), 'big');
+  }
+}
+
 let last = performance.now(), uiT = 0;
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
-  M.tick(S, dt);
+  for (const e of M.tick(S, dt)) onEvent(e);
+  fx.update(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); }
   view.update(dt); if (view === village) ui.placeLabels(village.labelAt);
   renderer.render(view.scene, view.camera);
 });
 clearTimeout(window.bootTimer);
 
-if (new URLSearchParams(location.search).has('dev')) window.WJ = { rebuild, village, S, M, ui };
+if (new URLSearchParams(location.search).has('dev')) window.WJ = { fx, rebuild, village, S, M, ui };
