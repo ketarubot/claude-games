@@ -69,21 +69,33 @@ const SORTS = { rate: ['생산량', (a, b) => M.workerBase(b) - M.workerBase(a)]
 let sort = 'rate', sel = null;
 const badges = w => `${w.lock ? '<i class="lk">🔒</i>' : ''}${w.size ? `<i class="sz s${w.size}">${SIZES[w.size]}</i>` : ''}`;
 function openBag() {
-  sel = null;
+  sel = ask = null;
   open(() => `보관함 ${M.bagWorkers(S).length}/${B.bag}`, () => {
+    if (ask) return confirmBox();
     if (sel != null && M.workerById(S, sel)) return detail(M.workerById(S, sel)); sel = null;
     const at = M.placed(S), l = [...S.workers].sort(SORTS[sort][1]), cell = w => `<button class="cell" style="--g:${GRADE_COLORS[w.grade]}" data-a="sel:${w.id}" aria-label="${workerName(w)}"><img src="${portrait(w, S.era)}" alt="">${badges(w)}<span>${M.fmt(M.workerBase(w))}</span></button>`;
     const bag = l.filter(w => !at.has(w.id)), work = l.filter(w => at.has(w.id));
     return `<div class="row sorts">${Object.entries(SORTS).map(([k, [n]]) => `<button class="btn ${sort === k ? 'go' : ''}" data-a="sort:${k}">${n}</button>`).join('')}</div>`
-      + (bag.length ? `<div class="grid">${bag.map(cell).join('')}</div>` : '<p class="dim">보관함이 비었어요. 들판에서 낚아채 오세요.</p>') + (work.length ? `<h3>일하는 중 ${work.length}명</h3><div class="grid">${work.map(cell).join('')}</div>` : '') + '<button class="btn wide" data-a="auto">자동 배치 (마을 전체)</button>';
+      + (bag.length ? `<div class="grid">${bag.map(cell).join('')}</div>` : '<p class="dim">보관함이 비었어요. 들판에서 낚아채 오세요.</p>') + (work.length ? `<h3>일하는 중 ${work.length}명</h3><div class="grid">${work.map(cell).join('')}</div>` : '') + `<div class="row foot"><button class="btn" data-a="auto">자동 배치<br><small>마을 전체</small></button><button class="btn" data-a="sendAll" ${junk().length ? '' : 'disabled'}>한꺼번에 보내기<br><small>변이 없는 일반·희귀 ${junk().length}명</small></button></div>`;
   });
 }
 function detail(w) {
   const at = M.placed(S).get(w.id);
   return `<button class="btn" data-a="sel:">← 목록</button>
     <div class="det">${face(w)}<div>${grade(w)}<h2>${workerName(w)}</h2><div class="dim">${JOBS[SP[w.sp].job]} 직업 · Lv.${w.lv}<br>초당 ${M.fmt(M.workerBase(w))}${at ? ` · ${WP[at.wp].name}에서 일하는 중` : ''}</div></div></div><p>“${SP[w.sp].line}”</p>
-    <div class="row"><button class="btn" data-a="lock:${w.id}">${w.lock ? '🔒 잠금 풀기' : '🔓 잠그기'}</button></div>`;
+    <div class="row"><button class="btn" data-a="lock:${w.id}">${w.lock ? '🔒 잠금 풀기' : '🔓 잠그기'}</button><button class="btn" data-a="send:${w.id}" ${w.lock ? 'disabled' : ''}>집에 보내기<br><small>문명력 +${M.fmt(M.releaseValue(w))}</small></button></div>`;
 }
+/* ── 집에 보내기 ── */
+let ask = null;                                              // { ids, text }
+const precious = w => w.grade >= 3 || w.size >= GIANT;
+const sum = l => l.reduce((a, w) => a + M.releaseValue(w), 0);
+/* 한꺼번에 보낼 후보: 보관함에서 잠그지 않은 일반·희귀 중 변이가 없는 이정우 */
+const junk = () => M.bagWorkers(S).filter(w => !w.lock && w.grade < 2 && w.color === 'none' && w.size === 0);
+const confirmBox = () => `<div class="ask"><b>${ask.text}</b><p>문명력 +${M.fmt(sum(ask.ids.map(i => M.workerById(S, i)).filter(Boolean)))}. 되돌릴 수 없어요.</p><div class="row"><button class="btn go" data-a="askYes">집에 보내기</button><button class="btn" data-a="askNo">취소</button></div></div>`;
+function send(ids) { let g = 0, n = 0; for (const id of ids) { const v = M.release(S, id); if (v) { g += v; n++; } } act.released(n, g); sel = ask = null; }
+ACT.send = id => { const w = M.workerById(S, +id); if (!w || w.lock) return; if (precious(w)) ask = { ids: [w.id], text: `${workerName(w)}를 정말 집에 보낼까요?` }; else send([w.id]); };
+ACT.sendAll = () => { const l = junk(); if (l.length) ask = { ids: l.map(w => w.id), text: `변이 없는 일반·희귀 ${l.length}명을 집에 보낼까요?` }; };
+ACT.askYes = () => { if (ask) send(ask.ids); }; ACT.askNo = () => { ask = null; };
 ACT.sort = k => { sort = k; }; ACT.sel = id => { sel = id === '' ? null : +id; $('#panel .body').scrollTop = 0; }; ACT.lock = id => { const w = M.workerById(S, +id); w.lock = !w.lock; };
 /* ── 채찍 상점 ── */
 const pc = v => `${Math.round(v * 1000) / 10}%`;
