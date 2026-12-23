@@ -153,6 +153,7 @@ function iconMat(ch) {
   })();
 }
 
+let afroGeo = null;
 export class Jeongwoo {
   static iconSize = 1.35;                                   // 멀리서 봐도 읽히도록 마을이 카메라 거리에 맞춘다
   /* w: { sp, gen, grade, color, size }, era: 지금 마을의 시대(옷차림) */
@@ -177,6 +178,11 @@ export class Jeongwoo {
     this.glasses.position.set(0, 0.41, 0.475); this.glasses.rotation.set(0, 0, 0);
   }
   setPose(n) { if (this.pose !== n) { this.pose = n; this.pt = 0; } }
+  /* 감전: 잠깐 폭탄 머리가 된다. 안경은 그대로 보인다 */
+  afro(sec = 2) {
+    if (!this.af) { afroGeo ||= (() => { const b = new Builder(), h = '#2b211d'; b.add(ico(0.62, 1), h, [0, 0.86, -0.14]); for (let i = 0; i < 9; i++) { const a = i / 9 * Math.PI * 2; b.add(ico(0.27, 1), h, [Math.cos(a) * 0.52, 0.86 + sin(a) * 0.42, -0.16]); } return b.geometry(); })(); this.af = new THREE.Mesh(afroGeo, MAT.solid); this.af.userData.shared = true; this.p.head.add(this.af); }
+    this.afT = sec; this.af.visible = true;
+  }
   ring() {
     const mk = g => { const m = new THREE.Mesh(g, ringMats[this.w.grade]); m.position.y = 0.055; m.userData.shared = true; this.g.add(m); };
     if (this.w.grade || this.w.size >= GIANT) mk(ringGeo); if (this.w.size >= GIANT) mk(bigGeo);
@@ -188,6 +194,7 @@ export class Jeongwoo {
   }
   update(dt, speed = 1) {
     if (this.sp) { const z = Jeongwoo.iconSize; this.sp.scale.setScalar(z / this.scale); this.sp.position.y = 2.35 + (z * 0.6 + sin(this.t * 4) * 0.08) / this.scale; }
+    if (this.afT > 0) { this.afT -= dt; const k = Math.min(1, this.afT * 4); this.af.scale.setScalar(Math.max(0.01, k * (1 + sin(this.t * 40) * 0.03))); if (this.afT <= 0) this.af.visible = false; }
     this.t += dt * speed; this.pt = (this.pt || 0) + dt;
     this.resetPose(); (POSES[this.pose] || POSES.idle)(this.p, this.rig, this.t, this);
   }

@@ -7,7 +7,7 @@ import * as M from './sim.js';
 import * as ui from './ui.js';
 import * as fx from './fx.js';
 import { tickMaterials } from './jeongwoo.js';
-import { swing, updateSwings, hitWord } from './whips.js';
+import { swing, updateSwings, hitWord, hitAfro } from './whips.js';
 import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT, WHIP } from './data.js';
 
 const canvas = document.getElementById('c');
@@ -48,7 +48,9 @@ addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' &&
 addEventListener('blur', () => { field.cancel(); for (const k in keys) keys[k] = false; });
 field.setCallbacks({
   bounce() { fx.floatText('튕겼다!', field.landScreen(), 'big'); },
-  land(got) { if (!got.length) fx.floatText('빈손!', field.landScreen()); else if (got.length > 1) fx.floatText('한 번에 2명!', field.landScreen(), 'big'); },
+  land(got) {
+    const wd = hitWord(S.whip); if (wd && got.length) { const a = field.landScreen(); fx.floatText(wd, a && { ...a, y: a.y - 40 }, 'big'); } if (hitAfro(S.whip)) got.forEach(o => o.j.afro(9));
+    if (!got.length) fx.floatText('빈손!', field.landScreen()); else if (got.length > 1) fx.floatText('한 번에 2명!', field.landScreen(), 'big'); },
   caught(list) {
     ui.catchCards(list);
     const { w } = list.reduce((a, b) => (b.w.size - a.w.size || b.w.grade - a.w.grade) > 0 ? b : a), col = GRADE_COLORS[w.grade];
@@ -73,7 +75,7 @@ function chainNext(u) {
 }
 function react(u, r) {
   const at = village.headAt(u.id);
-  if (r.ok) { u.hit = 0.75; fx.floatText(`+${M.fmt(r.gain)}`, at, r.combo >= 5 ? 'big' : ''); ui.combo(); const wd = hitWord(S.whip); if (wd) fx.floatText(wd, at && { ...at, x: at.x + 46, y: at.y + 34 }, 'big'); if (Math.random() < 0.35) fx.floatText(pick(HIT_LINES), at && { ...at, y: at.y - 34 }, 'say'); }
+  if (r.ok) { u.hit = 0.75; if (hitAfro(S.whip)) u.j.afro(); fx.floatText(`+${M.fmt(r.gain)}`, at, r.combo >= 5 ? 'big' : ''); ui.combo(); const wd = hitWord(S.whip); if (wd) fx.floatText(wd, at && { ...at, x: at.x + 46, y: at.y + 34 }, 'big'); if (Math.random() < 0.35) fx.floatText(pick(HIT_LINES), at && { ...at, y: at.y - 34 }, 'say'); }
   else { fx.floatText(pick(SULK_LINES), at, 'say'); ui.combo(); }
 }
 /* 시뮬레이션에서 일어난 일을 화면에 보여 준다 */

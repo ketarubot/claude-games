@@ -13,6 +13,7 @@ const BASE = {
 const designOf = id => ({ ...BASE, ...DESIGN[id] });
 /* 맞을 때 뜨는 글자 */
 export const hitWord = id => DESIGN[id]?.word || '';
+export const hitAfro = id => !!DESIGN[id]?.afro;
 export const tierOf = lv => lv >= 10 ? 2 : lv >= 5 ? 1 : 0;
 
 const UP = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), m = new THREE.Matrix4();

@@ -129,3 +129,34 @@ DESIGN.rubber = {
   anim(w) { const k = w.hitT < 0 ? Math.sin(w.t * 12) * 0.05 : Math.sin(w.hitT * 34) * 0.4 * Math.exp(-w.hitT * 5); w.hands.forEach((g, i) => { const z = (w.tier === 2 ? 1.05 : 1.1) + w.tier * 0.1; g.scale.set(z * (1 + k), z * (1 - k), z); }); },
   hit(at, w, t) { fx.burst(at, { color: ['#ff8a1f', '#ffc48a', '#ffd84d'], n: 12 + t * 4, up: 5, speed: 3, g: 12, size: 1.4 }); },
 };
+
+/* ── 네온 전기: 플러그 손잡이, 번개처럼 꺾인 네온관 ── */
+const bolt = (b, s = 1, c = '#fffbd0') => { b.glow(box(0.07, 0.3, 0.05), c, [0.05 * s, 0.12 * s, 0], [0, 0, -0.45], s).glow(box(0.2, 0.06, 0.05), c, [0, 0, 0], [0, 0, 0.15], s).glow(box(0.07, 0.3, 0.05), c, [-0.05 * s, -0.12 * s, 0], [0, 0, -0.45], s); };
+DESIGN.neon = {
+  n: 15, thick: 1, wave: 0.03, taper: false, word: '파지직!', afro: true,
+  seg(b, c) { b.glow(cyl(0.075, 0.075, 1, 7), c); },
+  /* 마디마다 좌우로 꺾는다. 전기라서 가만히 있지 않고 튄다 */
+  bend(a, b, i, n, w, size) { const z = j => j <= 0 || j >= n ? 0 : (j % 2 ? 1 : -1) * 0.34 * size * (0.75 + 0.35 * Math.sin(Math.floor(w.t * 14) * 7.3 + j * 4.1)); a.x += z(i); a.y += z(i) * 0.5; b.x += z(i + 1); b.y += z(i + 1) * 0.5; },
+  handle(b, c, t, w) {
+    b.add(cyl(0.2, 0.2, 0.5, 10), '#2b303a', [0, -0.08, 0]).add(cyl(0.1, 0.18, 0.24, 10), '#2b303a', [0, 0.28, 0]); for (const s of [-1, 1]) b.add(box(0.06, 0.32, 0.12), '#d5dbe2', [s * 0.1, -0.48, 0]);
+    b.glow(torus(0.205, 0.03, 14), c, [0, 0.1, 0], [PI / 2, 0, 0]).glow(torus(0.205, 0.03, 14), '#59f0ff', [0, -0.2, 0], [PI / 2, 0, 0]); const m = new Builder(); bolt(m, 0.7, c); const g = m.build(); g.position.set(0, -0.05, 0.22);
+    w.rings = Array.from({ length: t === 2 ? 3 : t ? 1 : 0 }, (_, i) => part(b => { for (let k = 0; k < 7; k++) { const a = k / 7 * PI * 2, r = 0.42 + (k % 2) * 0.12; b.glow(box(0.27, 0.045, 0.045), i % 2 ? '#59f0ff' : c, [Math.cos(a) * r, 0, Math.sin(a) * r], [0, -a + PI / 2 + (k % 2 ? 0.5 : -0.5), 0]); } })); w.rings.forEach((r, i) => { r.position.y = -0.3 + i * 0.35; }); return [g, ...w.rings];
+  },
+  tip(b, c, t) { b.glow(sph(0.12, 8, 6), '#ffffff').glow(torus(0.2, 0.035, 14), '#59f0ff', [0, 0.05, 0], [PI / 2, 0, 0]); bolt(b, 1.5 + t * 0.3, c); },
+  anim(w) { w.rings.forEach((r, i) => { r.rotation.y = w.t * (5 + i * 2) * (i % 2 ? -1 : 1); r.scale.setScalar(1 + Math.sin(w.t * 30 + i) * 0.07); }); w.tip.children.forEach(m => { m.visible = Math.sin(w.t * 50) > -0.85; }); },
+  hit(at, w, t) { fx.burst(at, { kind: 'star', color: ['#f4ff2b', '#ffffff', '#59f0ff'], n: 16 + t * 6, up: 4, speed: 5, g: 3, life: 0.5, size: 1.2 }); },
+};
+
+/* ── 레이저: 펼쳐지는 금속 날개, 떨어져 떠 있는 빛 마디 ── */
+const blade = (s, k) => { const p = new THREE.Group(); p.add(part(b => { for (let i = 0; i < 3; i++) { const L = (0.95 - i * 0.24) * k; b.add(box(L, 0.13, 0.05), i % 2 ? '#8d97a5' : '#c6cfda', [s * (0.1 + L / 2), -i * 0.15, 0], [0, 0, s * (0.4 - i * 0.12)]).glow(box(L * 0.8, 0.03, 0.06), '#ff2436', [s * (0.12 + L / 2), -i * 0.15 - 0.035, 0], [0, 0, s * (0.4 - i * 0.12)]); } })); p.s = s; return p; };
+DESIGN.laser = {
+  len: 0.62, wave: 0.02, taper: false, gap: 1, word: '삐융!',
+  seg(b, c, t) { b.glow(cyl(0.085, 0.085, 0.4, 8), c).glow(cyl(0.04, 0.04, 0.46, 6), '#fff').glow(torus(t === 2 ? 0.15 : 0.12, 0.018, 12), '#ff8f98', [0, 0.23, 0], [PI / 2, 0, 0]).glow(cyl(0.018, 0.018, 0.62, 5), '#ff8f98'); },
+  handle(b, c, t, w) {
+    b.add(cyl(0.12, 0.15, 0.95, 8), '#3a414d').add(cyl(0.18, 0.14, 0.2, 8), '#c6cfda', [0, 0.4, 0]).add(cyl(0.17, 0.12, 0.16, 8), '#c6cfda', [0, -0.45, 0]).glow(cyl(0.13, 0.13, 0.06, 8), c, [0, 0.52, 0]); for (let i = 0; i < 3; i++) b.glow(box(0.13, 0.05, 0.05), c, [0, -0.2 + i * 0.17, 0.13]);
+    w.wings = []; for (let k = 0; k < (t === 2 ? 2 : 1); k++) for (const s of [-1, 1]) { const g = blade(s, 1 + t * 0.18 - k * 0.3); g.position.set(s * 0.1, 0.32 - k * 0.45, 0.02); w.wings.push(g); } return w.wings;
+  },
+  tip(b, c, t) { b.glow(ico(0.17 + t * 0.03), '#fff', [0, 0.1, 0], [0, 0, 0], [0.8, 1.6, 0.8]).glow(torus(0.27, 0.03, 16), c, [0, 0.1, 0], [PI / 2, 0, 0]).glow(cone(0.08, 0.35, 4), c, [0, 0.5, 0]); },
+  anim(w) { const o = Math.min(1, w.t / 0.22), e = 1 - (1 - o) ** 3; for (const g of w.wings) g.rotation.z = g.s * ((1 - e) * -1.7 + Math.sin(w.t * 5) * 0.05); },
+  hit(at, w, t) { for (let i = 0; i < 3; i++) fx.burst(at, { color: ['#ff2436', '#ff8f98', '#ffffff'][i], n: 6 + t * 2, up: 1.5 + i * 2, speed: 5 - i, g: 0.4, life: 0.45, size: 0.9 }); },
+};
