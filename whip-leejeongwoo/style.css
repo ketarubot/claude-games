@@ -9,3 +9,24 @@ button { font: inherit; color: inherit; cursor: pointer; }
 #fail { position: fixed; inset: 0; z-index: 99; background: var(--paper); display: flex; flex-direction: column; align-items: center; justify-content: center; gap: 12px; padding: 24px; text-align: center; }
 #fail h1 { font-size: 20px; margin: 0; } #fail p { margin: 0; }
 #fail button { padding: 10px 18px; border: 2px solid var(--line); border-radius: 8px; background: #fff; }
+
+/* ── HUD ── */
+.card { background: var(--paper); border: 2px solid var(--line); border-radius: 10px; }
+#top { position: absolute; left: 0; right: 0; top: 0; padding: calc(8px + env(safe-area-inset-top)) 8px 0; display: flex; gap: 8px; align-items: flex-start; justify-content: space-between; }
+#top > * { pointer-events: auto; }
+#power { padding: 7px 14px 8px; min-width: 150px; }
+#power .n { font-size: 26px; line-height: 1.15; font-weight: 700; white-space: nowrap; }
+#power .n small { font-size: 12px; font-weight: 400; margin-left: 5px; }
+#power .r { font-size: 12px; color: var(--ok); }
+#era { padding: 7px 8px 8px 12px; width: 250px; max-width: 54vw; }
+#era .t { display: flex; justify-content: space-between; align-items: baseline; font-size: 14px; font-weight: 700; gap: 6px; }
+#era .t span { font-size: 11px; font-weight: 400; white-space: nowrap; }
+.bar { height: 8px; border-radius: 4px; background: var(--paper2); border: 1px solid var(--line); overflow: hidden; margin: 5px 0 6px; }
+.bar i { display: block; height: 100%; width: 100%; background: var(--gold); transform-origin: left; }
+.btn { border: 2px solid var(--line); border-radius: 8px; background: #fff; padding: 7px 10px; font-size: 13px; line-height: 1.25; min-height: 36px; }
+.btn.go { background: var(--accent); color: #fff; border-color: #7d1f14; }
+.btn:disabled { background: #e7dcc4; color: #8b7a66; border-color: #b7a68d; cursor: default; }
+.btn:not(:disabled):active { transform: translateY(1px); }
+.btn:focus-visible, .tab:focus-visible { outline: 3px solid #2b7de0; outline-offset: 1px; }
+#era .btn { width: 100%; }
+@media (max-width: 480px) { #power { padding: 6px 10px; min-width: 0; } #power .n { font-size: 20px; } #era { padding: 6px 7px 7px 9px; } }
