@@ -26,6 +26,7 @@ export const BAL = {
   /* 시대 발전 비용: 앞쪽은 표, 은하 단계는 배율로 이어 간다 */
   eraCost: [2.2e4, 4e6, 4.5e8, 7e9, 3e11, 4.4e12, 5.2e13, 7e14], galaxyCostGrowth: 8,
 
+  city: { lots: 16 },
   wp: {
     perLv: 0.2, seats: 3,
     lvBase: 25, lvGrowth: 1.5, seatBase: 120, seatGrowth: 5, eraMul: 25,   // eraMul^해금 시대

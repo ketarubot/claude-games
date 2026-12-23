@@ -6,12 +6,13 @@ export const rng = { f: Math.random };                       // 테스트에서 
 const rand = (a, b) => a + rng.f() * (b - a);
 const cap = v => Number.isFinite(v) ? Math.min(v, B.max) : B.max;
 
+export const newBuilding = type => ({ type, lv: 0, seats: [null], spent: 0 });
 export function newState() {
   const S = {
-    v: 1, power: B.start, total: 0, era: 0, nextId: 1, workers: [], wp: {}, whip: 'vine', whips: { vine: 0 }, overseer: 0, dex: {},
+    v: 2, power: B.start, total: 0, era: 0, nextId: 1, workers: [], city: { ext: 0, outer: 0, lots: Array(B.city.lots).fill(null) }, whip: 'vine', whips: { vine: 0 }, overseer: 0, dex: {},
     stats: { catches: 0, throws: 0, hits: 0, wrong: 0, bestCombo: 0, time: 0 }, settings: { mute: false, shake: true, flash: true },
   };
-  for (const w of WORKPLACES) S.wp[w.id] = { lv: 0, seats: [null] };
+  WORKPLACES.forEach((d, i) => { S.city.lots[i] = newBuilding(d.id); });
   return initRt(S);
 }
 /* 저장하지 않는 순간 상태 */
@@ -22,31 +23,35 @@ export function initRt(S) {
 
 /* ── 생산 ── */
 export const workerById = (S, id) => S.workers.find(w => w.id === id);
-export const wpOpen = (S, id) => S.era >= WP[id].era;
+/* 터 번호로 지금 일할 수 있는 건물을 찾는다. 없으면 null */
+export const lotAt = (S, n) => { const l = S.city.lots[n]; return l && S.era >= WP[l.type].era ? l : null; };
+export const eachLot = (S, fn) => S.city.lots.forEach((_, n) => { const l = lotAt(S, n); if (l) fn(l, n); });
 export const workerBase = w => cap(B.worker.base * B.worker.genGrowth ** w.gen * B.worker.grade[w.grade] * B.worker.color[w.color] * B.worker.size[w.size] * (1 + B.worker.perLv * w.lv));
-export const isMatch = (w, wpId) => SP[w.sp].job === WP[wpId].job;
-export const seatRate = (S, wpId, w) => workerBase(w) * (isMatch(w, wpId) ? B.worker.match : 1) * (1 + B.wp.perLv * S.wp[wpId].lv) * (B.wp.baseMul[wpId] || 1);
+export const isMatch = (w, type) => SP[w.sp].job === WP[type].job;
+const lotMul = l => (1 + B.wp.perLv * l.lv) * (B.wp.baseMul[l.type] || 1);
+export const seatRate = (l, w) => workerBase(w) * (isMatch(w, l.type) ? B.worker.match : 1) * lotMul(l);
+/* fn(이정우, 건물, 터 번호, 자리 번호) */
 export function eachSeat(S, fn) {
-  for (const d of WORKPLACES) if (wpOpen(S, d.id)) S.wp[d.id].seats.forEach((id, i) => { if (id != null) { const w = workerById(S, id); if (w) fn(w, d.id, i); } });
+  const by = new Map(S.workers.map(w => [w.id, w]));
+  eachLot(S, (l, n) => l.seats.forEach((id, i) => { const w = id != null && by.get(id); if (w) fn(w, l, n, i); }));
 }
-export const placed = S => { const m = new Map(); eachSeat(S, (w, wp, i) => m.set(w.id, { wp, i })); return m; };
+export const placed = S => { const m = new Map(); eachSeat(S, (w, l, lot, i) => m.set(w.id, { lot, i, type: l.type })); return m; };
 export const bagWorkers = S => { const p = placed(S); return S.workers.filter(w => !p.has(w.id)); };
 
-/* 일터 고유 효과. 모두 상한이 있다. fxPart는 한 사람 몫, fxMul은 일터 몫 */
+/* 건물 고유 효과. 같은 종류를 모두 더하고 상한을 적용한다. fxPart는 한 사람 몫, fxMul은 건물 몫 */
 const fxPart = (w, type) => B.fxGrade[w.grade] * (isMatch(w, type) ? 1 : 0.5) * B.fx[type].per / B.wp.seats;
-const fxMul = st => 1 + st.lv / (st.lv + B.fxLvHalf);
-export function effect(S, wpId) {
-  const f = B.fx[wpId]; if (!f || !wpOpen(S, wpId)) return 0;
-  let q = 0; const st = S.wp[wpId];
-  for (const id of st.seats) { const w = id != null && workerById(S, id); if (w) q += fxPart(w, wpId); }
-  return Math.min(f.cap, q * fxMul(st));
+const fxMul = l => 1 + l.lv / (l.lv + B.fxLvHalf);
+export function effect(S, type) {
+  const f = B.fx[type]; if (!f) return 0; let q = 0;
+  eachLot(S, l => { if (l.type === type) for (const id of l.seats) { const w = id != null && workerById(S, id); if (w) q += fxPart(w, type) * fxMul(l); } });
+  return Math.min(f.cap, q);
 }
 export const globalMul = S => (1 + effect(S, 'lab')) * (1 + B.dex * Object.keys(S.dex).length);
 /* full: 딴짓과 가속을 뺀 기본 생산량 */
 export function rate(S, full = false) {
   let t = 0;
-  eachSeat(S, (w, wp) => {
-    let r = seatRate(S, wp, w);
+  eachSeat(S, (w, l) => {
+    let r = seatRate(l, w);
     if (!full) r *= S.rt.slack[w.id] ? B.slack.out : S.rt.sulk[w.id] > 0 ? B.slack.sulkOut : S.rt.boost[w.id] > 0 ? B.slack.boostMul : 1;
     t += r;
   });
@@ -57,17 +62,19 @@ export function gain(S, v) { v = Math.max(0, cap(v)); S.power = cap(S.power + v)
 /* ── 비용 ── */
 const discount = S => 1 - effect(S, 'workshop');
 export const eraCost = S => cap(S.era < B.eraCost.length ? B.eraCost[S.era] : B.eraCost.at(-1) * B.galaxyCostGrowth ** (S.era - B.eraCost.length + 1));
-const wpScale = id => B.wp.eraMul ** WP[id].era;
-export const wpLvCost = (S, id) => cap(B.wp.lvBase * wpScale(id) * B.wp.lvGrowth ** S.wp[id].lv * discount(S));
-export const seatCost = (S, id) => S.wp[id].seats.length >= B.wp.seats ? Infinity : cap(B.wp.seatBase * wpScale(id) * B.wp.seatGrowth ** (S.wp[id].seats.length - 1) * discount(S));
+const lotScale = (S, n) => B.wp.eraMul ** WP[S.city.lots[n].type].era;
+export const wpLvCost = (S, n) => cap(B.wp.lvBase * lotScale(S, n) * B.wp.lvGrowth ** S.city.lots[n].lv * discount(S));
+export const seatCost = (S, n) => { const k = S.city.lots[n].seats.length; return k >= B.wp.seats ? Infinity : cap(B.wp.seatBase * lotScale(S, n) * B.wp.seatGrowth ** (k - 1) * discount(S)); };
 export const workerLvCost = (S, w) => cap(workerBase({ ...w, lv: 0 }) * B.worker.lvCostSec * B.worker.lvCostGrowth ** w.lv * discount(S));
 export const overseerCost = S => S.overseer >= B.overseer.max ? Infinity : cap(B.overseer.cost * B.overseer.growth ** S.overseer * discount(S));
 export function pay(S, c) { if (!(c <= S.power)) return false; S.power -= c; return true; }
 export const releaseValue = w => workerBase(w) * B.worker.releaseSec;
 
 export function advanceEra(S) { if (!pay(S, eraCost(S))) return false; S.era++; return true; }
-export const buyWpLv = (S, id) => wpOpen(S, id) && pay(S, wpLvCost(S, id)) && !!++S.wp[id].lv;
-export const buySeat = (S, id) => wpOpen(S, id) && pay(S, seatCost(S, id)) && !!S.wp[id].seats.push(null);
+/* 건물에 쓴 문명력은 바꿔 지을 때 일부 돌려주려고 적어 둔다 */
+const invest = (S, l, c) => { if (!pay(S, c)) return false; l.spent = cap(l.spent + c); return true; };
+export const buyWpLv = (S, n) => { const l = lotAt(S, n); return !!l && invest(S, l, wpLvCost(S, n)) && !!++l.lv; };
+export const buySeat = (S, n) => { const l = lotAt(S, n); return !!l && invest(S, l, seatCost(S, n)) && !!l.seats.push(null); };
 export const levelWorker = (S, id) => { const w = workerById(S, id); return !!w && pay(S, workerLvCost(S, w)) && !!++w.lv; };
 export const buyOverseer = S => pay(S, overseerCost(S)) && !!++S.overseer;
 
@@ -136,29 +143,29 @@ export function catchWild(S, wild) {
 
 /* ── 배치 ── */
 const clearRt = (S, id) => { delete S.rt.slack[id]; delete S.rt.sulk[id]; delete S.rt.boost[id]; };
-export function unassign(S, id) { for (const d of WORKPLACES) { const st = S.wp[d.id].seats; st.forEach((x, i) => { if (x === id) st[i] = null; }); } clearRt(S, id); }
+export function unassign(S, id) { for (const l of S.city.lots) l?.seats.forEach((x, i) => { if (x === id) l.seats[i] = null; }); clearRt(S, id); }
 /* 자리에 넣는다. 다른 자리에 있던 이정우면 두 자리를 맞바꾼다 */
-export function assign(S, id, wpId, i) {
-  const st = S.wp[wpId].seats; if (!wpOpen(S, wpId) || i >= st.length || !workerById(S, id)) return false;
+export function assign(S, id, lot, i) {
+  const st = lotAt(S, lot)?.seats; if (!st || i >= st.length || !workerById(S, id)) return false;
   const from = placed(S).get(id), old = st[i];
   if (old === id) return true;
   if (old != null) clearRt(S, old);
   clearRt(S, id);
-  if (from) S.wp[from.wp].seats[from.i] = old;
+  if (from) S.city.lots[from.lot].seats[from.i] = old;
   st[i] = id;
   return true;
 }
 /* 이 이정우를 넣었을 때 총생산량이 가장 많이 느는 자리. 늘지 않으면 null */
 export function bestSeat(S, id) {
   const w = workerById(S, id), m = globalMul(S); let best = null; if (!w) return null;
-  for (const d of WORKPLACES) if (wpOpen(S, d.id)) S.wp[d.id].seats.forEach((x, i) => {
-    const o = x != null && workerById(S, x), g = (seatRate(S, d.id, w) - (o ? seatRate(S, d.id, o) : 0)) * m; if (x !== id && g > (best ? best.gain : 0)) best = { wp: d.id, i, old: x, gain: g };
-  });
+  eachLot(S, (l, lot) => l.seats.forEach((x, i) => {
+    const o = x != null && workerById(S, x), g = (seatRate(l, w) - (o ? seatRate(l, o) : 0)) * m; if (x !== id && g > (best ? best.gain : 0)) best = { lot, type: l.type, i, old: x, gain: g };
+  }));
   return best;
 }
 /* 총생산량이 가장 커지게 채운다. 강한 순서로 넣은 뒤, 맞바꿔서 늘면 채택한다. 바뀌는 값만 다시 계산한다 */
 export function autoAssign(S) {
-  const seats = []; for (const d of WORKPLACES) if (wpOpen(S, d.id)) S.wp[d.id].seats.forEach((_, i) => seats.push({ at: d.id, type: d.id, i, k: (1 + B.wp.perLv * S.wp[d.id].lv) * (B.wp.baseMul[d.id] || 1), fx: d.id === 'lab' ? fxMul(S.wp[d.id]) : 0 }));
+  const seats = []; eachLot(S, (l, at) => l.seats.forEach((_, i) => seats.push({ at, type: l.type, i, k: lotMul(l), fx: l.type === 'lab' ? fxMul(l) : 0 })));
   const base = new Map(S.workers.map(w => [w, workerBase(w)])), top = [...S.workers].sort((a, b) => base.get(b) - base.get(a)).slice(0, seats.length + 8), cur = seats.map(() => null);
   const val = (w, s) => w ? base.get(w) * (isMatch(w, s.type) ? B.worker.match : 1) * s.k : 0, fx = (w, s) => w && s.fx ? fxPart(w, s.type) * s.fx : 0;
   const total = (v, q) => v * (1 + Math.min(B.fx.lab.cap, q));
@@ -181,7 +188,7 @@ export function autoAssign(S) {
     }
     if (!better) break;
   }
-  seats.forEach((s, i) => { S.wp[s.at].seats[s.i] = cur[i] ? cur[i].id : null; });
+  seats.forEach((s, i) => { S.city.lots[s.at].seats[s.i] = cur[i] ? cur[i].id : null; });
   const p = placed(S); for (const w of S.workers) if (!p.has(w.id)) clearRt(S, w.id);
 }
 export function release(S, id) {
@@ -229,7 +236,7 @@ export function tick(S, dt) {
     R.nextSlack = rand(...SL.every);
     if (Object.keys(R.slack).length < maxSlack(S)) {
       const c = [], ws = [], calm = 1 - effect(S, 'farm');
-      eachSeat(S, (w, wp) => { if (!R.slack[w.id] && !R.sulk[w.id] && !R.boost[w.id]) { c.push(w.id); ws.push((B.wp.slackW[wp] || 1) * (wp === 'farm' ? calm : 1)); } });
+      eachSeat(S, (w, l) => { if (!R.slack[w.id] && !R.sulk[w.id] && !R.boost[w.id]) { c.push(w.id); ws.push((B.wp.slackW[l.type] || 1) * (l.type === 'farm' ? calm : 1)); } });
       if (c.length) { const id = c[pickW(ws)], kind = SLACK_KEYS[Math.floor(rng.f() * SLACK_KEYS.length)]; startSlack(S, id, kind); ev.push({ t: 'slack', id, kind }); }
     }
   }

@@ -37,9 +37,9 @@ ui.init(S, {
     if (!M.advanceEra(S)) return; ui.close(); if (view !== village) ui.start('village');
     village.changeClothes(S); rebuild(); trimLooks(S.era); ui.refresh(); ui.eraBanner(); sfx('era'); if (S.settings.shake) village.shake(0.5);
   },
-  wpLv(id) { if (M.buyWpLv(S, id)) sfx('buy'); },
-  seat(id) { if (M.buySeat(S, id)) { village.syncPlots(S); village.syncWorkers(S); sfx('buy'); } },
-  assign(id, wp, i) { M.assign(S, id, wp, i); village.syncWorkers(S); sfx('put'); },
+  wpLv(n) { if (M.buyWpLv(S, +n)) sfx('buy'); },
+  seat(n) { if (M.buySeat(S, +n)) { village.syncPlots(S); village.syncWorkers(S); sfx('buy'); } },
+  assign(id, lot, i) { M.assign(S, id, lot, i); village.syncWorkers(S); sfx('put'); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
   charge() { ui.dismissCard(); if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { throwNow(); }, throwCancel() { field.cancel(); },
   go(k) { field.cancel(); ui.dismissCard(); view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
@@ -53,7 +53,7 @@ ui.init(S, {
   overseer() { if (M.buyOverseer(S)) sfx('buy'); },
   auto() { M.autoAssign(S); village.syncWorkers(S); sfx('put'); },
 });
-village.setTap((x, y) => { const u = village.unitAt(x, y); if (u) return crack(u); const id = village.plotAt(x, y); if (id) ui.openWorkplace(id); else ui.close(); });
+village.setTap((x, y) => { const u = village.unitAt(x, y); if (u) return crack(u); const n = village.plotAt(x, y); if (n != null) ui.openLot(n); else ui.close(); });
 
 function throwNow() { if (field.charging()) sfx('swoosh'); field.release(); }
 /* 스페이스로 던지고 좌우 화살표로 조준한다 */
@@ -100,7 +100,8 @@ const inVillage = () => view === village;
 function onEvent(e) {
   if (e.t === 'overseer' && inVillage()) { const u = village.unit(e.id), at = village.headAt(e.id); if (u && !u.walk) { sfx('whistle'); u.hit = 0.75; fx.floatText(`삑! +${M.fmt(e.gain)}`, at); } }
   if (e.t === 'bigfish' && inVillage()) {
-    sfx('fish'); const p = village.plotCenter('fishing', 0.6, 3); fx.burst(p, { color: ['#7cc8ea', '#ffffff'], n: 22, up: 5, speed: 2.4 });
+    const n = S.city.lots.findIndex(l => l?.type === 'fishing' && l.seats.some(x => x != null)); if (n < 0) return;
+    sfx('fish'); const p = village.plotCenter(n, 0.6, 3); fx.burst(p, { color: ['#7cc8ea', '#ffffff'], n: 22, up: 5, speed: 2.4 });
     fx.floatText(`대어다! +${M.fmt(e.gain)}`, village.toScreen(p[0], 2.6, p[2]), 'big');
   }
 }

@@ -24,12 +24,12 @@ function shop(S, log) {
     const add = (cost, gain, go) => { if (cost <= S.power && gain > 0) opts.push({ pay: cost / gain, go }); };
     const spare = M.bagWorkers(S).sort((a, b) => M.workerBase(b) - M.workerBase(a))[0];
     const g = M.globalMul(S);
-    for (const d of WORKPLACES) if (M.wpOpen(S, d.id)) {
-      let own = 0; for (const id of S.wp[d.id].seats) { const w = id != null && M.workerById(S, id); if (w) own += M.seatRate(S, d.id, w); }
-      add(M.wpLvCost(S, d.id), own * g * B.wp.perLv / (1 + B.wp.perLv * S.wp[d.id].lv), () => { M.buyWpLv(S, d.id); });
-      if (spare) add(M.seatCost(S, d.id), M.seatRate(S, d.id, spare) * g, () => { M.buySeat(S, d.id); M.autoAssign(S); });
-    }
-    M.eachSeat(S, (w, wp) => add(M.workerLvCost(S, w), M.seatRate(S, wp, w) * g * B.worker.perLv / (1 + B.worker.perLv * w.lv), () => M.levelWorker(S, w.id)));
+    M.eachLot(S, (l, n) => {
+      let own = 0; for (const id of l.seats) { const w = id != null && M.workerById(S, id); if (w) own += M.seatRate(l, w); }
+      add(M.wpLvCost(S, n), own * g * B.wp.perLv / (1 + B.wp.perLv * l.lv), () => { M.buyWpLv(S, n); });
+      if (spare) add(M.seatCost(S, n), M.seatRate(l, spare) * g, () => { M.buySeat(S, n); M.autoAssign(S); });
+    });
+    M.eachSeat(S, (w, l) => add(M.workerLvCost(S, w), M.seatRate(l, w) * g * B.worker.perLv / (1 + B.worker.perLv * w.lv), () => M.levelWorker(S, w.id)));
     /* 채찍은 다음 시대 비용의 일부로 산다 */
     const share = c => c <= S.power && c < M.eraCost(S) * 0.12;
     const nw = WHIPS.find(w => S.whips[w.id] === undefined && S.era >= w.era);
@@ -91,11 +91,11 @@ check(WHIPS.slice(1, 9).filter(w => R.적극.log.up[w.id] >= 2).length >= 6, '�
   check(ok, '새 채찍 +0 길이 ≈ 앞 채찍 +7'); }
 { /* 자이언트·타이탄 하나를 넣었을 때 앞서가는 정도 */
   const lead = m => Math.log(m) / Math.log(B.worker.genGrowth); check(lead(10) < 1.6 && lead(30) < 2.2, `자이언트 ${lead(10).toFixed(1)}시대, 타이탄 ${lead(30).toFixed(1)}시대 앞섬`); }
-{ const S = R.적극.S, share = {}; let sum = 0; M.eachSeat(S, (w, wp) => { const v = M.seatRate(S, wp, w); share[wp] = (share[wp] || 0) + v; sum += v; });
+{ const S = R.적극.S, share = {}; let sum = 0; M.eachSeat(S, (w, l) => { const v = M.seatRate(l, w); share[l.type] = (share[l.type] || 0) + v; sum += v; });
   const mx = Math.max(...Object.values(share)) / sum; check(Object.keys(share).length === 8 && mx < 0.5, `일터 8곳을 모두 쓰고 최대 비중 ${(mx * 100).toFixed(0)}%`); }
 { const S = M.newState(); M.rng.f = seeded(3); const n = 200000, c = [0, 0, 0, 0, 0]; for (let i = 0; i < n; i++) c[M.rollWild(S, 0).size]++;
   check(Math.abs(c[1] / n - 0.1) < 0.005 && Math.abs(c[2] / n - 0.04) < 0.003 && Math.abs(c[3] / n - 0.009) < 0.001 && Math.abs(c[4] / n - 0.001) < 0.0004, `크기 확률 ${c.map(x => (x / n * 100).toFixed(2)).join('/')}%`); }
-{ const S = R.적극.S; S.era = 400; S.whips.blackhole = 5000; for (const id in S.wp) S.wp[id].lv = 5000; S.workers.forEach(w => { w.gen = 400; w.lv = 5000; });
+{ const S = R.적극.S; S.era = 400; S.whips.blackhole = 5000; for (const l of S.city.lots) if (l) l.lv = 5000; S.workers.forEach(w => { w.gen = 400; w.lv = 5000; });
   for (let i = 0; i < 5000; i++) M.tick(S, 10); M.catchWild(S, M.rollWild(S, 4)); M.offline(S, 1e9);
-  check([S.power, M.rate(S), M.eraCost(S), M.whipUpCost(S, 'blackhole'), M.hitValue(S), M.wpLvCost(S, 'farm')].every(Number.isFinite), '극단적으로 진행해도 숫자가 깨지지 않는다'); }
+  check([S.power, M.rate(S), M.eraCost(S), M.whipUpCost(S, 'blackhole'), M.hitValue(S), M.wpLvCost(S, 0)].every(Number.isFinite), '극단적으로 진행해도 숫자가 깨지지 않는다'); }
 console.log(fails.length ? `\n실패 ${fails.length}개` : '\n모두 통과'); process.exit(fails.length ? 1 : 0);

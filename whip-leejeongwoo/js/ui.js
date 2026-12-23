@@ -9,7 +9,7 @@ import { sfx } from './audio.js';
 const $ = s => document.querySelector(s);
 export const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
 let S, act, cur = null, sig = '';
-const labels = {};
+const labels = [];
 
 export function init(state, actions) {
   S = state; act = actions;
@@ -21,7 +21,7 @@ export function init(state, actions) {
   $('#eg').onclick = () => act.advance();
   $('#ui').prepend(html('<div id="labels"></div>')); $('#ui').prepend(html('<div id="zones" hidden></div>'));
   for (const z of ZONES) $('#zones').append(html(`<span class="zone">${z}</span>`));
-  for (const d of WORKPLACES) { const e = html(`<button class="lab" data-id="${d.id}"></button>`); e.onclick = () => openWorkplace(d.id); $('#labels').append(e); labels[d.id] = e; }
+  for (let n = 0; n < WORKPLACES.length; n++) { const e = html('<button class="lab"></button>'); e.onclick = () => openLot(n); $('#labels').append(e); labels[n] = e; }
   $('#ui').append(html(`<section id="panel" class="card" hidden><header><h2></h2><button class="btn x" aria-label="닫기">✕</button></header><div class="body"></div></section>`));
   $('#ui').append(html(`<nav id="nav">${TABS.map(([k, i, n]) => `<button class="tab" data-a="tab:${k}" data-k="${k}"><i>${i}</i>${n}<u hidden></u></button>`).join('')}</nav>`));
   $('#ui').append(html('<div id="throw" hidden><p></p><div class="gauge"><i></i></div><button class="btn go">던지기</button></div>'));
@@ -83,7 +83,7 @@ function openBag() {
 function detail(w) {
   const at = M.placed(S).get(w.id);
   return `<button class="btn" data-a="sel:">← 목록</button>
-    <div class="det">${face(w)}<div>${grade(w)}<h2>${workerName(w)}</h2><div class="dim">${JOBS[SP[w.sp].job]} 직업 · Lv.${w.lv}<br>초당 ${M.fmt(M.workerBase(w))}${at ? ` · ${WP[at.wp].name}에서 일하는 중` : ''}</div></div></div><p>“${SP[w.sp].line}”</p>
+    <div class="det">${face(w)}<div>${grade(w)}<h2>${workerName(w)}</h2><div class="dim">${JOBS[SP[w.sp].job]} 직업 · Lv.${w.lv}<br>초당 ${M.fmt(M.workerBase(w))}${at ? ` · ${WP[at.type].name}에서 일하는 중` : ''}</div></div></div><p>“${SP[w.sp].line}”</p>
     <div class="row">${costBtn('train:' + w.id, `레벨 올리기 <small>생산량 +${pct(B.worker.perLv)}p</small>`, M.workerLvCost(S, w), 'go')}</div>
     <div class="row" style="margin-top:8px"><button class="btn" data-a="lock:${w.id}">${w.lock ? '🔒 잠금 풀기' : '🔓 잠그기'}</button><button class="btn" data-a="send:${w.id}" ${w.lock ? 'disabled' : ''}>집에 보내기<br><small>문명력 +${M.fmt(M.releaseValue(w))}</small></button></div>`;
 }
@@ -148,11 +148,12 @@ ACT.settings = () => {
 ACT.toggle = k => { S.settings[k] = !S.settings[k]; act.saved?.(); }; ACT.reset = () => { resetAsk = true; }; ACT.resetNo = () => { resetAsk = false; }; ACT.resetYes = () => act.reset();
 /* ── 강화 ── */
 const line = (icon, name, desc, btn) => `<div class="wk"><span class="ic">${icon}</span><div class="i"><b>${name}</b><br>${desc}</div>${btn}</div>`;
+const lots = () => { const r = []; M.eachLot(S, (l, n) => r.push([l, n])); return r; };
 function openUpgrades() {
   open('강화', () => {
     const o = S.overseer, at = n => (B.overseer.from - B.overseer.per * n).toFixed(1);
     return line('📯', `감독관 ${o ? 'Lv.' + o : ''}`, `${o ? `딴짓 ${at(o)}초 만에 자동으로 깨워요.` : '오래 딴짓하는 이정우를 자동으로 깨워요.'} 콤보는 없어요.${o < B.overseer.max ? `<br><span class="dim">다음: ${at(o + 1)}초</span>` : ''}`, costBtn('overseer', o ? '강화' : '고용', M.overseerCost(S)))
-      + '<h3>일터</h3>' + WORKPLACES.filter(d => M.wpOpen(S, d.id)).map(d => line(d.icon, `${d.name} Lv.${S.wp[d.id].lv}`, `<span class="dim">${fxText(d.id)}</span>`, costBtn('wpLv:' + d.id, '강화', M.wpLvCost(S, d.id)))).join('') + odds();
+      + '<h3>일터</h3>' + lots().map(([l, n]) => line(WP[l.type].icon, `${WP[l.type].name} Lv.${l.lv}`, `<span class="dim">${fxText(l.type)}</span>`, costBtn('wpLv:' + n, '강화', M.wpLvCost(S, n)))).join('') + odds();
   });
 }
 /* 지금 적용되는 실제 확률. 천문대와 채찍 능력이 포함된다 */
@@ -175,29 +176,28 @@ function fxText(id) {
   const v = M.effect(S, id);
   return { farm: `딴짓 ${pct(v)} 감소`, workshop: `강화 비용 ${pct(v)} 할인`, fishing: `${B.fx.fishing.every}초마다 ${v.toFixed(1)}초치 대어`, plaza: `딴짓 보너스 +${pct(v)}`, mine: `기본 생산량 ×${B.wp.baseMul.mine}, 딴짓이 잦음`, lab: `마을 생산량 +${pct(v)}`, stage: `콤보 유지 +${v.toFixed(1)}초`, observatory: `변이 확률 +${pct(v)}` }[id];
 }
-export function openWorkplace(id) {
-  const d = WP[id]; pick = null;
+export function openLot(n) {
+  const id = S.city.lots[n].type, d = WP[id]; pick = null;
   open(`${d.icon} ${d.name}`, () => {
-    if (!M.wpOpen(S, id)) return `<p>${eraName(d.era)}가 되면 열려요.</p><p class="dim">${JOBS[d.job]} 일터 · ${d.fx}</p>`;
-    const st = S.wp[id];
+    const l = M.lotAt(S, n); if (!l) return `<p>${eraName(d.era)}가 되면 열려요.</p><p class="dim">${JOBS[d.job]} 일터 · ${d.fx}</p>`;
     return `<p><b>${JOBS[d.job]}</b> 일터 · ${fxText(id)}</p>
-      <div class="row">${costBtn('wpLv:' + id, `레벨 ${st.lv} → ${st.lv + 1}<br><small>생산량 +${pct(B.wp.perLv)}p</small>`, M.wpLvCost(S, id))}${costBtn('seat:' + id, `자리 ${st.seats.length}/${B.wp.seats}<br><small>한 명 더</small>`, M.seatCost(S, id))}</div>` + (pick != null ? picker(id) : seats(id) + '<button class="btn wide" data-a="auto">자동 배치 (마을 전체)</button>');
+      <div class="row">${costBtn('wpLv:' + n, `레벨 ${l.lv} → ${l.lv + 1}<br><small>생산량 +${pct(B.wp.perLv)}p</small>`, M.wpLvCost(S, n))}${costBtn('seat:' + n, `자리 ${l.seats.length}/${B.wp.seats}<br><small>한 명 더</small>`, M.seatCost(S, n))}</div>` + (pick != null ? picker(l, n) : seats(l) + '<button class="btn wide" data-a="auto">자동 배치 (마을 전체)</button>');
   });
 }
-const seats = id => S.wp[id].seats.map((x, i) => {
+const seats = l => l.seats.map((x, i) => {
   const w = x != null && M.workerById(S, x);
-  return w ? `<div class="wk">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(S, id, w) * M.globalMul(S))} ${M.isMatch(w, id) ? '<em>직업 일치 ×2</em>' : `<span class="dim">${JOBS[SP[w.sp].job]} 직업</span>`}</div><div class="b">${costBtn('train:' + w.id, `Lv.${w.lv + 1}`, M.workerLvCost(S, w))}</div><div class="b"><button class="btn" data-a="pick:${i}">교체</button><button class="btn" data-a="leave:${w.id}">빼기</button></div></div>`
+  return w ? `<div class="wk">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(l, w) * M.globalMul(S))} ${M.isMatch(w, l.type) ? '<em>직업 일치 ×2</em>' : `<span class="dim">${JOBS[SP[w.sp].job]} 직업</span>`}</div><div class="b">${costBtn('train:' + w.id, `Lv.${w.lv + 1}`, M.workerLvCost(S, w))}</div><div class="b"><button class="btn" data-a="pick:${i}">교체</button><button class="btn" data-a="leave:${w.id}">빼기</button></div></div>`
     : `<button class="wk empty" data-a="pick:${i}">＋ 빈자리에 배치</button>`;
 }).join('');
-function picker(id) {
-  const at = M.placed(S), l = S.workers.filter(w => S.wp[id].seats[pick] !== w.id).sort((a, b) => M.seatRate(S, id, b) - M.seatRate(S, id, a)).slice(0, 40);
-  return `<div class="hd"><b>누구를 배치할까요?</b><button class="btn" data-a="pick:">취소</button></div>` + (l.map(w => `<button class="wk" data-a="put:${id}:${w.id}">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(S, id, w) * M.globalMul(S))} ${M.isMatch(w, id) ? '<em>직업 일치 ×2</em>' : ''} ${at.has(w.id) ? `<span class="dim">${WP[at.get(w.id).wp].name}에서 일하는 중</span>` : ''}</div></button>`).join('') || '<p class="dim">배치할 이정우가 없어요. 들판에서 낚아채 오세요.</p>');
+function picker(b, n) {
+  const at = M.placed(S), l = S.workers.filter(w => b.seats[pick] !== w.id).sort((x, y) => M.seatRate(b, y) - M.seatRate(b, x)).slice(0, 40);
+  return `<div class="hd"><b>누구를 배치할까요?</b><button class="btn" data-a="pick:">취소</button></div>` + (l.map(w => `<button class="wk" data-a="put:${n}:${w.id}">${face(w)}<div class="i">${grade(w)} <b>${workerName(w)}</b><br>초당 ${M.fmt(M.seatRate(b, w) * M.globalMul(S))} ${M.isMatch(w, b.type) ? '<em>직업 일치 ×2</em>' : ''} ${at.has(w.id) ? `<span class="dim">${WP[at.get(w.id).type].name}에서 일하는 중</span>` : ''}</div></button>`).join('') || '<p class="dim">배치할 이정우가 없어요. 들판에서 낚아채 오세요.</p>');
 }
 ACT.pick = i => { pick = i === '' ? null : +i; };
-ACT.put = (id, w) => { act.assign(+w, id, pick); pick = null; };
+ACT.put = (n, w) => { act.assign(+w, +n, pick); pick = null; };
 ACT.leave = id => act.unassign(+id);
 export function placeLabels(at) {
-  for (const d of WORKPLACES) { const p = at(d.id), e = labels[d.id]; if (!p) continue; const o = M.wpOpen(S, d.id); const t = o ? `${d.icon} ${d.name} <small>${S.wp[d.id].lv}</small>` : `🔒 ${eraName(d.era)}`; if (e._t !== t) { e.innerHTML = e._t = t; e.classList.toggle('off', !o); } e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; }
+  labels.forEach((e, n) => { const p = at(n); if (!p) return; const l = M.lotAt(S, n), d = WP[S.city.lots[n].type]; const t = l ? `${d.icon} ${d.name} <small>${l.lv}</small>` : `🔒 ${eraName(d.era)}`; if (e._t !== t) { e.innerHTML = e._t = t; e.classList.toggle('off', !l); } e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; });
 }
 export function setView(k) { $('#labels').hidden = k !== 'village'; $('#zones').hidden = $('#throw').hidden = k !== 'field'; tab = k; marks(); }
 export function placeZones(l) { [...$('#zones').children].forEach((e, i) => { const z = l[i]; e.hidden = !(z.ok && z.on && z.y > 60); e.style.transform = `translate(${z.x.toFixed(1)}px,${z.y.toFixed(1)}px) translate(-50%,-50%)`; }); }
@@ -218,11 +218,11 @@ function nextCard() {
   card = html(`<div id="catch" class="card ${big ? 'big' : ''} ${w.grade >= 3 ? 'rare' : ''}" role="dialog" aria-label="획득한 이정우" style="--g:${GRADE_COLORS[w.grade]}">
     ${big ? `<div class="ttl">${SIZES[w.size]} 등장!</div>` : ''}<div class="top">${face(w)}<div>${grade(w)} ${fresh ? '<em class="new">NEW</em>' : ''}<h2>${workerName(w)}</h2><div class="dim">${JOBS[SP[w.sp].job]} 직업 · 초당 ${M.fmt(M.workerBase(w))}</div></div></div>
     ${mul ? `<div class="mul">${mul}</div>` : ''}<p>“${SP[w.sp].line}”</p>
-    <div class="row">${b ? `<button class="btn go" data-a="cardPut">${WP[b.wp].name}에 ${b.old != null ? '교체' : '배치'}<br><small>초당 +${M.fmt(b.gain)}</small></button>` : ''}<button class="btn" data-a="cardKeep">보관하기</button></div></div>`);
+    <div class="row">${b ? `<button class="btn go" data-a="cardPut">${WP[b.type].name}에 ${b.old != null ? '교체' : '배치'}<br><small>초당 +${M.fmt(b.gain)}</small></button>` : ''}<button class="btn" data-a="cardKeep">보관하기</button></div></div>`);
   card.w = w; $('#ui').append(card); act.onCard?.(w);
 }
 ACT.cardKeep = () => nextCard();
-ACT.cardPut = () => { const b = M.bestSeat(S, card.w.id); if (b) act.assign(card.w.id, b.wp, b.i); nextCard(); };
+ACT.cardPut = () => { const b = M.bestSeat(S, card.w.id); if (b) act.assign(card.w.id, b.lot, b.i); nextCard(); };
 export function dismissCard() { if (card) { queue.length = 0; nextCard(); } }
 export function flash(color) { if (!S.settings.flash) return; const e = html(`<div id="flash" style="background:${color}"></div>`); $('#ui').prepend(e); setTimeout(() => e.remove(), 700); }
 export const start = k => ACT.tab(k);

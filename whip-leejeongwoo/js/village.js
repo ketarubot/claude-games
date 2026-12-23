@@ -4,7 +4,7 @@ import { palette } from './palette.js';
 import { BUILD, SEAT_X, SEAT_Z } from './buildings.js';
 import { WORKPLACES, SIZE_SCALE, SLACKS } from './data.js';
 import { Jeongwoo, SPARK } from './jeongwoo.js';
-import { placed, workerById } from './sim.js';
+import { placed, workerById, lotAt } from './sim.js';
 import { sparkle } from './field.js';
 import { burst } from './fx.js';
 
@@ -94,11 +94,11 @@ export function buildGround(era) {
 }
 
 /* ── 일터 ── */
-const plots = {};                                           // id → { g, key }
+const plots = [];                                           // 터 번호 → { g, key }
 export function syncPlots(S) {
   WORKPLACES.forEach((d, i) => {
-    const open = S.era >= d.era, n = S.wp[d.id].seats.length, key = `${S.era}|${open}|${n}`;
-    const p = plots[d.id] ||= { g: new THREE.Group() }; const [x, z] = plotPos(i); p.g.position.set(x, 0, z); p.x = x; p.z = z;
+    const open = !!lotAt(S, i), n = S.city.lots[i].seats.length, key = `${S.era}|${open}|${n}`;
+    const p = plots[i] ||= { g: new THREE.Group() }; const [x, z] = plotPos(i); p.g.position.set(x, 0, z); p.x = x; p.z = z;
     if (p.key === key) return; p.key = key;
     if (p.m) disposeGroup(p.m);
     const b = new Builder(), c = palette(S.era);
@@ -117,8 +117,8 @@ export function syncPlots(S) {
 const units = new Map();                                    // 이정우 id → { j, wp, x, z, walk }
 export const unit = id => units.get(id);
 /* 큰 이정우는 뒤로 물리고 옆자리를 벌려 서로 가리지 않게 한다 */
-function seatPos(S, wp, i) {
-  const st = S.wp[wp].seats, sc = k => { const w = st[k] != null && workerById(S, st[k]); return w ? SIZE_SCALE[w.size] : 1; };
+function seatPos(S, lot, i) {
+  const st = S.city.lots[lot].seats, sc = k => { const w = st[k] != null && workerById(S, st[k]); return w ? SIZE_SCALE[w.size] : 1; };
   let x = SEAT_X[i]; for (let k = 0; k < st.length; k++) if (k !== i) x += Math.sign(i - k) * (sc(k) - 1) * 0.5;
   return [Math.max(-4.4, Math.min(4.4, x)), SEAT_Z - (sc(i) - 1) * 0.75];
 }
@@ -129,12 +129,12 @@ export function changeClothes(S) {
 export function syncWorkers(S) {
   const at = placed(S);
   for (const [id, u] of units) if (!at.has(id)) { u.j.dispose(); units.delete(id); }
-  for (const [id, { wp, i }] of at) {
-    const p = plots[wp], [sx, sz] = seatPos(S, wp, i), x = p.x + sx, z = p.z + sz; let u = units.get(id);
+  for (const [id, { lot, i, type }] of at) {
+    const p = plots[lot], [sx, sz] = seatPos(S, lot, i), x = p.x + sx, z = p.z + sz; let u = units.get(id);
     if (!u) { u = { j: new Jeongwoo(workerById(S, id), S.era), id }; u.j.g.position.set(p.x + (Math.random() - 0.5) * 2, 0, p.z + 4.9); scene.add(u.j.g); units.set(id, u); }
     if (u.j.era !== S.era && !(u.change > 0)) u.j.setEra(S.era);
-    if (u.x !== x || u.z !== z) { if (u.wp === wp && u.lay !== portrait) u.j.g.position.set(x, 0, z); else u.walk = true; u.x = x; u.z = z; }
-    u.wp = wp; u.lay = portrait;
+    if (u.x !== x || u.z !== z) { if (u.lot === lot && u.lay !== portrait) u.j.g.position.set(x, 0, z); else u.walk = true; u.x = x; u.z = z; }
+    u.lot = lot; u.wp = type; u.lay = portrait;
   }
 }
 const lift = { stage: 0.36, plaza: 0.25 };
@@ -159,12 +159,11 @@ export function groundAt(x, y) { ray.setFromCamera(v2.set(x / innerWidth * 2 - 1
 export function toScreen(x, y, z) { v3.set(x, y, z).project(camera); return { x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight, ok: v3.z < 1 }; }
 export function plotAt(x, y) {
   const g = groundAt(x, y); if (!g) return null;
-  for (const id in plots) { const p = plots[id]; if (Math.abs(g.x - p.x) < 4.8 && g.z - p.z < 4.6 && g.z - p.z > -5.6) return id; }
-  return null;
+  const n = plots.findIndex(p => Math.abs(g.x - p.x) < 4.8 && g.z - p.z < 4.6 && g.z - p.z > -5.6); return n < 0 ? null : n;
 }
-export const labelAt = id => { const p = plots[id]; return p && toScreen(p.x, 0, p.z + 4.3); };
+export const labelAt = n => { const p = plots[n]; return p && toScreen(p.x, 0, p.z + 4.3); };
 let onTap = null; export const setTap = f => { onTap = f; }; export const tap = (x, y) => onTap?.(x, y);
-export const plotCenter = (id, y = 1, dz = 0) => { const p = plots[id]; return [p.x, y, p.z + dz]; };
+export const plotCenter = (n, y = 1, dz = 0) => { const p = plots[n]; return [p.x, y, p.z + dz]; };
 export const headAt = id => { const u = units.get(id); if (!u) return null; const p = u.j.g.position; return toScreen(p.x, p.y + u.j.top + 0.3, p.z); };
 /* 탭한 곳에서 가장 가까운 이정우. 큰 이정우는 판정도 크다 */
 export function unitAt(x, y) {
