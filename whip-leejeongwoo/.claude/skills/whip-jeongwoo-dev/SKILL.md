@@ -29,7 +29,7 @@ description: 이정우 문명 타이쿤(whip-leejeongwoo)에 이정우 종류, �
 1. `docs/design/progression.md`와 `characters.md` 옷차림 표를 고친다.
 2. `js/data.js`의 `ERAS`, `js/looks.js`의 `OUTFITS`, `js/palette.js`의 도시 색을 고친다.
 3. `js/scenery.js`의 `KITS`에 마을(집, 뒤쪽 큰 건물, 소품, 나무)을, `js/residents.js`의 `RIDES`에 탈것을 더한다. 높은 건물은 `back`에만 넣는다. `tools/gallery.html?mode=scenery`와 `mode=residents`로 확인한다.
-4. `js/build/`의 건물마다 새 시대 모양을, `WORKPLACES`의 `names`에 새 이름을 더한다.
+4. `js/build/`의 건물마다 새 시대 모양을, `WORKPLACES`의 `names`에 새 이름을 더한다. 도시 회관은 `js/build/cityhall.js`의 `HALLS`와 `js/data.js`의 `HALL_NAMES`에 더하고 `tools/gallery.html?mode=halls`로 확인한다.
 5. 이미 가진 이정우와 지은 건물까지 모두 바뀌는지 확인한다.
 
 ## 마무리
