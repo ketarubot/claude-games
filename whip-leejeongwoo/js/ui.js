@@ -33,7 +33,7 @@ export function refresh() {
   const c = M.eraCost(S), k = Math.min(1, S.power / c);
   $('#pw').textContent = M.fmt(S.power); $('#pr').textContent = `초당 +${M.fmt(M.rate(S))}`;
   $('#en').textContent = eraName(S.era); $('#ep').textContent = `${Math.floor(k * 100)}%`; $('#eb').style.transform = `scaleX(${k})`;
-  const b = $('#eg'); b.textContent = `${eraName(S.era + 1)}로 · ${M.fmt(c)}`; b.disabled = k < 1; combo(); redraw();
+  const b = $('#eg'); b.textContent = `${eraName(S.era + 1).replace('은하 문명', '은하')}로 · ${M.fmt(c)}`; b.disabled = k < 1; combo(); redraw();
 }
 
 let shown = 0;
