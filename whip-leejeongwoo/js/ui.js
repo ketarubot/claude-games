@@ -102,7 +102,7 @@ ACT.sort = k => { sort = k; }; ACT.sel = id => { sel = id === '' ? null : +id; $
 function openDex() {
   open('도감', () => {
     const all = SPECIES.length * COLOR_KEYS.length + SIZES.length, n = Object.keys(S.dex).length;
-    const cell = (s, c) => { const has = S.dex[`${s.id}:${c}`]; return `<div class="cell dx ${has ? '' : 'no'}"><img src="${portrait({ sp: s.id, gen: s.era, grade: 0, color: c, size: 0 }, S.era)}" alt=""><span>${has ? COLORS[c] || '보통' : '?'}</span></div>`; };
+    const cell = (s, c) => { const has = S.dex[`${s.id}:${c}`]; return `<div class="cell dx ${has ? '' : 'no'}"><img src="${portrait({ sp: s.id, gen: s.era, grade: 0, color: has ? c : 'none', size: 0 }, S.era)}" alt=""><span>${has ? COLORS[c] || '보통' : '?'}</span></div>`; };
     return `<p><b>${n}/${all}</b> 발견 · 마을 생산량 <em>+${n}%</em><br><span class="dim">새로운 종류, 색, 크기를 낚아챌 때마다 생산량이 ${B.dex * 100}%씩 올라요.</span></p><h3>크기</h3><div class="row dxs">${SIZES.map((z, i) => `<span class="${S.dex['size:' + i] ? 'on' : ''}">${S.dex['size:' + i] ? z : '?'}</span>`).join('')}</div>`
       + ERAS.map((e, i) => `<h3>${e.name}</h3>` + SPECIES.filter(s => s.era === i).map(s => { const k = COLOR_KEYS.some(c => S.dex[`${s.id}:${c}`]); return `<div class="dr"><b>${k ? s.name + ' 이정우' : '???'}</b><small class="dim">${JOBS[s.job]}</small></div><div class="grid g4">${COLOR_KEYS.map(c => cell(s, c)).join('')}</div>`; }).join('')).join('');
   });
@@ -142,8 +142,16 @@ function openUpgrades() {
   open('강화', () => {
     const o = S.overseer, at = n => (B.overseer.from - B.overseer.per * n).toFixed(1);
     return line('📯', `감독관 ${o ? 'Lv.' + o : ''}`, `${o ? `딴짓 ${at(o)}초 만에 자동으로 깨워요.` : '오래 딴짓하는 이정우를 자동으로 깨워요.'} 콤보는 없어요.${o < B.overseer.max ? `<br><span class="dim">다음: ${at(o + 1)}초</span>` : ''}`, costBtn('overseer', o ? '강화' : '고용', M.overseerCost(S)))
-      + '<h3>일터</h3>' + WORKPLACES.filter(d => M.wpOpen(S, d.id)).map(d => line(d.icon, `${d.name} Lv.${S.wp[d.id].lv}`, `<span class="dim">${fxText(d.id)}</span>`, costBtn('wpLv:' + d.id, '강화', M.wpLvCost(S, d.id)))).join('');
+      + '<h3>일터</h3>' + WORKPLACES.filter(d => M.wpOpen(S, d.id)).map(d => line(d.icon, `${d.name} Lv.${S.wp[d.id].lv}`, `<span class="dim">${fxText(d.id)}</span>`, costBtn('wpLv:' + d.id, '강화', M.wpLvCost(S, d.id)))).join('') + odds();
   });
+}
+/* 지금 적용되는 실제 확률. 천문대와 채찍 능력이 포함된다 */
+function odds() {
+  const c = M.chances(S), p = v => { const x = v * 100; return (x >= 10 ? x.toFixed(1) : x.toFixed(2)) + '%'; }, far = M.whipStats(S).len;
+  const tbl = (h, rows) => `<table><tr>${h.map(x => `<th>${x}</th>`).join('')}</tr>${rows.map(r => `<tr>${r.map(x => `<td>${x}</td>`).join('')}</tr>`).join('')}</table>`;
+  return `<h3>낚아채기 확률</h3><p class="dim">천문대와 지금 쓰는 채찍의 능력이 포함된 확률이에요. 지금 채찍은 ${far.toFixed(0)}m까지 닿아요.</p>`
+    + tbl(['크기', '확률', '생산량'], SIZES.map((z, i) => [z, p(c.size[i]), `×${B.worker.size[i]}`])) + tbl(['색', '확률', '생산량'], COLOR_KEYS.map(k => [COLORS[k] || '보통', p(c.color[k]), `×${B.worker.color[k]}`]))
+    + tbl(['구역', ...GRADES], B.gradeByZone.map((r, i) => { const t = r.reduce((a, b) => a + b, 0); return [`${ZONES[i]}<br><small>${B.zoneFrom[i]}m~</small>`, ...r.map(x => x ? +(x / t * 100).toFixed(1) + '%' : '-')]; })) + `<p class="dim">등급별 생산량: ${GRADES.map((g, i) => `${g} ×${B.worker.grade[i]}`).join(', ')}</p>`;
 }
 
 /* ── 이정우 카드 ── */
