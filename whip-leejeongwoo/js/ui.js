@@ -165,3 +165,9 @@ ACT.cardPut = () => { const b = M.bestSeat(S, card.w.id); if (b) act.assign(card
 export function dismissCard() { if (card) { queue.length = 0; nextCard(); } }
 export function flash(color) { if (!S.settings.flash) return; const e = html(`<div id="flash" style="background:${color}"></div>`); $('#ui').prepend(e); setTimeout(() => e.remove(), 700); }
 export const start = k => ACT.tab(k);
+/* 시대가 바뀐 순간의 알림. 새로 열린 일터와 채찍을 함께 보여 준다 */
+export function eraBanner() {
+  document.getElementById('banner')?.remove(); flash('#fff');
+  const news = [...WORKPLACES.filter(d => d.era === S.era).map(d => `${d.icon} ${d.name}`), ...WHIPS.filter(d => d.era === S.era).map(d => `🪢 ${d.name}`)];
+  const e = html(`<div id="banner" role="status"><b>${eraName(S.era)}</b><span>${news.length ? '새로 열림: ' + news.join(', ') : '새로운 이정우들이 들판에 나타났어요'}</span></div>`); $('#ui').append(e); setTimeout(() => e.remove(), 3800);
+}

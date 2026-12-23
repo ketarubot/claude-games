@@ -28,7 +28,10 @@ addEventListener('resize', resize); resize(); rebuild();
 bindInput(canvas, { tap: (x, y) => view.tap?.(x, y), drag: (x, y) => view.drag?.(x, y), zoom: f => view.zoom?.(f) });
 
 ui.init(S, {
-  advance() { if (M.advanceEra(S)) { rebuild(); ui.refresh(); } },
+  advance() {
+    if (!M.advanceEra(S)) return; ui.close(); if (view !== village) ui.start('village');
+    village.changeClothes(S); rebuild(); ui.refresh(); ui.eraBanner(); if (S.settings.shake) village.shake(0.5);
+  },
   wpLv(id) { M.buyWpLv(S, id); },
   seat(id) { if (M.buySeat(S, id)) { village.syncPlots(S); village.syncWorkers(S); } },
   assign(id, wp, i) { M.assign(S, id, wp, i); village.syncWorkers(S); },
