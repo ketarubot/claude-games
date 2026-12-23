@@ -23,6 +23,29 @@ const cypress = (b, c, q) => { b.add(cyl(0.12, 0.16, 0.7, 6), c.trunk, [0, 0.3, 
 const pine = (b, c) => { b.add(cyl(0.12, 0.16, 0.8, 6), c.trunk, [0, 0.4, 0]); for (let j = 0; j < 3; j++) b.add(cone(0.95 - j * 0.24, 1.1, 7), c.leaf, [0, 1.1 + j * 0.62, 0], [0, j, 0]); };
 
 /* ── 여러 시대가 함께 쓰는 소품 ── */
+const PLANK = ['#c98d55', '#a9764a', '#7fb0a8', '#d9a05e', '#c96f52', '#8fa7bd', '#e0c07a'], TIN = ['#8f9aa3', '#b5623f', '#6f8f9c', '#a3a8a4', '#c08a4a'];
+/* 판잣집: 색이 제각각인 널빤지 벽, 삐딱한 양철 지붕, 난로 연통 */
+function shack(b, c, q, k = 1) {
+  const w = pickOf(PLANK, q[1]), t = (q[2] - 0.5) * 0.12, W = [1.7 * k, 1.2 * k, 1.35 * k];
+  b.add(box(1, 1, 1), w, [0, 0.6 * k, 0], [0, 0, t], W); for (let i = 0; i < 3; i++) b.add(box(0.26, 1.02, 0.04), pickOf(PLANK, (q[2] + i * 0.31) % 1), [(-0.6 + i * 0.52) * k, 0.6 * k, 0.69 * k], [0, 0, t], k);
+  b.add(box(1, 1, 1), pickOf(TIN, q[3]), [0, 1.3 * k, 0.05], [0.16, 0, t * 1.4], [2.05 * k, 0.08, 1.8 * k]); for (let i = 0; i < 5; i++) b.add(box(0.05, 0.05, 1), '#5c6068', [(-0.8 + i * 0.4) * k, 1.36 * k, 0.05], [0.16, 0, 0], [1, 1, 1.75 * k]);
+  b.add(box(0.42, 0.78, 0.05), '#4b3627', [0.42 * k, 0.4 * k, 0.72 * k], [0, 0, t], k).glow(box(0.34, 0.3, 0.05), '#ffd98a', [-0.36 * k, 0.72 * k, 0.72 * k], [0, 0, t], k); b.add(cyl(0.07, 0.07, 0.7, 6), '#4e4a4a', [-0.55 * k, 1.6 * k, -0.3 * k], [0, 0, 0.08], k).add(cone(0.14, 0.12, 6), '#4e4a4a', [-0.57 * k, 1.98 * k, -0.3 * k], [0, 0, 0], k);
+}
+function villa(b, c, q) {
+  const w = pickOf(['#fff4e0', '#f9d9c4', '#d9ecd4', '#d6e6f5', '#f3e3f0'], q[1]), r = pickOf(['#d9634a', '#3d7bd9', '#5a8f6a', '#8a6fb0'], q[2]);
+  b.add(box(1.7, 1.15, 1.35), w, [0, 0.58, 0]).add(gable(), r, [0, 1.52, 0], [0, PI / 2, 0], [1.65, 0.78, 1.95]).add(box(0.38, 0.72, 0.05), '#7a5535', [0.42, 0.36, 0.69]).add(box(0.5, 0.4, 0.05), '#7cc8f5', [-0.38, 0.62, 0.69]).add(box(0.24, 0.6, 0.24), w, [-0.45, 1.8, -0.2]); b.add(box(0.95, 0.24, 0.2), c.leaf, [-0.4, 0.12, 0.92]);
+}
+function apartment(b, c, q) {
+  const h = q[2] * 5 < 0.5 ? 6 : 4.8, w = pickOf(['#f4ead8', '#e4ebf2', '#f7dccb'], q[3]); b.add(box(1, 1, 1), w, [0, h / 2, 0], [0, 0, 0], [2.3, h, 1.4]).add(box(2.4, 0.16, 1.5), '#8d949c', [0, h + 0.06, 0]).add(box(0.6, 0.45, 0.6), '#aab4c0', [0.5, h + 0.35, 0]).add(box(0.14, 1, 0.05), c.roof, [0, h / 2, 0.71], [0, 0, 0], [1, h, 1]);
+  for (let y = 0; y < Math.floor(h / 0.8); y++) for (const x of [-0.82, -0.36, 0.36, 0.82]) b.add(box(0.32, 0.4, 0.05), '#7cc8f5', [x, 0.55 + y * 0.8, 0.71]);
+}
+/* 둥근 길가의 가로수와 가로등 */
+function avenue(b, c, L) {
+  const r = L.ring + 1.35, n = Math.round(r * 1.1); for (let i = 0; i < n; i++) { const a = i / n * PI * 2; b.at(Math.cos(a) * r, 0, Math.sin(a) * r, -a, 0.72); if (i % 3) broad(b, c, [0, 0, 0.3, (i % 7) / 7]); else b.add(cyl(0.05, 0.08, 2.6, 6), '#59636e', [0, 1.3, 0]).add(box(0.8, 0.06, 0.08), '#59636e', [-0.35, 2.6, 0]).glow(sph(0.18, 8, 6), '#fff3b0', [-0.7, 2.5, 0]); }
+  b.at();
+}
+/* 자동차. 앞은 +x */
+export function car(b, c, m) { b.add(box(1.25, 0.32, 0.62), m, [0, 0.32, 0]).add(box(0.68, 0.28, 0.54), '#bfe3f7', [-0.05, 0.6, 0]).add(box(0.7, 0.06, 0.58), m, [-0.05, 0.76, 0]); for (const s of [-1, 1]) for (const e of [-1, 1]) b.add(cyl(0.15, 0.15, 0.1, 9), '#2a2d33', [s * 0.38, 0.16, e * 0.3], [PI / 2, 0, 0]); }
 /* 줄무늬 천막 가게 */
 function tent(b, c, q, colors) {
   const m = pickOf(colors, q[2]); for (const s of [-1, 1]) for (const e of [-1, 1]) b.add(cyl(0.04, 0.05, 1.3, 5), c.trunk, [s * 0.7, 0.6, e * 0.4]);
@@ -84,6 +107,27 @@ const KITS = [
     prop: [[(b, c, q) => tent(b, c, q, ['#d8432f', '#5a7ba6', '#f2c94c']), 1.6], [(b, c) => cart(b, c), 1], [(b) => { for (const [x, z] of [[0, 0], [0.5, 0.1], [0.24, 0.45]]) b.add(cyl(0.22, 0.22, 0.55, 9), '#9a6b3f', [x, 0.28, z]).add(cyl(0.235, 0.235, 0.07, 9), '#5c6068', [x, 0.32, z]); }, 0.6]],
     extra: wallArc,
   },
+  { /* 산업: 알록달록한 판자촌, 뒤쪽은 공장 */
+    town: 0.9, wood: 0.34, park: 0.04, props: 0.5, tree: [broad, broad, bush, rock],
+    house: [[(b, c, q) => shack(b, c, q), 1.9], [(b, c, q) => shack(b, c, q), 1.9], [(b, c, q) => { shack(b, c, q); b.add(box(1.05, 0.85, 0.95), pickOf(PLANK, q[3]), [0.2, 1.85, -0.1], [0, 0.12, 0.03]).add(box(1.35, 0.07, 1.25), pickOf(TIN, q[1]), [0.2, 2.34, -0.05], [0.14, 0.12, 0.05]); b.glow(box(0.3, 0.3, 0.05), '#ffd98a', [0.2, 1.9, 0.4], [0, 0.12, 0]); }, 2.7]],
+    back: [[(b, c) => hall(b, c, 4, 0, 0, 2.7, 1.7, 1.8), 4.6], [(b) => { b.add(cyl(0.42, 0.62, 4.4, 10), '#a8553c', [0, 2.2, 0]).add(cyl(0.47, 0.47, 0.3, 10), '#f3e6cf', [0, 3.6, 0]).add(cyl(0.5, 0.5, 0.22, 10), '#4e4a4a', [0, 4.4, 0]).add(box(1.9, 1.1, 1.4), '#8f4a35', [0.5, 0.55, 0.6]).add(box(2.05, 0.14, 1.55), '#4e4a4a', [0.5, 1.15, 0.6]); }, 4.6]],
+    prop: [[(b, c, q) => {   // 빨랫줄
+      for (const s of [-1, 1]) b.add(cyl(0.04, 0.05, 1.5, 5), c.trunk, [s * 0.95, 0.72, 0]); b.add(box(1.9, 0.025, 0.025), '#fff6e0', [0, 1.4, 0]); for (let i = 0; i < 4; i++) b.add(box(0.34, i % 2 ? 0.44 : 0.56, 0.03), ['#fffaf0', '#7fb6d9', '#e5674b', '#f2c94c', '#8fc27a'][(i + Math.floor(q[2] * 5)) % 5], [-0.65 + i * 0.43, i % 2 ? 1.17 : 1.11, 0], [0, 0, (i % 2 - 0.5) * 0.1]);
+    }, 1.5], [(b, c, q) => shack(b, c, q, 0.72), 1.5], [(b, c, q) => shack(b, c, q, 0.72), 1.5], [(b) => { for (const [x, y, z] of [[0, 0.22, 0], [0.5, 0.22, 0.1], [0.22, 0.64, 0.05]]) b.add(box(0.42, 0.42, 0.42), y > 0.5 ? '#c98d55' : '#a9764a', [x, y, z], [0, x, 0]); b.add(cyl(0.2, 0.2, 0.55, 9), '#4a7f8f', [-0.45, 0.28, 0.1]); }, 0.9],
+      [(b, c) => { for (const s of [-1, 1]) for (const e of [-1, 1]) b.add(cyl(0.05, 0.05, 1.1, 5), c.trunk, [s * 0.35, 0.55, e * 0.35]); b.add(cyl(0.52, 0.52, 0.8, 10), '#a9764a', [0, 1.45, 0]).add(cone(0.6, 0.35, 10), '#5c6068', [0, 2, 0]); }, 2.2]],
+  },
+  { /* 현대: 주택가와 상가, 공원, 뒤쪽 아파트 */
+    town: 0.74, wood: 0.62, park: 0.22, props: 0.17, tree: [broad, broad, broad, bush],
+    house: [[villa, 2.1], [villa, 2.1], [(b, c, q) => {   // 2층 상가
+      const m = pickOf(['#ff8a5c', '#4a9fd8', '#5cb85c', '#e2589a'], q[2]); b.add(box(1.9, 1.9, 1.4), pickOf(['#f7efe2', '#e9eef3', '#ffe9cf'], q[1]), [0, 0.95, 0]).add(box(2, 0.12, 1.5), '#8d949c', [0, 1.95, 0]); b.add(box(1.6, 0.62, 0.05), '#7cc8f5', [0, 0.42, 0.71]).add(box(1.9, 0.08, 0.5), m, [0, 0.88, 0.9], [0.25, 0, 0]).add(box(1.5, 0.3, 0.08), m, [0, 1.14, 0.73]); for (const x of [-0.5, 0.5]) b.add(box(0.5, 0.36, 0.05), '#7cc8f5', [x, 1.57, 0.71]);
+    }, 2.1]],
+    back: [[apartment, 6], [apartment, 6], [(b, c, q) => {   // 유리 고층
+      b.add(box(1.7, 6.4, 1.5), '#6fb4e0', [0, 3.2, 0]); for (let i = 0; i < 8; i++) b.add(box(1.76, 0.1, 1.56), '#e9eef3', [0, 0.8 + i * 0.78, 0]); for (const x of [-0.42, 0.42]) b.add(box(0.07, 6.3, 0.05), '#e9eef3', [x, 3.2, 0.77]); b.add(cyl(0.04, 0.05, 1.2, 5), '#8f959b', [0, 7, 0]).glow(sph(0.1, 7, 5), '#ff5c5c', [0, 7.6, 0]);
+    }, 7.6]],
+    prop: [[(b) => { b.add(cyl(0.05, 0.08, 2.1, 6), '#59636e', [0, 1.05, 0]).add(box(0.6, 0.06, 0.08), '#59636e', [0.25, 2.1, 0]).glow(sph(0.15, 8, 6), '#fff3b0', [0.5, 2, 0]); }, 2.2], [(b) => { b.add(box(1.1, 0.08, 0.4), '#b9793f', [0, 0.34, 0]).add(box(1.1, 0.36, 0.07), '#b9793f', [0, 0.6, -0.2]); for (const s of [-1, 1]) b.add(box(0.08, 0.32, 0.36), '#59636e', [s * 0.42, 0.16, 0]); }, 0.8],
+      [(b) => { b.add(box(1.4, 0.05, 1), '#f2d58a', [0, 0.04, 0]).add(box(0.09, 0.9, 0.09), '#e2589a', [-0.45, 0.45, 0]).add(box(0.5, 0.07, 0.4), '#e2589a', [-0.45, 0.85, 0]).add(box(0.95, 0.06, 0.36), '#ffce3a', [0.15, 0.48, 0], [0, 0, -0.72]); }, 1], [(b, c) => car(b, c, '#e5674b'), 0.8]],
+    extra: avenue,
+  },
 ];
 const ROW = [0, 0, 0, 0.12, -0.12, 0.25, -0.25];              // 집은 대체로 앞을 보고 조금씩만 비스듬하다
 
@@ -99,7 +143,7 @@ export function drawScenery(b, c, era, grow, L) {
     if (s.q[0] < town * (1 - out * 0.7) && draw(pickOf(kit.house, s.q[1]), s, 0.92 + s.q[2] * 0.25)) used.push(s);
   }
   for (const s of TREES) {
-    if (s.d > L.R - (kit.extra && s.z < 0 ? 2.8 : 0.9) || !L.free(s.x, s.z, 0.6) || used.some(u => Math.abs(u.x - s.x) < 1.9 && Math.abs(u.z - s.z) < 1.7)) continue;
+    if (s.d > L.R - (kit.extra === wallArc && s.z < 0 ? 2.8 : 0.9) || !L.free(s.x, s.z, 0.6) || used.some(u => Math.abs(u.x - s.x) < 1.9 && Math.abs(u.z - s.z) < 1.7)) continue;
     const edge = s.d > L.ring + 1.5, top = L.room(s.x, s.z, 0.8);
     if (!edge && s.q[0] < kit.props) { draw(pickOf(kit.prop, s.q[1]), s, 1); continue; }
     if (s.q[0] > (edge ? kit.wood : kit.props + kit.park)) continue;
