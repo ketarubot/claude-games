@@ -16,7 +16,7 @@
 | js/portrait.js, js/preview.js | 이정우 초상화·채찍 아이콘 / 상점의 채찍 미리보기 |
 | js/fx.js | 파티클, 떠오르는 글자, 알림 |
 | js/input.js | 탭·드래그·확대 구분 |
-| js/buildings.js | 건물 8종, 도시 회관, 빈 터 |
+| js/buildings.js | 시대와 단계에 맞는 건물 고르기, 빈 터, 확장 표지판 |
 | js/build/ | 건물마다 파일 하나. 시대별 모습과 성장 4단계. 도시 회관은 `cityhall.js` |
 | js/scenery.js, js/residents.js | 외곽의 집·나무·소품 / 길을 다니는 주민과 탈것 |
 | js/village.js, js/field.js | 도시 장면, 들판 장면 |
