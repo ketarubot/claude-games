@@ -12,6 +12,7 @@
 | js/save.js | 저장, 불러오기, 버전 처리 |
 | js/gfx.js | 렌더러, 재질, 정점 색을 합치는 `Builder`, 파티클 |
 | js/jeongwoo.js | 이정우 모델과 동작 |
+| js/input.js | 탭·드래그·확대 구분 |
 | js/village.js, js/field.js | 마을 장면, 들판 장면 |
 | js/whips.js | 채찍 모델과 휘두르기 |
 | js/ui.js, js/audio.js, js/main.js | 화면, 소리, 루프와 입력 |

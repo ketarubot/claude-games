@@ -1,16 +1,26 @@
 /* 루프, 입력, 장면 전환 */
-import { initRenderer, THREE } from './gfx.js';
+import { initRenderer } from './gfx.js';
+import { bindInput } from './input.js';
+import * as village from './village.js';
 
+const canvas = document.getElementById('c');
 let renderer;
-try { renderer = initRenderer(document.getElementById('c')); }
+try { renderer = initRenderer(canvas); }
 catch (e) { clearTimeout(window.bootTimer); window.showFail('이 브라우저에서 3D 화면을 켤 수 없어요. WebGL을 켜거나 다른 브라우저로 열어 주세요.'); throw e; }
 
-const scene = new THREE.Scene(); scene.background = new THREE.Color('#9fd6ef');
-const camera = new THREE.PerspectiveCamera(40, 1, 0.1, 300);
+let view = village;
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false);
-  camera.aspect = innerWidth / innerHeight; camera.updateProjectionMatrix();
+  village.resize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize); resize();
-renderer.setAnimationLoop(() => renderer.render(scene, camera));
+bindInput(canvas, { tap: (x, y) => view.tap?.(x, y), drag: (x, y) => view.drag?.(x, y), zoom: f => view.zoom?.(f) });
+
+let last = performance.now();
+renderer.setAnimationLoop(now => {
+  const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  view.update(dt); renderer.render(view.scene, view.camera);
+});
 clearTimeout(window.bootTimer);
+
+if (new URLSearchParams(location.search).has('dev')) window.WJ = { village };
