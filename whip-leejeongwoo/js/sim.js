@@ -1,6 +1,6 @@
 /* 이정우 문명 타이쿤 — 규칙 계산. DOM과 THREE에 의존하지 않는다. */
 import { BAL as B } from './balance.js';
-import { SPECIES, SP, WORKPLACES, WP, WHIPS, GALAXY_FROM } from './data.js';
+import { SPECIES, SP, WORKPLACES, WP, WHIPS, SLACK_KEYS, GALAXY_FROM } from './data.js';
 
 export const rng = { f: Math.random };                       // 테스트에서 교체
 const rand = (a, b) => a + rng.f() * (b - a);
@@ -131,3 +131,116 @@ export function catchWild(S, wild) {
   for (const k of dexKeys(w)) if (!S.dex[k]) { S.dex[k] = 1; fresh = true; }
   return { w, fresh };
 }
+
+/* ── 배치 ── */
+const clearRt = (S, id) => { delete S.rt.slack[id]; delete S.rt.sulk[id]; delete S.rt.boost[id]; };
+export function unassign(S, id) { for (const d of WORKPLACES) { const st = S.wp[d.id].seats; st.forEach((x, i) => { if (x === id) st[i] = null; }); } clearRt(S, id); }
+/* 자리에 넣는다. 다른 자리에 있던 이정우면 두 자리를 맞바꾼다 */
+export function assign(S, id, wpId, i) {
+  const st = S.wp[wpId].seats; if (!wpOpen(S, wpId) || i >= st.length || !workerById(S, id)) return false;
+  const from = placed(S).get(id), old = st[i];
+  if (old === id) return true;
+  if (old != null) clearRt(S, old);
+  clearRt(S, id);
+  if (from) S.wp[from.wp].seats[from.i] = old;
+  st[i] = id;
+  return true;
+}
+export function autoAssign(S) {
+  const seats = [];
+  for (const d of WORKPLACES) if (wpOpen(S, d.id)) S.wp[d.id].seats.forEach((_, i) => seats.push([d.id, i]));
+  for (const [w, i] of seats) S.wp[w].seats[i] = null;
+  const get = s => S.wp[s[0]].seats[s[1]], set = (s, v) => { S.wp[s[0]].seats[s[1]] = v; };
+  const top = [...S.workers].sort((a, b) => workerBase(b) - workerBase(a)).slice(0, seats.length + 8);
+  for (const w of top) {                                     // 강한 순서로 가장 좋은 빈자리에
+    let best = null, bv = -1;
+    for (const s of seats) if (get(s) == null) { const v = seatRate(S, s[0], w); if (v > bv) { bv = v; best = s; } }
+    if (best) set(best, w.id);
+  }
+  for (let pass = 0; pass < 6; pass++) {                     // 맞바꿔서 총생산량이 늘면 채택
+    let better = false, cur = rate(S, true);
+    const keep = undo => { const v = rate(S, true); if (v > cur * (1 + 1e-9)) { cur = v; better = true; } else undo(); };
+    for (let a = 0; a < seats.length; a++) {
+      for (let b = a + 1; b < seats.length; b++) {
+        const x = get(seats[a]), y = get(seats[b]); if (x === y || seats[a][0] === seats[b][0]) continue;
+        set(seats[a], y); set(seats[b], x); keep(() => { set(seats[a], x); set(seats[b], y); });
+      }
+      for (const w of top) {
+        if (seats.some(s => get(s) === w.id)) continue;
+        const x = get(seats[a]); set(seats[a], w.id); keep(() => set(seats[a], x));
+      }
+    }
+    if (!better) break;
+  }
+  const p = placed(S); for (const w of S.workers) if (!p.has(w.id)) clearRt(S, w.id);
+}
+export function release(S, id) {
+  const w = workerById(S, id); if (!w || w.lock) return 0;
+  unassign(S, id); S.workers = S.workers.filter(x => x !== w);
+  return gain(S, releaseValue(w));
+}
+
+/* ── 딴짓과 채찍질 ── */
+const SL = B.slack;
+export const maxSlack = S => Math.min(SL.max, SL.maxBase + Math.floor(placed(S).size / SL.perWorkers));
+export const comboTime = S => SL.comboTime + effect(S, 'stage');
+export const comboMul = S => 1 + SL.comboStep * Math.min(SL.comboMax, S.rt.combo);
+export const hitValue = S => rate(S, true) * SL.hitSec * comboMul(S) * whipStats(S).bonus * (1 + effect(S, 'plaza'));
+const wake = (S, id, mul = 1) => { delete S.rt.slack[id]; S.rt.boost[id] = SL.boost * mul; };
+export function startSlack(S, id, kind) { S.rt.slack[id] = { kind, t: 0, end: rand(...SL.self) }; }
+/* 반환: { ok, gain, combo } 명중 / { ok:false } 오폭 / null 삐진 중이거나 자리에 없음 */
+export function whipHit(S, id) {
+  if (!placed(S).has(id)) return null;
+  const w = whipStats(S), R = S.rt;
+  if (R.slack[id]) {
+    const g = gain(S, hitValue(S));
+    wake(S, id, w.boostMul); R.combo++; R.comboT = comboTime(S); S.stats.hits++;
+    S.stats.bestCombo = Math.max(S.stats.bestCombo, R.combo);
+    return { ok: true, gain: g, combo: R.combo };
+  }
+  if (R.sulk[id] > 0) return null;
+  R.sulk[id] = SL.sulk * w.sulkMul; delete R.boost[id]; R.combo = 0; R.comboT = 0; S.stats.wrong++;
+  return { ok: false };
+}
+
+/* ── 시간 진행. 반환: 화면에 알릴 사건 목록 ── */
+export function tick(S, dt) {
+  const R = S.rt, ev = [];
+  S.stats.time += dt; gain(S, rate(S) * dt);
+  for (const k of ['sulk', 'boost']) for (const id in R[k]) if ((R[k][id] -= dt) <= 0) delete R[k][id];
+  if (R.comboT > 0 && (R.comboT -= dt) <= 0) { R.combo = 0; ev.push({ t: 'comboEnd' }); }
+  const watch = S.overseer ? B.overseer.from - B.overseer.per * S.overseer : Infinity;
+  for (const id in R.slack) {
+    const s = R.slack[id]; s.t += dt;
+    if (s.t >= watch) { const g = gain(S, rate(S, true) * SL.hitSec * B.overseer.bonus); wake(S, id); ev.push({ t: 'overseer', id: +id, gain: g }); }
+    else if (s.t >= s.end) { delete R.slack[id]; ev.push({ t: 'back', id: +id }); }
+  }
+  if ((R.nextSlack -= dt) <= 0) {
+    R.nextSlack = rand(...SL.every);
+    if (Object.keys(R.slack).length < maxSlack(S)) {
+      const c = [], ws = [], calm = 1 - effect(S, 'farm');
+      eachSeat(S, (w, wp) => { if (!R.slack[w.id] && !R.sulk[w.id] && !R.boost[w.id]) { c.push(w.id); ws.push((B.wp.slackW[wp] || 1) * (wp === 'farm' ? calm : 1)); } });
+      if (c.length) { const id = c[pickW(ws)], kind = SLACK_KEYS[Math.floor(rng.f() * SLACK_KEYS.length)]; startSlack(S, id, kind); ev.push({ t: 'slack', id, kind }); }
+    }
+  }
+  if (effect(S, 'fishing') > 0 && (R.fishT -= dt) <= 0) { R.fishT = B.fx.fishing.every; ev.push({ t: 'bigfish', gain: gain(S, rate(S, true) * effect(S, 'fishing')) }); }
+  return ev;
+}
+
+/* 게임을 떠나 있던 시간의 보상 */
+export function offline(S, sec) {
+  sec = Math.max(0, Math.min(B.offline.capSec, Number.isFinite(sec) ? sec : 0));
+  if (sec < B.offline.min) return { sec: 0, gain: 0 };
+  return { sec, gain: gain(S, rate(S, true) * B.offline.rate * sec) };
+}
+
+/* ── 채찍 구매와 강화 ── */
+const whipIdx = id => WHIPS.findIndex(w => w.id === id);
+export const whipPrice = (S, id) => S.whips[id] !== undefined ? Infinity : cap(B.whip.price[whipIdx(id)] * discount(S));
+export const whipMaxed = (S, id) => id !== 'blackhole' && S.whips[id] >= B.whip.max;
+export function whipUpCost(S, id) {
+  if (S.whips[id] === undefined || whipMaxed(S, id)) return Infinity;
+  return cap(Math.max(B.whip.upBase, B.whip.price[whipIdx(id)] * B.whip.upFrac) * B.whip.upGrowth ** S.whips[id] * discount(S));
+}
+export function buyWhip(S, id) { if (S.era < WHIPS[whipIdx(id)].era || !pay(S, whipPrice(S, id))) return false; S.whips[id] = 0; S.whip = id; return true; }
+export const upWhip = (S, id) => pay(S, whipUpCost(S, id)) && !!++S.whips[id];
