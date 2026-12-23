@@ -2,7 +2,7 @@
 import * as M from './sim.js';
 import { eraName, WORKPLACES, WP, JOBS, workerName } from './data.js';
 import { BAL as B } from './balance.js';
-import { ZONES, GRADES, GRADE_COLORS, SP, SIZES, COLORS, GIANT, WHIPS, WHIP } from './data.js';
+import { ZONES, GRADES, GRADE_COLORS, SP, SIZES, COLORS, GIANT, WHIPS, WHIP, SPECIES, COLOR_KEYS, ERAS } from './data.js';
 import { portrait, whipIcon } from './portrait.js';
 import * as preview from './preview.js';
 const $ = s => document.querySelector(s);
@@ -56,8 +56,8 @@ export function onAction(e) {                                 // data-a="이름:
   const b = e.target.closest('[data-a]'); if (!b || b.disabled) return;
   const [k, ...a] = b.dataset.a.split(':'); (ACT[k] || act[k])?.(...a); redraw(); refresh();
 }
-const TABS = [['village', '🏘️', '마을'], ['field', '🌿', '들판'], ['bag', '🎒', '보관함'], ['whip', '🪢', '채찍'], ['up', '⬆️', '강화']];
-const PANELS = { up: openUpgrades, whip: openWhips, bag: openBag };
+const TABS = [['village', '🏘️', '마을'], ['field', '🌿', '들판'], ['bag', '🎒', '보관함'], ['whip', '🪢', '채찍'], ['dex', '📖', '도감'], ['up', '⬆️', '강화']];
+const PANELS = { up: openUpgrades, whip: openWhips, bag: openBag, dex: openDex };
 let tab = 'village';
 const ACT = {
   tab(k) { closeLook(); if (PANELS[k]) { if (cur?.tab === k) close(); else { PANELS[k](); cur.tab = k; } } else { close(); act.go(k); tab = k; } marks(); },
@@ -98,6 +98,15 @@ ACT.send = id => { const w = M.workerById(S, +id); if (!w || w.lock) return; if 
 ACT.sendAll = () => { const l = junk(); if (l.length) ask = { ids: l.map(w => w.id), text: `변이 없는 일반·희귀 ${l.length}명을 집에 보낼까요?` }; };
 ACT.askYes = () => { if (ask) send(ask.ids); }; ACT.askNo = () => { ask = null; };
 ACT.sort = k => { sort = k; }; ACT.sel = id => { sel = id === '' ? null : +id; $('#panel .body').scrollTop = 0; }; ACT.lock = id => { const w = M.workerById(S, +id); w.lock = !w.lock; };
+/* ── 도감: 28종 × 색 4가지 + 크기 5가지 ── */
+function openDex() {
+  open('도감', () => {
+    const all = SPECIES.length * COLOR_KEYS.length + SIZES.length, n = Object.keys(S.dex).length;
+    const cell = (s, c) => { const has = S.dex[`${s.id}:${c}`]; return `<div class="cell dx ${has ? '' : 'no'}"><img src="${portrait({ sp: s.id, gen: s.era, grade: 0, color: c, size: 0 }, S.era)}" alt=""><span>${has ? COLORS[c] || '보통' : '?'}</span></div>`; };
+    return `<p><b>${n}/${all}</b> 발견 · 마을 생산량 <em>+${n}%</em><br><span class="dim">새로운 종류, 색, 크기를 낚아챌 때마다 생산량이 ${B.dex * 100}%씩 올라요.</span></p><h3>크기</h3><div class="row dxs">${SIZES.map((z, i) => `<span class="${S.dex['size:' + i] ? 'on' : ''}">${S.dex['size:' + i] ? z : '?'}</span>`).join('')}</div>`
+      + ERAS.map((e, i) => `<h3>${e.name}</h3>` + SPECIES.filter(s => s.era === i).map(s => { const k = COLOR_KEYS.some(c => S.dex[`${s.id}:${c}`]); return `<div class="dr"><b>${k ? s.name + ' 이정우' : '???'}</b><small class="dim">${JOBS[s.job]}</small></div><div class="grid g4">${COLOR_KEYS.map(c => cell(s, c)).join('')}</div>`; }).join('')).join('');
+  });
+}
 /* ── 채찍 상점 ── */
 const pc = v => `${Math.round(v * 1000) / 10}%`;
 function abilityText(id) {
