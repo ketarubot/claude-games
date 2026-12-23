@@ -37,6 +37,7 @@ ui.init(S, {
   go(k) { field.cancel(); ui.dismissCard(); view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
   equip(id) { if (S.whips[id] !== undefined) S.whip = id; }, buyWhip(id) { if (M.buyWhip(S, id)) fx.toast(`${WHIP[id].name}을 샀어요!`); },
   upWhip(id) { if (M.upWhip(S, id) && (S.whips[id] === 5 || S.whips[id] === 10)) fx.toast(S.whips[id] === 10 ? `${WHIP[id].name} 완성형!` : `${WHIP[id].name}의 능력이 세졌어요!`); },
+  onLookClose() { view.scene.add(fx.group); },
   overseer() { M.buyOverseer(S); },
   auto() { M.autoAssign(S); village.syncWorkers(S); },
 });

@@ -3,7 +3,8 @@ import * as M from './sim.js';
 import { eraName, WORKPLACES, WP, JOBS, workerName } from './data.js';
 import { BAL as B } from './balance.js';
 import { ZONES, GRADES, GRADE_COLORS, SP, SIZES, COLORS, GIANT, WHIPS, WHIP } from './data.js';
-import { portrait } from './portrait.js';
+import { portrait, whipIcon } from './portrait.js';
+import * as preview from './preview.js';
 const $ = s => document.querySelector(s);
 export const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
 let S, act, cur = null, sig = '';
@@ -43,7 +44,7 @@ export function combo() {
 }
 /* ── 패널: draw()가 만든 HTML이 바뀔 때만 다시 그린다 ── */
 export function open(title, draw, cls = '') { cur = { title, draw }; sig = ''; const p = $('#panel'); p.hidden = false; p.className = 'card ' + cls; $('#panel .body').scrollTop = 0; redraw(); act.onPanel?.(); marks(); }
-export function close() { cur = null; $('#panel').hidden = true; act.onPanel?.(); marks(); }
+export function close() { closeLook(); cur = null; $('#panel').hidden = true; act.onPanel?.(); marks(); }
 export const isOpen = () => !!cur;
 export function redraw() {
   if (!cur) return; const h = cur.draw(); $('#panel h2').textContent = typeof cur.title === 'function' ? cur.title() : cur.title;
@@ -59,7 +60,7 @@ const TABS = [['village', '🏘️', '마을'], ['field', '🌿', '들판'], ['w
 const PANELS = { up: openUpgrades, whip: openWhips };
 let tab = 'village';
 const ACT = {
-  tab(k) { if (PANELS[k]) { if (cur?.tab === k) close(); else { PANELS[k](); cur.tab = k; } } else { close(); act.go(k); tab = k; } marks(); },
+  tab(k) { closeLook(); if (PANELS[k]) { if (cur?.tab === k) close(); else { PANELS[k](); cur.tab = k; } } else { close(); act.go(k); tab = k; } marks(); },
 };
 export const badge = (k, n) => { const u = $(`.tab[data-k="${k}"] u`); if (u) { u.hidden = !n; u.textContent = n || ''; } };
 export function marks() { document.querySelectorAll('.tab').forEach(b => b.classList.toggle('on', cur?.tab ? b.dataset.k === cur.tab : b.dataset.k === tab)); }
@@ -72,15 +73,26 @@ function abilityText(id) {
 }
 /* 강화 단계 막대. 블랙홀은 10단계를 넘으면 숫자만 오른다 */
 const stars = (id, lv) => `<span class="st">${Array.from({ length: B.whip.max }, (_, i) => `<i class="${i < lv ? 'f' : ''} ${i === 4 || i === 9 ? 'k' : ''}"></i>`).join('')}</span>${lv < 5 ? '<small class="dim">+5에서 능력 강화</small>' : lv < 10 ? '<small class="dim">+10에서 완성형</small>' : id === 'blackhole' ? '<small class="dim">끝없이 강화할 수 있어요</small>' : ''}`;
-const whipIcon = d => `<span class="wi" style="--c:${d.color};--t:${d.trail}"></span>`;
 function openWhips() {
   open('채찍', () => WHIPS.map(d => {
     const own = S.whips[d.id] !== undefined, lock = S.era < d.era, st = M.whipStats(S, d.id), on = S.whip === d.id;
     const btns = own ? (on ? '<button class="btn" disabled>사용 중</button>' : `<button class="btn go" data-a="equip:${d.id}">사용</button>`) : lock ? '' : costBtn('buyWhip:' + d.id, '구매', M.whipPrice(S, d.id), 'go');
     const up = own ? costBtn('upWhip:' + d.id, M.whipMaxed(S, d.id) ? '강화 완료' : `강화 +${st.lv + 1}`, M.whipUpCost(S, d.id)) : '';
-    return `<div class="wk ${on ? 'on' : ''} ${lock ? 'lock' : ''}">${whipIcon(d)}<div class="i"><b>${d.name}${own && st.lv ? ` +${st.lv}` : ''}</b><br>${lock ? `<span class="dim">${eraName(d.era)}에 살 수 있어요</span>` : `길이 ${st.len.toFixed(1)}m · 딴짓 보너스 ×${st.bonus.toFixed(2)}`}<br><span class="dim">${abilityText(d.id)}</span>${own ? stars(d.id, st.lv) : ''}</div><div class="b">${btns}${up}</div></div>`;
+    return `<div class="wk ${on ? 'on' : ''} ${lock ? 'lock' : ''}"><button class="wi" style="--c:${d.color}" data-a="look:${d.id}" aria-label="${d.name} 미리보기"><img src="${whipIcon(d.id, st.lv)}" alt=""><small>보기</small></button><div class="i"><b>${d.name}${own && st.lv ? ` +${st.lv}` : ''}</b><br>${lock ? `<span class="dim">${eraName(d.era)}에 살 수 있어요</span>` : `길이 ${st.len.toFixed(1)}m · 딴짓 보너스 ×${st.bonus.toFixed(2)}`}<br><span class="dim">${abilityText(d.id)}</span>${own ? stars(d.id, st.lv) : ''}</div><div class="b">${btns}${up}</div></div>`;
   }).join(''));
 }
+/* 돌려 보고 휘둘러 보기. 아직 없는 채찍과 강화 외형도 볼 수 있다 */
+let look = null;
+function drawLook() {
+  const { id, lv } = look, d = WHIP[id]; look.el.querySelector('h2').textContent = d.name + (lv ? ` +${lv}` : ''); look.el.querySelectorAll('[data-lv]').forEach(b => b.classList.toggle('go', +b.dataset.lv === lv)); preview.show(look.el.querySelector('.stage'), id, lv, S.era);
+}
+ACT.look = id => {
+  closeLook(); const lv = S.whips[id] || 0;
+  look = { id, lv: lv >= 10 ? 10 : lv >= 5 ? 5 : 0, el: html(`<div id="look" class="card" role="dialog" aria-label="채찍 미리보기"><header><h2></h2><button class="btn x" data-a="lookClose" aria-label="닫기">✕</button></header><div class="stage"></div><p class="dim">${abilityText(id)} · 드래그해서 돌려 보세요</p><div class="row">${[[0, '기본'], [5, '+5'], [10, '완성형 +10']].map(([n, t]) => `<button class="btn" data-lv="${n}" data-a="lookLv:${n}">${t}</button>`).join('')}</div><button class="btn wide" data-a="lookSwing">휘둘러 보기</button></div>`) };
+  $('#ui').append(look.el); drawLook();
+};
+ACT.lookLv = n => { look.lv = +n; drawLook(); }; ACT.lookSwing = () => preview.swing(); ACT.lookClose = () => closeLook();
+export function closeLook() { if (!look) return; preview.hide(); look.el.remove(); look = null; act.onLookClose?.(); }
 /* ── 강화 ── */
 const line = (icon, name, desc, btn) => `<div class="wk"><span class="ic">${icon}</span><div class="i"><b>${name}</b><br>${desc}</div>${btn}</div>`;
 function openUpgrades() {

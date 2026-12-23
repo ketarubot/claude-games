@@ -13,7 +13,7 @@
 | js/gfx.js | 렌더러, 재질, 정점 색을 합치는 `Builder`, 파티클 |
 | js/jeongwoo.js | 이정우 모델과 동작 |
 | js/palette.js | 시대별 마을 색, 은하 단계 자동 색 |
-| js/portrait.js | 이정우 초상화 이미지 |
+| js/portrait.js, js/preview.js | 이정우 초상화·채찍 아이콘 / 상점의 채찍 미리보기 |
 | js/fx.js | 파티클, 떠오르는 글자, 알림 |
 | js/input.js | 탭·드래그·확대 구분 |
 | js/buildings.js | 일터 8곳의 건물과 자리 앞 물건 |
