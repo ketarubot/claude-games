@@ -7,7 +7,7 @@ import * as M from './sim.js';
 import * as ui from './ui.js';
 import * as fx from './fx.js';
 import { tickMaterials } from './jeongwoo.js';
-import { swing, updateSwings } from './whips.js';
+import { swing, updateSwings, hitWord } from './whips.js';
 import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT, WHIP } from './data.js';
 
 const canvas = document.getElementById('c');
@@ -73,7 +73,7 @@ function chainNext(u) {
 }
 function react(u, r) {
   const at = village.headAt(u.id);
-  if (r.ok) { u.hit = 0.75; fx.floatText(`+${M.fmt(r.gain)}`, at, r.combo >= 5 ? 'big' : ''); ui.combo(); if (Math.random() < 0.35) fx.floatText(pick(HIT_LINES), at && { ...at, y: at.y - 34 }, 'say'); }
+  if (r.ok) { u.hit = 0.75; fx.floatText(`+${M.fmt(r.gain)}`, at, r.combo >= 5 ? 'big' : ''); ui.combo(); const wd = hitWord(S.whip); if (wd) fx.floatText(wd, at && { ...at, x: at.x + 46, y: at.y + 34 }, 'big'); if (Math.random() < 0.35) fx.floatText(pick(HIT_LINES), at && { ...at, y: at.y - 34 }, 'say'); }
   else { fx.floatText(pick(SULK_LINES), at, 'say'); ui.combo(); }
 }
 /* 시뮬레이션에서 일어난 일을 화면에 보여 준다 */

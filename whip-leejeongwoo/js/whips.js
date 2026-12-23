@@ -18,13 +18,14 @@ export const tierOf = lv => lv >= 10 ? 2 : lv >= 5 ? 1 : 0;
 const UP = new THREE.Vector3(0, 1, 0), a = new THREE.Vector3(), b = new THREE.Vector3(), d = new THREE.Vector3(), q = new THREE.Quaternion(), s = new THREE.Vector3(), m = new THREE.Matrix4();
 const bez = (o, p0, p1, p2, t) => { const u = 1 - t; return o.set(u * u * p0.x + 2 * u * t * p1.x + t * t * p2.x, u * u * p0.y + 2 * u * t * p1.y + t * t * p2.y, u * u * p0.z + 2 * u * t * p1.z + t * t * p2.z); };
 
+const MAX = 180;                                            // 마디 수 상한
 export class Whip {
   constructor(id, lv = 0) {
     this.w = WHIP[id]; this.D = designOf(id); this.tier = tierOf(lv); this.g = new THREE.Group(); this.t = 0; this.hitT = -1; const c = this.w.color, D = this.D;
     const mk = f => { const B = new Builder(), extra = f?.(B, c, this.tier, this); const g = B.build(); if (extra && extra !== B) g.add(...[].concat(extra)); return g; };
     this.handle = mk(D.handle); this.tip = mk(D.tip);
     const B = new Builder(); D.seg(B, c, this.tier); const glow = !B.items.length;
-    this.rope = new THREE.InstancedMesh(glow ? Builder.merge(B.glows) : B.geometry(), glow ? MAT.glow : MAT.solid, D.n); this.rope.frustumCulled = false;
+    this.rope = new THREE.InstancedMesh(glow ? Builder.merge(B.glows) : B.geometry(), glow ? MAT.glow : MAT.solid, D.len ? MAX : D.n); this.rope.frustumCulled = false;
     this.g.add(this.handle, this.rope, this.tip); D.init?.(this);
     this.h = new THREE.Vector3(); this.c = new THREE.Vector3(); this.e = new THREE.Vector3(0, 1, 0);
   }
@@ -37,11 +38,12 @@ export class Whip {
   strike(at) { this.hitT = 0; this.D.hit(at, this.w, this.tier, this); }
   /* 손잡이 위치, 휘는 점, 끝 위치로 모양을 잡는다. size는 굵기 */
   shape(size = 1) {
-    const { D, h, c, e } = this, n = D.n;
+    const { D, h, c, e } = this; let n = D.n;
+    if (D.len) { let L = 0; a.copy(h); for (let i = 1; i <= 8; i++) { bez(b, h, c, e, i / 8); L += a.distanceTo(b); a.copy(b); } n = this.rope.count = Math.max(4, Math.min(MAX, Math.ceil(L / (D.len * Math.max(0.5, size) * D.thick)))); }
     for (let i = 0; i < n; i++) {
       const t0 = i / n, t1 = (i + 1) / n; bez(a, h, c, e, t0); bez(b, h, c, e, t1); this.ripple(a, t0, size); this.ripple(b, t1, size); D.bend?.(a, b, i, n, this, size);
       d.subVectors(b, a); const len = d.length() || 1e-3; q.setFromUnitVectors(UP, d.divideScalar(len)); if (D.twist) q.multiply(D.twist(i));
-      const k = size * D.thick * (D.taper === false ? 1 : 1.15 - 0.55 * t0); s.set(k, D.fixed ? k : len * (D.gap || 1.06), k);
+      const k = size * D.thick * (D.taper === false ? 1 : 1.15 - 0.55 * t0); s.set(k, len / (D.len || 1) * (D.gap || 1.06), k);
       this.rope.setMatrixAt(i, m.compose(a.add(b).multiplyScalar(0.5), q, s));
     }
     this.rope.instanceMatrix.needsUpdate = true;
