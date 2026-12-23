@@ -119,9 +119,10 @@ function watchSpeed(dt) {
 }
 let last = performance.now(), wall = Date.now(), uiT = 0;
 renderer.setAnimationLoop(now => {
-  watchSpeed((now - last) / 1000); const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  const real = (now - last) / 1000; watchSpeed(real); const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
   const gap = (Date.now() - wall) / 1000; wall = Date.now(); if (gap > 3) settle(gap);   // 탭이 숨겨졌거나 기기가 잠든 동안
-  for (const e of M.tick(S, dt)) onEvent(e);
+  /* 화면이 끊겨도 생산은 실제 시간만큼 한다. 3초가 넘으면 위에서 정산했다 */
+  for (let left = gap > 3 ? dt : Math.max(dt, Math.min(3, real)); left > 1e-6; left -= 0.1) for (const e of M.tick(S, Math.min(0.1, left))) onEvent(e);
   tickMaterials(dt); fx.update(dt); updateSwings(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); ui.badge('village', view === village ? 0 : Object.keys(S.rt.slack).length); }
   view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt); else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.charging() ? field.gauge() : null, field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
