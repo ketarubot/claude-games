@@ -4,6 +4,7 @@ import { bindInput } from './input.js';
 import * as village from './village.js';
 import * as field from './field.js';
 import * as M from './sim.js';
+import { BAL as B } from './balance.js';
 import * as ui from './ui.js';
 import * as store from './save.js';
 import * as fx from './fx.js';
@@ -97,9 +98,15 @@ function onEvent(e) {
 }
 
 if (!S.workers.length) ui.start('field');                   // 처음에는 잡을 이정우가 있는 들판에서 시작한다
-let last = performance.now(), uiT = 0;
+/* 게임을 닫았거나 탭을 숨긴 동안의 보상. 시계가 뒤로 갔으면 0으로 처리한다 */
+function settle(sec) {
+  const r = M.offline(S, sec); if (r.gain > 0 && r.sec >= 60) ui.welcome(r); else if (sec > 0 && sec < B.offline.min) M.gain(S, M.rate(S, true) * B.offline.rate * sec);
+  save();
+}
+let last = performance.now(), wall = Date.now(), uiT = 0;
 renderer.setAnimationLoop(now => {
   const dt = Math.min(0.1, Math.max(0, (now - last) / 1000)); last = now;
+  const gap = (Date.now() - wall) / 1000; wall = Date.now(); if (gap > 3) settle(gap);   // 탭이 숨겨졌거나 기기가 잠든 동안
   for (const e of M.tick(S, dt)) onEvent(e);
   tickMaterials(dt); fx.update(dt); updateSwings(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); ui.badge('village', view === village ? 0 : Object.keys(S.rt.slack).length); }
@@ -112,6 +119,7 @@ let warned = false;
 function save() { if (!store.save(S) && !warned) { warned = true; fx.toast('이 브라우저에서는 진행을 저장할 수 없어요'); } }
 setInterval(save, 10000);
 document.addEventListener('visibilitychange', () => { if (document.hidden) save(); }); addEventListener('pagehide', save);
+if (saved.savedAt != null) settle((Date.now() - saved.savedAt) / 1000);
 clearTimeout(window.bootTimer);
 
 if (new URLSearchParams(location.search).has('dev')) window.WJ = { fx, field, rebuild, village, S, M, ui };
