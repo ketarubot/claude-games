@@ -7,7 +7,7 @@
 /* ?mode=face | species&era=3 | eras&sp=axe | variants | poses | whips | buildings&era=0&id=farm,mine (성장 4단계) | residents (시대별 주민) | scenery (시대별 외곽 장식) */
 import { initRenderer, THREE, Builder, box } from '../js/gfx.js';
 import { BUILD } from '../js/buildings.js';
-import { residentGeo } from '../js/residents.js';
+import { residentGeo, rideModel } from '../js/residents.js';
 import { MAT } from '../js/gfx.js';
 import { kitOf } from '../js/scenery.js';
 import { palette } from '../js/palette.js';
@@ -42,7 +42,7 @@ if (mode === 'buildings') {
 if (mode === 'residents') { for (let e = 0; e < 8; e++) [null, ...D.SPECIES.filter(s => s.era === Math.min(e, 6)).map(s => s.id).filter((_, i) => i % 2 === 0).slice(0, 2)].forEach((sp, i) => { const g = residentGeo(sp, e), o = new THREE.Group(); let n = 0; for (const p in g) { const m = new THREE.Mesh(g[p], MAT.solid); if (p !== 'body') m.position.set(p === 'legL' ? -0.17 : 0.17, 0.6, 0); o.add(m); n += g[p].attributes.position.count / 3; } o.position.set((e % 4) * 5.4 + i * 1.7 - 10, e < 4 ? 3.2 : 0, 0); o.rotation.y = 0.35; scene.add(o); console.log('삼각형', e, sp, n); }); w = 23; h = 6.6; }
 /* 외곽 장식: 세로는 시대, 가로는 큰 건물, 집, 소품, 나무 */
 if (mode === 'scenery') {
-  for (let e = 0; e < 8; e++) { const k = kitOf(e), l = [...k.back, ...k.house, ...k.prop].map(x => x[0]).concat([...new Set(k.tree)]), c = palette(e), b = new Builder(); b.add(box(44, 0.1, 6), c.ground, [0, -0.06, 0]); l.forEach((f, i) => { b.at((i - 6) * 3.3, 0, 1); f(b, c, [0.3, (i * 0.37) % 1, (i * 0.61) % 1, 0.4], e); b.at(); }); const g = b.build(); g.position.set((e % 2 - 0.5) * 46, 0, (Math.floor(e / 2) - 1.5) * 12); scene.add(g); }
+  for (let e = 0; e < 8; e++) { const k = kitOf(e), l = [...k.back, ...k.house, ...k.prop].map(x => x[0]).concat([...new Set(k.tree)]), c = palette(e), b = new Builder(); b.add(box(44, 0.1, 6), c.ground, [0, -0.06, 0]); l.forEach((f, i) => { b.at((i - 6) * 3.3, 0, 1); f(b, c, [0.3, (i * 0.37) % 1, (i * 0.61) % 1, 0.4], e); b.at(); }); for (let i = 0; i < 2; i++) { const r = rideModel(e, i); r.position.set((e % 2 - 0.5) * 46 + 18 + i * 3 - (e === 5 || e === 4 ? 0 : 1), 0, (Math.floor(e / 2) - 1.5) * 12 + 2); scene.add(r); } const g = b.build(); g.position.set((e % 2 - 0.5) * 46, 0, (Math.floor(e / 2) - 1.5) * 12); scene.add(g); }
   w = 92; h = w * innerHeight / innerWidth;
 }
 const cam = new THREE.OrthographicCamera(-w / 2, w / 2, h - 0.2, -0.2, 0.1, 60); cam.position.set(0, 3, 20); cam.rotation.x = -0.13; cam.position.y = 2.6;
