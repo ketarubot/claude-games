@@ -36,7 +36,7 @@ export function drag(dx, dy) {
   goal = back = null; const k = 1 / pxUnit(); cam.x -= dx * k; cam.z -= dy * k / Math.sin(cam.pitch); hold();
 }
 /* 섬이 화면 밖으로 사라지지 않게 잡는다. 멀리서 볼수록 가운데로 모인다 */
-function hold() { const r = world * clamp(1.2 - cam.dist / cam.max, 0.1, 1); cam.x = clamp(cam.x, -r, r); cam.z = clamp(cam.z, -r, r + 2); }
+function hold() { const k = land.R * 0.92 * clamp(1.2 - cam.dist / cam.max, 0.1, 1) / Math.max(1e-6, Math.hypot(cam.x, cam.z)); if (k < 1) { cam.x *= k; cam.z *= k; } }
 export function zoom(f) { goal = back = null; cam.dist = clamp(cam.dist * f, cam.min, cam.max); hold(); }
 /* 새 터나 섬, 커진 건물을 잠깐 가까이 보여 준다. 패널이 가리지 않게 살짝 비켜 잡는다 */
 let back = null;                                            // 가까이 보기 전의 시점

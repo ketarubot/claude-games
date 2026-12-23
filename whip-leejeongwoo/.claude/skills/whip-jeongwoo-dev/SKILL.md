@@ -10,7 +10,7 @@ description: 이정우 문명 타이쿤(whip-leejeongwoo)에 이정우 종류, �
 ## 이정우 종류
 1. `docs/design/characters.md` 28종 표에 이름, 직업, 대표 소품을 적는다.
 2. `js/data.js`의 `SPECIES`에 추가한다. `id`는 저장에 쓰이므로 나중에 바꾸지 않는다.
-3. `js/jeongwoo.js`의 `PROPS`에 소품을 그린다. 안경과 광대를 가리지 않는다.
+3. `js/looks.js`의 `PROPS`에 소품을 그린다. 안경과 광대를 가리지 않는다.
 4. 모든 시대 옷차림 위에서 알아볼 수 있는지 확인한다.
 
 ## 채찍
@@ -27,8 +27,9 @@ description: 이정우 문명 타이쿤(whip-leejeongwoo)에 이정우 종류, �
 
 ## 시대
 1. `docs/design/progression.md`와 `characters.md` 옷차림 표를 고친다.
-2. `js/data.js`의 `ERAS`, `js/jeongwoo.js`의 `OUTFITS`, `js/village.js`의 시대 팔레트를 고친다.
-3. 이미 가진 이정우까지 모두 바뀌는지 확인한다.
+2. `js/data.js`의 `ERAS`, `js/looks.js`의 `OUTFITS`, `js/palette.js`의 도시 색을 고친다.
+3. `js/scenery.js`의 `KITS`에 마을(집, 뒤쪽 큰 건물, 소품, 나무)을, `js/residents.js`의 `RIDES`에 탈것을 더한다. 높은 건물은 `back`에만 넣는다. `tools/gallery.html?mode=scenery`와 `mode=residents`로 확인한다.
+4. 이미 가진 이정우까지 모두 바뀌는지 확인한다.
 
 ## 마무리
 `tasks.md`와 `changelog.md`를 갱신하고 `whip-jeongwoo-verify` 스킬로 검증한 뒤 커밋한다.
