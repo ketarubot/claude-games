@@ -113,3 +113,4 @@ table { width: 100%; border-collapse: collapse; margin: 8px 0; font-size: 12px; 
 @media (min-width: 701px) and (max-height: 500px) { #era { padding: 5px 7px 6px 10px; } }
 #era .btn { white-space: nowrap; }
 #back { position: absolute; left: 50%; top: 45%; transform: translate(-50%, -50%); width: min(320px, 88vw); padding: 18px; text-align: center; pointer-events: auto; border-width: 3px; z-index: 5; } #back .face { width: 96px; height: 96px; } #back h2 { font-size: 19px; margin: 8px 0; } #back p { font-size: 13px; margin: 0 0 8px; } #back .big { font-size: 22px; font-weight: 700; color: var(--ok); }
+#lt { display: flex; flex-direction: column; gap: 5px; align-items: flex-start; pointer-events: none !important; } #lt > * { pointer-events: auto; } #gear { min-height: 38px; width: 42px; padding: 0; font-size: 18px; }

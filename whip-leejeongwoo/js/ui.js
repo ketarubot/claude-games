@@ -13,7 +13,7 @@ const labels = {};
 export function init(state, actions) {
   S = state; act = actions;
   $('#ui').append(html(`<div id="top">
-    <div id="power" class="card"><div class="n"><span id="pw">0</span><small>문명력</small></div><div class="r" id="pr"></div></div>
+    <div id="lt"><div id="power" class="card"><div class="n"><span id="pw">0</span><small>문명력</small></div><div class="r" id="pr"></div></div><button class="btn" id="gear" data-a="settings" aria-label="설정">⚙️</button></div>
     <div id="era" class="card"><div class="t"><b id="en"></b><span id="ep"></span></div><div class="bar"><i id="eb"></i></div><button class="btn go" id="eg"></button></div>
   </div>`));
   $('#ui').append(html('<div id="combo" hidden><b></b><div class="bar"><i></i></div></div>'));
@@ -136,6 +136,15 @@ ACT.look = id => {
 };
 ACT.lookLv = n => { look.lv = +n; drawLook(); }; ACT.lookSwing = () => preview.swing(); ACT.lookClose = () => closeLook();
 export function closeLook() { if (!look) return; preview.hide(); look.el.remove(); look = null; act.onLookClose?.(); }
+/* ── 설정 ── */
+let resetAsk = false;
+ACT.settings = () => {
+  if (cur?.settings) return close(); closeLook(); resetAsk = false;
+  open('설정', () => resetAsk ? '<div class="ask"><b>정말 처음부터 다시 할까요?</b><p>이정우, 채찍, 도감, 문명력이 모두 사라져요. 되돌릴 수 없어요.</p><div class="row"><button class="btn go" data-a="resetYes">모두 지우기</button><button class="btn" data-a="resetNo">취소</button></div></div>'
+    : `<p class="dim">진행은 이 브라우저에 자동으로 저장돼요.</p><h3>기록</h3><p>낚아챈 이정우 ${S.stats.catches}명 · 깨운 횟수 ${S.stats.hits}번 · 최고 콤보 ${S.stats.bestCombo}</p><h3>처음부터</h3><button class="btn wide" data-a="reset">진행 초기화</button>`);
+  cur.settings = true;
+};
+ACT.reset = () => { resetAsk = true; }; ACT.resetNo = () => { resetAsk = false; }; ACT.resetYes = () => act.reset();
 /* ── 강화 ── */
 const line = (icon, name, desc, btn) => `<div class="wk"><span class="ic">${icon}</span><div class="i"><b>${name}</b><br>${desc}</div>${btn}</div>`;
 function openUpgrades() {

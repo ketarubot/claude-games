@@ -44,6 +44,7 @@ ui.init(S, {
   upWhip(id) { if (M.upWhip(S, id) && (S.whips[id] === 5 || S.whips[id] === 10)) fx.toast(S.whips[id] === 10 ? `${WHIP[id].name} 완성형!` : `${WHIP[id].name}의 능력이 세졌어요!`); },
   onLookClose() { view.scene.add(fx.group); },
   released(n, g) { village.syncWorkers(S); if (n) fx.toast(`${n}명이 집에 갔어요. 문명력 +${M.fmt(g)}`); },
+  reset() { store.wipe(); location.reload(); },
   train(id) { M.levelWorker(S, +id); },
   overseer() { M.buyOverseer(S); },
   auto() { M.autoAssign(S); village.syncWorkers(S); },
