@@ -24,6 +24,12 @@ export const capsule = (r, l, a = 8) => G(`p${r},${l},${a}`, () => new THREE.Cap
 export const torus = (R, r, a = 12, arc = Math.PI * 2, b = 6) => G(`t${R},${r},${a},${arc},${b}`, () => new THREE.TorusGeometry(R, r, b, a, arc));
 export const ico = (r, d = 0) => G(`i${r},${d}`, () => new THREE.IcosahedronGeometry(r, d));
 export const disc = (r, n = 20) => G(`o${r},${n}`, () => new THREE.CircleGeometry(r, n));
+/* 모서리가 둥근 섬. 윗면이 y=0, 두께 h */
+export const superPt = (a, rx, rz) => [Math.sign(Math.cos(a)) * Math.abs(Math.cos(a)) ** 0.5 * rx, Math.sign(Math.sin(a)) * Math.abs(Math.sin(a)) ** 0.5 * rz];
+export const slab = (rx, rz, h) => G(`l${rx},${rz},${h}`, () => {
+  const s = new THREE.Shape(); for (let i = 0; i < 72; i++) { const [x, z] = superPt(i / 72 * Math.PI * 2, rx, rz); i ? s.lineTo(x, z) : s.moveTo(x, z); }
+  return new THREE.ExtrudeGeometry(s, { depth: h, bevelEnabled: false }).rotateX(Math.PI / 2);
+});
 
 /* ── 재질 ── */
 export const MAT = {

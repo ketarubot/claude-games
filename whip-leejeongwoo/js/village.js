@@ -1,9 +1,9 @@
 /* 마을 장면 */
-import { THREE } from './gfx.js';
+import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, skyTexture, shadowsDirty } from './gfx.js';
+import { palette } from './palette.js';
 
 export const scene = new THREE.Scene();
 export const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 220);
-scene.background = new THREE.Color('#9fd6ef');
 const clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ── 카메라 ── */
@@ -34,4 +34,54 @@ export function update(dt) {
   camera.position.set(cam.x + (Math.random() - 0.5) * s, Math.sin(cam.pitch) * cam.dist, cam.z + Math.cos(cam.pitch) * cam.dist + (Math.random() - 0.5) * s);
   camera.lookAt(cam.x, 0, cam.z);
 }
-const box1 = new THREE.Mesh(new THREE.PlaneGeometry(80, 80).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#8fcf6a' })); scene.add(box1);
+
+/* ── 빛 ── */
+const hemi = new THREE.HemisphereLight('#ffffff', '#b59a78', 1.7);
+const sun = new THREE.DirectionalLight('#fff1d6', 2.1);
+sun.position.set(-16, 30, 14); sun.castShadow = true; sun.shadow.mapSize.set(2048, 2048); sun.shadow.bias = -0.0008; sun.shadow.normalBias = 0.05;
+Object.assign(sun.shadow.camera, { left: -32, right: 32, top: 32, bottom: -32, near: 1, far: 90 });
+scene.add(hemi, sun);
+
+/* ── 지형 ── */
+export const PLOT = { w: 9.4, d: 9 };
+/* 일터 i번 자리의 중심. 세로 화면은 2열, 가로 화면은 4열 */
+export function plotPos(i) {
+  const cols = portrait ? 2 : 4, rows = 8 / cols, c = i % cols, r = Math.floor(i / cols);
+  return [(c - (cols - 1) / 2) * 10.6, (r - (rows - 1) / 2) * 10.4];
+}
+let ground = null;
+const seeded = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
+export function buildGround(era) {
+  if (ground) disposeGroup(ground);
+  const c = palette(era), b = new Builder(), R = seeded(97 + era * 31), rx = portrait ? 13 : 24, rz = portrait ? 24 : 13.6;
+  b.add(slab(rx, rz, 0.9), c.ground).add(slab(rx * 0.985, rz * 0.98, 4), c.edge, [0, -0.9, 0]);
+  /* 길: 가운데를 지나고 일터 앞을 잇는다 */
+  const cols = portrait ? 2 : 4, rows = 8 / cols;
+  for (let r = 0; r < rows; r++) b.add(box(1, 0.04, 1), c.path, [0, 0.02, plotPos(r * cols)[1] + 4.6], [0, 0, 0], [(cols - 1) * 10.6 + 3, 1, 1.2]);
+  for (let k = 0; k < cols - 1; k++) b.add(box(1, 0.04, 1), c.path, [(plotPos(k)[0] + plotPos(k + 1)[0]) / 2, 0.025, 1.2], [0, 0, 0], [1.3, 1, (rows - 1) * 10.4 + 5]);
+  /* 가장자리 장식 */
+  const N = 54;
+  for (let i = 0; i < N; i++) {
+    const a = i / N * Math.PI * 2 + R() * 0.1, k = 0.93 + R() * 0.03, [x, z] = superPt(a, rx * k, rz * k), s = 0.7 + R() * 0.6;
+    if (i % 5 === 4) { b.add(ico(0.55), c.edge, [x, 0.25, z], [R() * 3, R() * 3, 0], [s * 1.2, s * 0.8, s]); continue; }
+    const kind = c.deco, big = z < 0 || Math.abs(x) > rx * 0.8 ? 1 : 0.6, h = s * big;
+    if (kind === 'cypress' || kind === 'pine') {
+      b.add(cyl(0.12, 0.16, 0.8, 6), c.trunk, [x, 0.4 * h, z], [0, 0, 0], h);
+      if (kind === 'pine') for (let j = 0; j < 3; j++) b.add(cone(0.95 - j * 0.24, 1.1, 7), c.leaf, [x, (1.1 + j * 0.62) * h, z], [0, j, 0], h);
+      else b.add(sph(0.5, 7, 6), c.leaf, [x, 1.8 * h, z], [0, 0, 0], [h * 0.9, h * 2.6, h * 0.9]);
+    } else if (kind === 'crater') {
+      if (i % 3) { b.add(cone(0.35, 1.7, 5), i % 2 ? c.leaf : c.trim, [x, 0.7 * h, z], [0.2 * (R() - 0.5), R() * 3, 0.3 * (R() - 0.5)], h); b.add(cone(0.22, 1, 5), c.roof, [x + 0.35 * h, 0.4 * h, z + 0.1], [0, 0, -0.35], h); }
+      else b.add(torus(0.7, 0.22, 10), c.edge, [x, 0, z], [Math.PI / 2, 0, 0], h);
+    } else if (kind === 'rock' && i % 3 === 0) {
+      b.add(cone(0.5, 1.9, 5), '#a59c8a', [x, 0.8 * h, z], [0, R() * 3, 0.12], h);
+    } else if ((kind === 'chimney' || kind === 'lamp') && i % 4 === 0) {
+      if (kind === 'chimney') { b.add(cyl(0.28, 0.42, 2.8, 8), c.wall, [x, 1.4 * h, z], [0, 0, 0], h); b.add(cyl(0.34, 0.34, 0.25, 8), c.roof, [x, 2.7 * h, z], [0, 0, 0], h); }
+      else { b.add(cyl(0.06, 0.09, 2.6, 6), '#59636e', [x, 1.3, z]); b.glow(sph(0.24, 8, 6), '#fff3b0', [x, 2.65, z]); }
+    } else {
+      b.add(cyl(0.13, 0.2, 1, 6), c.trunk, [x, 0.5 * h, z], [0, 0, 0], h);
+      b.add(ico(0.95), c.leaf, [x, 1.6 * h, z], [R() * 3, R() * 3, 0], h); b.add(ico(0.6), c.leaf, [x + 0.5 * h, 1.25 * h, z + 0.3 * h], [R() * 3, 0, 0], h);
+    }
+  }
+  ground = b.build({ shadow: true }); scene.add(ground);
+  scene.background = skyTexture(...c.sky); shadowsDirty();
+}

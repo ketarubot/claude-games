@@ -8,12 +8,12 @@ let renderer;
 try { renderer = initRenderer(canvas); }
 catch (e) { clearTimeout(window.bootTimer); window.showFail('이 브라우저에서 3D 화면을 켤 수 없어요. WebGL을 켜거나 다른 브라우저로 열어 주세요.'); throw e; }
 
-let view = village;
+let view = village, era = 0;
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, 2)); renderer.setSize(innerWidth, innerHeight, false);
-  village.resize(innerWidth, innerHeight);
+  if (village.resize(innerWidth, innerHeight)) village.buildGround(era);
 }
-addEventListener('resize', resize); resize();
+addEventListener('resize', resize); resize(); village.buildGround(era);
 bindInput(canvas, { tap: (x, y) => view.tap?.(x, y), drag: (x, y) => view.drag?.(x, y), zoom: f => view.zoom?.(f) });
 
 let last = performance.now();
