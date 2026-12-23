@@ -99,8 +99,10 @@ export function release() {
 function endThrow() { if (!T) return; const t = T; T = null; t.w.dispose(); t.got.forEach(g => g.o.j.dispose()); t.got.forEach(g => { const i = wilds.indexOf(g.o); if (i >= 0) wilds.splice(i, 1); }); if (t.got.length) cb.caught?.(t.got.map(g => g.r)); }
 function grab(o) { const r = M.catchWild(S, o.w); if (!r) return; o.held = true; o.j.icon(null); o.j.setPose('hit'); o.from = o.j.g.position.clone(); T.got.push({ o, r }); }
 function land() {
-  const { to } = T, o = near(to.x, to.z, T.first ? 1e9 : M.whipStats(S).radius * U); if (o) grab(o);
-  T.w.D.hit([to.x, 1, to.z], T.w.w, T.w.tier); cb.land?.(T.got.map(g => g.o));
+  const { to } = T, st = M.whipStats(S), R = st.radius * U, o = near(to.x, to.z, T.first ? 1e9 : R);
+  if (!o && st.bounce && !T.bounced) { const n = near(to.x, to.z, R * st.bounceRadius); if (n) { T.bounced = true; T.b0 = to.clone(); T.b1 = n; T.w.D.hit([to.x, 0.6, to.z], T.w.w, T.w.tier); cb.bounce?.(); return 'bounce'; } }
+  if (o) { grab(o); if (T.got.length && Math.random() < st.twin) { const n = near(to.x, to.z, R * 2.5); if (n) grab(n); } }
+  T.w.D.hit([to.x, 1, to.z], T.w.w, T.w.tier); cb.land?.(T.got.map(g => g.o)); return T.got.length ? 'grip' : 'back';
 }
 const HAND = new THREE.Vector3(1, 1.1, 1.2), ez = x => x * x * (3 - 2 * x), FLY = 0.42, GRIP = 0.22, PULL = 0.75, BACK = 0.4;
 function updateThrow(dt) {
@@ -109,7 +111,10 @@ function updateThrow(dt) {
   const next = (st) => { T.st = st; T.t = 0; };
   if (T.st === 'fly') {
     const k = Math.min(1, T.t / FLY), u = k * k; w.e.lerpVectors(HAND, to, u); w.e.y += Math.sin(u * Math.PI) * (1.6 + to.length() * 0.14); w.c.lerpVectors(HAND, to, u * 0.45); w.c.y += 1.5 + to.length() * 0.18 * (1 - u * 0.5);
-    if (k >= 1) { land(); next(T.got.length ? 'grip' : 'back'); }
+    if (k >= 1) next(land());
+  } else if (T.st === 'bounce') {                           // 고무 채찍: 통 튀어 한 번 더
+    const k = Math.min(1, T.t / 0.35), p = T.b1.j.g.position; to.set(T.b0.x + (p.x - T.b0.x) * k, 0.9, T.b0.z + (p.z - T.b0.z) * k); w.e.copy(to).y += Math.sin(k * Math.PI) * 2.6; w.c.lerpVectors(HAND, to, 0.5); w.c.y += 1.5 + Math.sin(k * Math.PI) * 2;
+    if (k >= 1) next(land());
   } else if (T.st === 'grip') { w.e.copy(to).y += Math.sin(T.t * 60) * 0.05; w.c.lerpVectors(HAND, to, 0.5); w.c.y += 0.6; if (T.t >= GRIP) next('pull'); }
   else {
     const pull = T.st === 'pull', k = Math.min(1, T.t / (pull ? PULL : BACK)), u = ez(k);

@@ -170,3 +170,9 @@ export function unitAt(x, y) {
   }
   return best;
 }
+/* 체인 채찍: 근처에서 딴짓하는 가장 가까운 한 명 */
+export function slackerNear(u, range, S) {
+  let b = null, bd = range; const p = u.j.g.position;
+  for (const o of units.values()) { if (o === u || o.walk || !S.rt.slack[o.id]) continue; const d = Math.hypot(o.j.g.position.x - p.x, o.j.g.position.z - p.z); if (d < bd) { bd = d; b = o; } }
+  return b;
+}

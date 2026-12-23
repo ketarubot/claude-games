@@ -47,7 +47,8 @@ addEventListener('keydown', e => { if (view !== field || ui.isOpen()) return; if
 addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' && view === field) { e.preventDefault(); field.release(); } });
 addEventListener('blur', () => { field.cancel(); for (const k in keys) keys[k] = false; });
 field.setCallbacks({
-  land(got) { if (!got.length) fx.floatText('빈손!', field.landScreen()); },
+  bounce() { fx.floatText('튕겼다!', field.landScreen(), 'big'); },
+  land(got) { if (!got.length) fx.floatText('빈손!', field.landScreen()); else if (got.length > 1) fx.floatText('한 번에 2명!', field.landScreen(), 'big'); },
   caught(list) {
     ui.catchCards(list);
     const { w } = list.reduce((a, b) => (b.w.size - a.w.size || b.w.grade - a.w.grade) > 0 ? b : a), col = GRADE_COLORS[w.grade];
@@ -62,7 +63,13 @@ const pick = a => a[Math.floor(Math.random() * a.length)];
 function crack(u) {
   const r = M.whipHit(S, u.id); if (!r) return;
   const p = u.j.g.position, k = u.j.scale;
-  swing(village.scene, S.whip, S.whips[S.whip], [p.x, p.y + 1.5 * k, p.z + 0.3 * k], () => react(u, r), 0.8 + k * 0.25);
+  swing(village.scene, S.whip, S.whips[S.whip], [p.x, p.y + 1.5 * k, p.z + 0.3 * k], () => { react(u, r); if (r.ok) chainNext(u); }, 0.8 + k * 0.25);
+}
+/* 체인 채찍은 맞은 이정우에게서 한 번 더 뻗어 나간다 */
+function chainNext(u) {
+  const st = M.whipStats(S), n = st.chain && village.slackerNear(u, st.chainRange, S); if (!n) return;
+  const r = M.whipHit(S, n.id); if (!r) return; const p = n.j.g.position, k = n.j.scale;
+  swing(village.scene, S.whip, S.whips[S.whip], [p.x, p.y + 1.5 * k, p.z + 0.3 * k], () => react(n, r), 0.7 + k * 0.2);
 }
 function react(u, r) {
   const at = village.headAt(u.id);

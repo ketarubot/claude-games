@@ -67,7 +67,8 @@ export function marks() { document.querySelectorAll('.tab').forEach(b => b.class
 const pc = v => `${Math.round(v * 1000) / 10}%`;
 function abilityText(id) {
   const w = M.whipStats(S, id);
-  return { leather: `게이지가 ${pc(w.gaugeTime / B.gaugeTime - 1)} 느려져서 맞히기 쉬워요`, straw: `잡는 범위가 ${pc(w.radius / B.catchRadius - 1)} 넓어져요`, bronze: `딴짓 보너스가 ${pc(B.whip.bronze * w.k)} 더 붙어요`, silk: `잘못 때려도 삐지는 시간이 ${pc(1 - w.sulkMul)} 짧아요`, vine: '기본 채찍이에요' }[id] || WHIP[id].ability;
+  return { leather: `게이지가 ${pc(w.gaugeTime / B.gaugeTime - 1)} 느려져서 맞히기 쉬워요`, straw: `잡는 범위가 ${pc(w.radius / B.catchRadius - 1)} 넓어져요`, bronze: `딴짓 보너스가 ${pc(B.whip.bronze * w.k)} 더 붙어요`, silk: `잘못 때려도 삐지는 시간이 ${pc(1 - w.sulkMul)} 짧아요`, chain: `${w.chainRange.toFixed(0)}m 안에서 딴짓하는 1명도 깨워요`, rubber: `빈손이면 튕겨서 ${pc(w.bounceRadius)} 범위에서 다시 잡아요`, neon: `명중 후 빨라지는 시간이 ${pc(w.boostMul - 1)} 길어져요`, laser: `새로 나타나는 이정우의 색 변이 확률 ×${w.colorMul}`, blackhole: `크기 변이 확률 ×${w.sizeMul}, ${pc(w.twin)} 확률로 2명을 낚아요`,
+    vine: '기본 채찍이에요' }[id] || WHIP[id].ability;
 }
 /* 강화 단계 막대. 블랙홀은 10단계를 넘으면 숫자만 오른다 */
 const stars = (id, lv) => `<span class="st">${Array.from({ length: B.whip.max }, (_, i) => `<i class="${i < lv ? 'f' : ''} ${i === 4 || i === 9 ? 'k' : ''}"></i>`).join('')}</span>${lv < 5 ? '<small class="dim">+5에서 능력 강화</small>' : lv < 10 ? '<small class="dim">+10에서 완성형</small>' : id === 'blackhole' ? '<small class="dim">끝없이 강화할 수 있어요</small>' : ''}`;
