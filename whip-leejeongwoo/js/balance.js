@@ -1,0 +1,56 @@
+/* 이정우 문명 타이쿤 — 모든 수치의 원본. 의도와 기준은 docs/design/balance.md */
+export const BAL = {
+  max: 1e300,                                   // 이 이상 커지지 않게 막는다
+  start: 0,
+
+  /* 이정우 한 명의 초당 생산량 = base × genGrowth^gen × 등급 × 색 × 크기 × 레벨 */
+  worker: {
+    base: 1, genGrowth: 6,
+    grade: [1, 1.8, 3.2, 6, 12],
+    color: { none: 1, gold: 2, diamond: 4, rainbow: 8 },
+    size: [1, 2, 4, 10, 30],
+    perLv: 0.15, lvCostSec: 35, lvCostGrowth: 1.32,
+    match: 2,                                   // 직업이 맞을 때
+    releaseSec: 8,                              // 집에 보낼 때 받는 생산 시간
+  },
+  bag: 40,
+
+  /* 낚아채기 */
+  gradeByZone: [[80, 18, 2, 0, 0], [55, 35, 9, 1, 0], [30, 42, 22, 5.5, 0.5], [12, 35, 35, 15, 3], [5, 20, 38, 27, 10]],
+  zoneFrom: [0, 11, 22, 38, 60], fieldEnd: 100,
+  colorChance: { gold: 0.05, diamond: 0.012, rainbow: 0.002 },
+  sizeChance: [0, 0.10, 0.04, 0.009, 0.001],
+  spawnGen: { now: 0.7, prev: 0.22 },           // 나머지는 더 옛날
+  throwMin: 0.3, catchRadius: 3.4, gaugeTime: 1.15,
+
+  /* 시대 발전 비용: 앞쪽은 표, 은하 단계는 배율로 이어 간다 */
+  eraCost: [600, 9e3, 1.1e5, 1.3e6, 1.4e7, 1.4e8, 1.2e9], galaxyCostGrowth: 6.6,
+
+  wp: {
+    perLv: 0.2, seats: 3,
+    lvBase: 25, lvGrowth: 1.5, seatBase: 120, seatGrowth: 5, eraMul: 6.5,   // eraMul^해금 시대
+    baseMul: { mine: 1.4 }, slackW: { mine: 1.8 },
+  },
+  /* 고유 효과 = 힘(q) × per, cap까지. q는 배치한 이정우 등급과 일터 레벨에서 나온다 */
+  fxGrade: [0.6, 0.8, 1, 1.3, 1.7], fxLvHalf: 10,
+  fx: {
+    farm: { per: 0.2, cap: 0.5 }, workshop: { per: 0.07, cap: 0.2 }, fishing: { per: 4, cap: 10, every: 45 }, plaza: { per: 0.2, cap: 0.5 },
+    lab: { per: 0.08, cap: 0.2 }, stage: { per: 1, cap: 3 }, observatory: { per: 0.35, cap: 1 },
+  },
+
+  slack: {
+    out: 0.25, every: [4, 7], self: [25, 40], maxBase: 1, perWorkers: 6, max: 4,
+    hitSec: 2, comboStep: 0.1, comboMax: 15, comboTime: 9, sulk: 5, sulkOut: 0.4, boost: 5, boostMul: 1.5,
+  },
+  overseer: { max: 10, from: 22, per: 1.7, bonus: 0.25, cost: 400, growth: 5 },
+
+  /* 채찍: 길이 = len × lenGrowth^순서 × (1 + perLv × 강화) */
+  whip: {
+    len: 12, lenGrowth: 1.25, perLv: 0.035, bonus: 0.15, bonusPerLv: 0.03, max: 10,
+    price: [0, 90, 1.6e3, 2e4, 2.2e5, 2.2e6, 6e6, 2.6e7, 2.2e8, 2.4e9],
+    upBase: 18, upFrac: 0.1, upGrowth: 1.38,
+    gauge: 0.25, radius: 0.3, bronze: 0.25, sulk: 0.3, boost: 0.5, color: 0.5, size: 0.5, twin: 0.08,   // ×(1, 1.5, 2) 강화 단계
+  },
+  dex: 0.01,
+  offline: { rate: 0.6, capSec: 8 * 3600, min: 30 },
+};
