@@ -6,6 +6,7 @@ import { SIZE_SCALE, SLACKS } from './data.js';
 import { Jeongwoo, SPARK } from './jeongwoo.js';
 import { placed, workerById, lotCount, cityLevel, nextExpand, stageOf } from './sim.js';
 import { drawScenery, seeded } from './scenery.js';
+import * as residents from './residents.js';
 import { sparkle } from './field.js';
 import { burst } from './fx.js';
 
@@ -51,7 +52,7 @@ export const view = cam;
 
 export function update(dt, S) {
   if (goal) { const k = 1 - Math.exp(-dt * 3.5); let far = 0; for (const n in goal) { const v = goal[n] - cam[n]; cam[n] += v * k; far = Math.max(far, Math.abs(v)); } if (far < 0.02) goal = null; }
-  Jeongwoo.iconSize = clamp(cam.dist * (portrait ? 0.032 : 0.032), 1.2, 2.7); updateUnits(dt, S); updatePops(dt);
+  Jeongwoo.iconSize = clamp(cam.dist * (portrait ? 0.032 : 0.032), 1.2, 2.7); updateUnits(dt, S); updatePops(dt); residents.update(dt);
   shakeV.t = Math.max(0, shakeV.t - dt); const s = shakeV.t > 0 ? shakeV.p * shakeV.t / 0.35 : 0;
   camera.position.set(cam.x + (Math.random() - 0.5) * s, Math.sin(cam.pitch) * cam.dist, cam.z + Math.cos(cam.pitch) * cam.dist + (Math.random() - 0.5) * s);
   camera.lookAt(cam.x, 0, cam.z);
@@ -74,14 +75,14 @@ export const plotPos = n => GRID[n];
 const HALL_CELLS = [[-CW / 2, 0], [CW / 2, 0]];
 /* 둥근 길과 섬의 반지름. 열린 터와 다음 터가 늘 안에 들어가고, 확장할 때마다 커진다 */
 const REACH = GRID.map(([x, z]) => Math.hypot(Math.abs(x) + CW / 2, Math.abs(z) + CD / 2));
-const ringOf = n => Math.max(...REACH.slice(0, Math.min(REACH.length, n + 1))) + 1, radiusOf = n => ringOf(n) + 6.4 + n * 0.22;
+const ringOf = n => Math.max(...REACH.slice(0, Math.min(REACH.length, n + 1))) + 1.4, radiusOf = n => ringOf(n) + 6.4 + n * 0.22;
 /* 길: 줄마다 둥근 길까지 뻗는 앞길, 열린 칸 양옆의 골목, 섬을 도는 둥근 길. 그리기, 장식 피하기, 주민이 걷는 데 함께 쓴다 */
 let land = null;
 function plan(S) {
   const n = lotCount(S), open = GRID.slice(0, n), cells = [...HALL_CELLS, ...open], ring = ringOf(n), R = radiusOf(n), hs = new Set(), vs = new Map();
   for (const [x, z] of cells) { hs.add(z + STREET).add(z - CD + STREET); for (const s of [-1, 1]) { const X = x + s * CW / 2; if (X || z) vs.set(`${X.toFixed(1)}|${z}`, { x: X, z0: z - CD + STREET, z1: z + STREET }); } }
   const next = nextSpot(S), rows = [...hs].sort((a, b) => a - b).map(z => ({ z, x: Math.sqrt(ring * ring - z * z) })), alleys = [...vs.values()];
-  const free = (x, z, r) => !(Math.abs(Math.hypot(x, z) - ring) < 0.8 + r || rows.some(h => Math.abs(z - h.z) < 0.7 + r && Math.abs(x) < h.x + r) || alleys.some(v => Math.abs(x - v.x) < 0.7 + r && z > v.z0 - r && z < v.z1 + r)
+  const free = (x, z, r) => !(Math.abs(Math.hypot(x, z) - ring) < 1.15 + r || rows.some(h => Math.abs(z - h.z) < 0.7 + r && Math.abs(x) < h.x + r) || alleys.some(v => Math.abs(x - v.x) < 0.7 + r && z > v.z0 - r && z < v.z1 + r)
     || cells.some(([cx, cz]) => Math.abs(x - cx) < 4.7 + r && z > cz - 4.7 - r && z < cz + 4.2 + r) || (next && Math.hypot(x - next[0], z - next[1]) < 3.9 + r));
   /* 카메라가 앞에서 내려다보므로 높이 h는 뒤로 0.76h만큼 가린다 */
   const room = (x, z, w) => { let h = 9; for (const [cx, cz] of next ? [...cells, next] : cells) if (Math.abs(x - cx) < 4.7 + w && z > cz) h = Math.min(h, (z - cz - 3.2) / 0.76); return h; };
@@ -113,11 +114,11 @@ export function buildGround(S, now = true) {
   area = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: (x1 - x0) / 2 + 7, d: (z1 - z0) / 2 + 9 }; world = R + (isles ? 11 : 1); fit(now);
   /* 땅과 길. 얇은 원판을 겹쳐 둥근 길을 만든다 */
   const disc = (r, top, h, color, k = 1) => b.add(cyl(1, k, 1, 96), color, [0, top - h / 2, 0], [0, 0, 0], [r, h, r]);
-  disc(R, 0, 0.9, c.ground); disc(R * 0.985, -0.9, 2.2, c.edge, 0.93); disc(R * 0.9, -3.1, 2.6, c.edge, 0.72); disc(ring + 0.75, 0.02, 0.02, c.path); disc(ring - 0.75, 0.035, 0.02, c.ground);
+  disc(R, 0, 0.9, c.ground); disc(R * 0.985, -0.9, 2.2, c.edge, 0.93); disc(R * 0.9, -3.1, 2.6, c.edge, 0.72); disc(ring + 1.1, 0.02, 0.02, c.path); disc(ring - 1.1, 0.035, 0.02, c.ground);
   for (const h of L.rows) b.add(box(1, 0.02, 1), c.path, [0, 0.042, h.z], [0, 0, 0], [h.x * 2, 1, 1.2]);
   for (const v of L.alleys) b.add(box(1, 0.02, 1), c.path, [v.x, 0.041, (v.z0 + v.z1) / 2], [0, 0, 0], [1.2, 1, v.z1 - v.z0]);
   drawScenery(b, c, era, cityLevel(S), L); const rnd = seeded(97); for (let i = 0; i < isles; i++) isle(b, c, era, rnd, i);
-  ground = b.build({ shadow: true }); scene.add(ground);
+  ground = b.build({ shadow: true }); scene.add(ground, residents.group); residents.setTown(era, cityLevel(S), L);
   setSky(scene, ...c.sky); shadowsDirty();
 }
 

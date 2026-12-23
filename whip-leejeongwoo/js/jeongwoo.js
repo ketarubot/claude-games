@@ -10,7 +10,7 @@ export const PIVOT = { torso: [0, 0.62, 0], head: [0, 1.34, 0], armL: [-0.4, 1.2
 const PARTS = Object.keys(PIVOT);
 
 /* 반뿔테: 위는 굵은 검은 테, 아래는 가는 금속 테 */
-function glassesGeo() {
+export function glassesGeo() {
   const b = new Builder();
   for (const s of [-1, 1]) {
     b.add(torus(0.145, 0.034, 10, Math.PI), INK, [s * 0.18, 0, 0], [0, s * 0.12, 0], [1.08, 0.92, 1]);

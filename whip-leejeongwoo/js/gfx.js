@@ -46,7 +46,7 @@ export class Builder {
   constructor(tint) { this.items = []; this.glows = []; this.tint = tint; this.base = null; }
   /* 이후에 그리는 것을 (x, y, z)로 옮기고 y축으로 돌리고 키운다. 인자 없이 부르면 원래대로 */
   at(x, y, z, ry = 0, k = 1) { this.base = x === undefined ? null : new THREE.Matrix4().compose(new THREE.Vector3(x, y, z), new THREE.Quaternion().setFromAxisAngle(new THREE.Vector3(0, 1, 0), ry), new THREE.Vector3(k, k, k)); return this; }
-  /* p 위치, r 회전(라디안), s 크기(숫자 또는 배열) */
+  /* p 위치, r 회전(라디안), s 크기(숫자 또는 배열). color가 null이면 도형에 칠해진 색을 그대로 쓴다 */
   add(geo, color, p = [0, 0, 0], r = [0, 0, 0], s = 1, raw = false) {
     const m = new THREE.Matrix4().compose(new THREE.Vector3(...p), new THREE.Quaternion().setFromEuler(new THREE.Euler(...r)), Array.isArray(s) ? new THREE.Vector3(...s) : new THREE.Vector3(s, s, s));
     if (this.base) m.premultiply(this.base);
@@ -57,11 +57,11 @@ export class Builder {
     let n = 0; for (const it of items) n += it.geo.attributes.position.count;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
     for (const { geo, color, m, raw } of items) {
-      const p = geo.attributes.position, q = geo.attributes.normal; _n.getNormalMatrix(m); _t.set(color); const flip = m.determinant() < 0;
+      const p = geo.attributes.position, q = geo.attributes.normal; _n.getNormalMatrix(m); const own = color === null && geo.attributes.color; if (!own) _t.set(color); const flip = m.determinant() < 0;
       for (let i = 0; i < p.count; i++) {
         const j = flip ? i - i % 3 + (2 - i % 3) : i, k = (o + i) * 3;
         _v.fromBufferAttribute(p, j).applyMatrix4(m); P[k] = _v.x; P[k + 1] = _v.y; P[k + 2] = _v.z;
-        _c.copy(_t); if (tint && !raw) tint(_c, _v);
+        if (own) _c.fromBufferAttribute(own, j); else _c.copy(_t); if (tint && !raw) tint(_c, _v);
         C[k] = _c.r; C[k + 1] = _c.g; C[k + 2] = _c.b;
         _v.fromBufferAttribute(q, j).applyMatrix3(_n).normalize(); N[k] = _v.x; N[k + 1] = _v.y; N[k + 2] = _v.z;
       }

@@ -45,7 +45,7 @@ function apartment(b, c, q) {
 }
 /* 둥근 길가의 가로수와 가로등 */
 function avenue(b, c, L) {
-  const r = L.ring + 1.35, n = Math.round(r * 1.1); for (let i = 0; i < n; i++) { const a = i / n * PI * 2; b.at(Math.cos(a) * r, 0, Math.sin(a) * r, -a, 0.72); if (i % 3) broad(b, c, [0, 0, 0.3, (i % 7) / 7]); else b.add(cyl(0.05, 0.08, 2.6, 6), '#59636e', [0, 1.3, 0]).add(box(0.8, 0.06, 0.08), '#59636e', [-0.35, 2.6, 0]).glow(sph(0.18, 8, 6), '#fff3b0', [-0.7, 2.5, 0]); }
+  const r = L.ring + 1.75, n = Math.round(r * 1.1); for (let i = 0; i < n; i++) { const a = i / n * PI * 2; b.at(Math.cos(a) * r, 0, Math.sin(a) * r, -a, 0.72); if (i % 3) broad(b, c, [0, 0, 0.3, (i % 7) / 7]); else b.add(cyl(0.05, 0.08, 2.6, 6), '#59636e', [0, 1.3, 0]).add(box(0.8, 0.06, 0.08), '#59636e', [-0.35, 2.6, 0]).glow(sph(0.18, 8, 6), '#fff3b0', [-0.7, 2.5, 0]); }
   b.at();
 }
 /* 자동차. 앞은 +x */
@@ -58,7 +58,7 @@ function greenhouse(b, c, q) {
   for (const [x, z, k] of [[0, 0, 1], [0.45, 0.25, 0.6], [-0.45, 0.2, 0.65]]) b.add(cyl(0.06, 0.08, 0.5, 5), '#80603f', [x, 0.45 * k + 0.1, z], [0, 0, 0], k).add(ico(0.36), '#58c46a', [x, 0.88 * k, z], [q[1] * 5, 0, 0], k);
 }
 /* 둥근 길을 따라 켜진 유도등 */
-function beacons(b, c, L) { const r = L.ring + 1.2, n = Math.round(r * 0.8); for (let i = 0; i < n; i++) { const a = i / n * PI * 2; b.add(cyl(0.07, 0.1, 0.4, 6), c.trunk, [Math.cos(a) * r, 0.2, Math.sin(a) * r]).glow(sph(0.13, 7, 5), c.trim, [Math.cos(a) * r, 0.48, Math.sin(a) * r]); } }
+function beacons(b, c, L) { const r = L.ring + 1.6, n = Math.round(r * 0.8); for (let i = 0; i < n; i++) { const a = i / n * PI * 2; b.add(cyl(0.07, 0.1, 0.4, 6), c.trunk, [Math.cos(a) * r, 0.2, Math.sin(a) * r]).glow(sph(0.13, 7, 5), c.trim, [Math.cos(a) * r, 0.48, Math.sin(a) * r]); } }
 /* 줄무늬 천막 가게 */
 function tent(b, c, q, colors) {
   const m = pickOf(colors, q[2]); for (const s of [-1, 1]) for (const e of [-1, 1]) b.add(cyl(0.04, 0.05, 1.3, 5), c.trunk, [s * 0.7, 0.6, e * 0.4]);
