@@ -41,7 +41,7 @@ export const MAT = {
 };
 
 /* 여러 도형을 정점 색 하나의 지오메트리로 합친다. 그리기 호출이 크게 줄어든다 */
-const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _c = new THREE.Color(), _n = new THREE.Matrix3();
+const _m = new THREE.Matrix4(), _q = new THREE.Quaternion(), _e = new THREE.Euler(), _v = new THREE.Vector3(), _c = new THREE.Color(), _t = new THREE.Color(), _n = new THREE.Matrix3();
 export class Builder {
   constructor(tint) { this.items = []; this.glows = []; this.tint = tint; }
   /* p 위치, r 회전(라디안), s 크기(숫자 또는 배열) */
@@ -54,11 +54,11 @@ export class Builder {
     let n = 0; for (const it of items) n += it.geo.attributes.position.count;
     const P = new Float32Array(n * 3), N = new Float32Array(n * 3), C = new Float32Array(n * 3); let o = 0;
     for (const { geo, color, m, raw } of items) {
-      const p = geo.attributes.position, q = geo.attributes.normal; _n.getNormalMatrix(m); const flip = m.determinant() < 0;
+      const p = geo.attributes.position, q = geo.attributes.normal; _n.getNormalMatrix(m); _t.set(color); const flip = m.determinant() < 0;
       for (let i = 0; i < p.count; i++) {
         const j = flip ? i - i % 3 + (2 - i % 3) : i, k = (o + i) * 3;
         _v.fromBufferAttribute(p, j).applyMatrix4(m); P[k] = _v.x; P[k + 1] = _v.y; P[k + 2] = _v.z;
-        _c.set(color); if (tint && !raw) tint(_c, _v);
+        _c.copy(_t); if (tint && !raw) tint(_c, _v);
         C[k] = _c.r; C[k + 1] = _c.g; C[k + 2] = _c.b;
         _v.fromBufferAttribute(q, j).applyMatrix3(_n).normalize(); N[k] = _v.x; N[k + 1] = _v.y; N[k + 2] = _v.z;
       }

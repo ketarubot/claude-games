@@ -27,7 +27,7 @@ let sharp = 2;                                              // 화면 선명도 
 function resize() {
   renderer.setPixelRatio(Math.min(devicePixelRatio, sharp)); renderer.setSize(innerWidth, innerHeight, false);
   field.resize(innerWidth, innerHeight);
-  if (village.resize(innerWidth, innerHeight)) rebuild();
+  village.resize(innerWidth, innerHeight);
 }
 addEventListener('resize', resize); resize(); rebuild();
 bindInput(canvas, { tap: (x, y) => view.tap?.(x, y), drag: (x, y) => view.drag?.(x, y), zoom: f => view.zoom?.(f) });

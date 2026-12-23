@@ -1,40 +1,41 @@
 /* 도시 장면 */
-import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, setSky, shadowsDirty } from './gfx.js';
+import { THREE, Builder, box, sph, cyl, cone, slab, disposeGroup, setSky, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
 import { BUILD, SEAT_X, SEAT_Z, hall, cityHall, nextSign, emptyLot } from './buildings.js';
 import { SIZE_SCALE, SLACKS } from './data.js';
 import { Jeongwoo, SPARK } from './jeongwoo.js';
 import { placed, workerById, lotCount, cityLevel, nextExpand, stageOf } from './sim.js';
+import { drawScenery, seeded } from './scenery.js';
 import { sparkle } from './field.js';
 import { burst } from './fx.js';
 
 export const scene = new THREE.Scene();
-export const camera = new THREE.PerspectiveCamera(36, 1, 0.5, 400);
+export const camera = new THREE.PerspectiveCamera(36, 1, 1, 900);
 const PI = Math.PI, clamp = (v, a, b) => Math.max(a, Math.min(b, v));
 
 /* ── 카메라 ── */
 const cam = { x: 0, z: 0, dist: 40, min: 14, max: 70, pitch: 0.92, vh: 1 }, HALF = Math.tan(camera.fov * Math.PI / 360);
-export let portrait = false;
-let area = null, goal = null;                               // 열린 땅의 범위, 카메라가 옮겨 갈 곳
+let portrait = false;                                       // 세로 화면이면 아래쪽 창을 피해 잡는다
+let area = null, world = 0, goal = null;                    // 열린 터의 범위, 섬 전체의 반지름, 카메라가 옮겨 갈 곳
 export function resize(w, h) {
-  const was = portrait; portrait = w / h < 0.9;
+  portrait = w / h < 0.9;
   camera.aspect = w / h; camera.updateProjectionMatrix(); cam.vh = h;
-  if (area) fit(true); return was !== portrait;
+  if (area) fit(true);
 }
 /* 도시 전체가 보이는 거리. 이정우를 누르기 어려울 만큼 작아지면 거기서 멈추고 나머지는 끌어서 본다 */
 const MIN_PX = 11;                                          // 땅 1칸이 화면에서 차지하는 최소 픽셀
 function fit(now) {
-  const { x, z, w, d } = area, near = Math.min(d, 16) * Math.cos(cam.pitch) * 0.5, full = Math.max(w / (HALF * camera.aspect), d * Math.sin(cam.pitch) / (HALF * (1 - 110 / cam.vh))) + near + 2;   // 앞줄은 더 크게 보이고, 아래쪽은 탭이 가린다
-  cam.full = Math.min(full, cam.vh / (2 * HALF * MIN_PX)); cam.max = full * 1.15; goal = home();
+  const { w, d } = area, far = (w, d) => Math.max(w / (HALF * camera.aspect), d * Math.sin(cam.pitch) / (HALF * (1 - 110 / cam.vh))) + Math.min(d, 16) * Math.cos(cam.pitch) * 0.5 + 2, full = far(w, d);   // 앞줄은 더 크게 보이고, 아래쪽은 탭이 가린다
+  cam.full = Math.min(full, cam.vh / (2 * HALF * MIN_PX)); cam.max = Math.max(cam.full, far(world, world)) * 1.04; goal = home();
   if (now) { Object.assign(cam, goal); goal = null; } back = null;
-  const s = Math.max(w, d) + 5; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s }); sun.shadow.camera.updateProjectionMatrix();
+  const s = world + 2; Object.assign(sun.shadow.camera, { left: -s, right: s, top: s, bottom: -s }); sun.shadow.camera.updateProjectionMatrix();
 }
 const pxUnit = () => cam.vh / (2 * cam.dist * HALF);
 export function drag(dx, dy) {
   goal = back = null; const k = 1 / pxUnit(); cam.x -= dx * k; cam.z -= dy * k / Math.sin(cam.pitch); hold();
 }
-/* 도시가 화면 밖으로 사라지지 않게 잡는다. 멀리서 볼수록 가운데로 모인다 */
-function hold() { const { x, z, w, d } = area, r = clamp(1.3 - cam.dist / cam.max, 0.1, 1); cam.x = clamp(cam.x, x - w * r, x + w * r); cam.z = clamp(cam.z, z - d * r, z + d * r + 2); }
+/* 섬이 화면 밖으로 사라지지 않게 잡는다. 멀리서 볼수록 가운데로 모인다 */
+function hold() { const r = world * clamp(1.2 - cam.dist / cam.max, 0.1, 1); cam.x = clamp(cam.x, -r, r); cam.z = clamp(cam.z, -r, r + 2); }
 export function zoom(f) { goal = back = null; cam.dist = clamp(cam.dist * f, cam.min, cam.max); hold(); }
 /* 새 터나 섬, 커진 건물을 잠깐 가까이 보여 준다. 패널이 가리지 않게 살짝 비켜 잡는다 */
 let back = null;                                            // 가까이 보기 전의 시점
@@ -63,29 +64,40 @@ sun.position.set(-24, 45, 21); sun.castShadow = true; sun.shadow.mapSize.set(204
 Object.assign(sun.shadow.camera, { near: 1, far: 130 });
 scene.add(hemi, sun);
 
-/* ── 지형: 열린 칸마다 둥근 땅을 하나씩 이어 붙여 도시가 터 단위로 자란다 ── */
+/* ── 지형: 회관을 중심으로 한 원형 섬 ── */
 export const PLOT = { w: 9.4, d: 9 };
-const CW = 10.6, CD = 10.4;
-/* 가운데 두 칸은 도시 회관. 나머지 칸을 가까운 순서로 번호 매긴다. 같은 거리면 앞쪽, 왼쪽이 먼저다 */
-const grid = (cols, rows) => {
-  const l = []; for (let r = 0; r < rows; r++) for (let c = 0; c < cols; c++) { const x = (c - (cols - 1) / 2) * CW, z = (r - (rows - 1) / 2) * CD; if (Math.abs(x) + Math.abs(z) > 6) l.push([x, z]); }
-  return l.sort((a, b) => Math.round(Math.hypot(...a) - Math.hypot(...b)) || b[1] - a[1] || a[0] - b[0]);
-};
-const TALL = grid(3, 6), WIDE = grid(6, 3);
-export const plotPos = n => (portrait ? TALL : WIDE)[n];
-const hallCells = () => portrait ? [[0, -CD / 2], [0, CD / 2]] : [[-CW / 2, 0], [CW / 2, 0]];
+const CW = 10.6, CD = 10.4, STREET = 4.75;                  // 칸의 크기, 칸 가운데에서 앞길까지
+/* 3·4·4·4·3칸 다섯 줄. 가운데 두 칸은 도시 회관이고 나머지는 가까운 순서로 번호 매긴다. 같은 거리면 앞쪽, 왼쪽이 먼저다 */
+const GRID = [3, 4, 4, 4, 3].flatMap((n, r) => Array.from({ length: n }, (_, i) => [(i - (n - 1) / 2) * CW, (r - 2) * CD])).filter(([x, z]) => Math.abs(x) + Math.abs(z) > 6)
+  .sort((a, b) => Math.round(Math.hypot(...a) - Math.hypot(...b)) || b[1] - a[1] || a[0] - b[0]);
+export const plotPos = n => GRID[n];
+const HALL_CELLS = [[-CW / 2, 0], [CW / 2, 0]];
+/* 둥근 길과 섬의 반지름. 열린 터와 다음 터가 늘 안에 들어가고, 확장할 때마다 커진다 */
+const REACH = GRID.map(([x, z]) => Math.hypot(Math.abs(x) + CW / 2, Math.abs(z) + CD / 2));
+const ringOf = n => Math.max(...REACH.slice(0, Math.min(REACH.length, n + 1))) + 1, radiusOf = n => ringOf(n) + 6.4 + n * 0.22;
+/* 길: 줄마다 둥근 길까지 뻗는 앞길, 열린 칸 양옆의 골목, 섬을 도는 둥근 길. 그리기, 장식 피하기, 주민이 걷는 데 함께 쓴다 */
+let land = null;
+function plan(S) {
+  const n = lotCount(S), open = GRID.slice(0, n), cells = [...HALL_CELLS, ...open], ring = ringOf(n), R = radiusOf(n), hs = new Set(), vs = new Map();
+  for (const [x, z] of cells) { hs.add(z + STREET).add(z - CD + STREET); for (const s of [-1, 1]) { const X = x + s * CW / 2; if (X || z) vs.set(`${X.toFixed(1)}|${z}`, { x: X, z0: z - CD + STREET, z1: z + STREET }); } }
+  const next = nextSpot(S), rows = [...hs].sort((a, b) => a - b).map(z => ({ z, x: Math.sqrt(ring * ring - z * z) })), alleys = [...vs.values()];
+  const free = (x, z, r) => !(Math.abs(Math.hypot(x, z) - ring) < 0.8 + r || rows.some(h => Math.abs(z - h.z) < 0.7 + r && Math.abs(x) < h.x + r) || alleys.some(v => Math.abs(x - v.x) < 0.7 + r && z > v.z0 - r && z < v.z1 + r)
+    || cells.some(([cx, cz]) => Math.abs(x - cx) < 4.7 + r && z > cz - 4.7 - r && z < cz + 4.2 + r) || (next && Math.hypot(x - next[0], z - next[1]) < 3.9 + r));
+  /* 카메라가 앞에서 내려다보므로 높이 h는 뒤로 0.76h만큼 가린다 */
+  const room = (x, z, w) => { let h = 9; for (const [cx, cz] of next ? [...cells, next] : cells) if (Math.abs(x - cx) < 4.7 + w && z > cz) h = Math.min(h, (z - cz - 3.2) / 0.76); return h; };
+  return land = { n, cells, next, ring, R, rows, alleys, free, room };
+}
 let ground = null;
-const seeded = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
-const RX = 6.9, RZ = 6.8, inside = (x, z, [cx, cz], k) => Math.abs((x - cx) / RX) ** 4 + Math.abs((z - cz) / RZ) ** 4 < k ** 4;
-/* 은하 외곽: 도시 둘레에 떠 있는 섬. 세로 화면은 위쪽부터 위아래로, 가로 화면은 양옆에 번갈아 붙는다 */
+/* 은하 외곽: 섬 둘레에 고르게 떠 있는 작은 섬. 잘 보이는 뒤와 옆부터 채운다 */
 export const ISLES = 8;
-function islePos(i) { const s = (portrait ? i > 3 : i % 2) ? 1 : -1, k = [1, 2, 0, 3][portrait ? i % 4 : i >> 1] * 8.4 - 12.6; return portrait ? [k * 0.95, s * 37.6] : [s * 38.6, k]; }
+const ISLE_AT = [-3, -5, -1, -7, 1, 7, 3, 5].map(k => k * Math.PI / 8);
+const islePos = i => [Math.cos(ISLE_AT[i]) * (land.R + 7), Math.sin(ISLE_AT[i]) * (land.R + 7)];
 function isle(b, c, era, R, i) {
   const [x, z] = islePos(i), y = -0.5 + (i % 3) * 0.35;
   b.add(slab(3.3, 3.2, 0.7), c.ground, [x, y, z]).add(slab(3, 2.9, 1.4), c.edge, [x, y - 0.7, z]).add(cone(2.4, 2.6, 7), c.edge, [x, y - 3.2, z], [PI, i, 0]);
   const H = [[-1.3, -1, 1.7, 1.5], [1.2, -1.2, 1.9, 1.1 + (i % 3) * 0.7], [0.2, 1, 1.5, 0.9]]; H.forEach(([hx, hz, w, h], k) => hall(shift(b, y), c, era, x + hx, z + hz, w, 1.3, h));
   for (let k = 0; k < 3; k++) b.add(cone(0.3, 1.3, 5), k % 2 ? c.leaf : c.trim, [x + [-2.5, 2.5, -1.7][k], y + 0.6, z + [0.7, 1, 1.9][k]], [0, k, 0.1]);
-  for (let k = 0; k < 3; k++) { const t = (k + 1) / 4 * 5.2 + 2.6; b.glow(cyl(0.55, 0.55, 0.12, 6), c.trim, portrait ? [x, -0.15, z - Math.sign(z) * t] : [x - Math.sign(x) * t, -0.15, z]); }
+  for (let k = 0; k < 3; k++) { const t = 3.5 + k * 1.3; b.glow(cyl(0.55, 0.55, 0.12, 6), c.trim, [x * (1 - t / (land.R + 7)), -0.15, z * (1 - t / (land.R + 7))]); }
 }
 /* 높이를 y만큼 옮겨 그리는 Builder */
 const shift = (b, y) => ({ add(g, c, p, r, s) { b.add(g, c, [p[0], p[1] + y, p[2]], r, s); return this; }, glow(g, c, p, r, s) { b.glow(g, c, [p[0], p[1] + y, p[2]], r, s); return this; } });
@@ -96,45 +108,17 @@ const nextSpot = S => { const x = nextExpand(S); return x.kind === 'lot' && x.co
 /* now: 카메라를 바로 옮긴다. 아니면 새 땅이 보이게 천천히 물러난다 */
 export function buildGround(S, now = true) {
   if (ground) disposeGroup(ground);
-  const era = S.era, c = palette(era), b = new Builder(), R = seeded(97 + era * 31), cells = [...hallCells(), ...Array.from({ length: lotCount(S) }, (_, i) => plotPos(i))];
-  const more = nextSpot(S), all = more ? [...cells, more] : cells, xs = all.map(p => p[0]), zs = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
-  area = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: (x1 - x0) / 2 + 6.2, d: (z1 - z0) / 2 + 6.4 };
-  const isles = Math.min(ISLES, S.city.outer); if (isles) { if (portrait) area.d += 8; else area.w += 9; } fit(now); for (let i = 0; i < isles; i++) isle(b, c, era, R, i);
-  /* 집이 들어설 자리의 비율. 시대가 바뀌고 확장할수록 나무 사이에 집이 늘어난다 */
-  const homes = Math.min(0.5, 0.05 + era * 0.04 + cityLevel(S) * 0.025);
-  cells.forEach(([cx, cz], n) => {
-    b.add(slab(RX, RZ, 0.9), c.ground, [cx, 0, cz]).add(slab(RX * 0.97, RZ * 0.96, 3.4), c.edge, [cx, -0.9, cz]);
-    b.add(box(1, 0.04, 1), c.path, [cx, 0.02, cz + 4.75], [0, 0, 0], [CW + 1.2, 1, 1.1]);
-    const side = Math.sign(cx) || (n % 2 ? 1 : -1); b.add(box(1, 0.04, 1), c.path, [cx - side * CW / 2, 0.025, cz], [0, 0, 0], [1.2, 1, CD + 0.6]);
-    const N = 20;
-    for (let i = 0; i < N; i++) {
-      const [px, pz] = superPt(i / N * Math.PI * 2 + R() * 0.12, RX * 0.92, RZ * 0.92), x = cx + px, z = cz + pz, s = 0.7 + R() * 0.5, r = R();
-      if (cells.some((o, k) => k !== n && inside(x, z, o, 1.03))) continue;
-      const back = pz < 0 || Math.abs(px) > RX * 0.8;
-      if (r < homes && i % 2 && back) { hall(b, c, era, x, z, 1.7, 1.3, 0.95); continue; }
-      deco(b, c, R, i, x, z, s * (back ? 1 : 0.6));
-    }
-  });
+  const era = S.era, c = palette(era), b = new Builder(), L = plan(S), { R, ring, cells, next } = L, all = next ? [...cells, next] : cells;
+  const xs = all.map(p => p[0]), zs = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs), isles = Math.min(ISLES, S.city.outer);
+  area = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: (x1 - x0) / 2 + 7, d: (z1 - z0) / 2 + 9 }; world = R + (isles ? 11 : 1); fit(now);
+  /* 땅과 길. 얇은 원판을 겹쳐 둥근 길을 만든다 */
+  const disc = (r, top, h, color, k = 1) => b.add(cyl(1, k, 1, 96), color, [0, top - h / 2, 0], [0, 0, 0], [r, h, r]);
+  disc(R, 0, 0.9, c.ground); disc(R * 0.985, -0.9, 2.2, c.edge, 0.93); disc(R * 0.9, -3.1, 2.6, c.edge, 0.72); disc(ring + 0.75, 0.02, 0.02, c.path); disc(ring - 0.75, 0.035, 0.02, c.ground);
+  for (const h of L.rows) b.add(box(1, 0.02, 1), c.path, [0, 0.042, h.z], [0, 0, 0], [h.x * 2, 1, 1.2]);
+  for (const v of L.alleys) b.add(box(1, 0.02, 1), c.path, [v.x, 0.041, (v.z0 + v.z1) / 2], [0, 0, 0], [1.2, 1, v.z1 - v.z0]);
+  drawScenery(b, c, era, cityLevel(S), L); const rnd = seeded(97); for (let i = 0; i < isles; i++) isle(b, c, era, rnd, i);
   ground = b.build({ shadow: true }); scene.add(ground);
   setSky(scene, ...c.sky); shadowsDirty();
-}
-function deco(b, c, R, i, x, z, h) {
-  const kind = c.deco;
-  if (i % 5 === 4) b.add(ico(0.55), c.edge, [x, 0.25, z], [R() * 3, R() * 3, 0], [h * 1.2, h * 0.8, h]);
-  else if (kind === 'cypress' || kind === 'pine') {
-    b.add(cyl(0.12, 0.16, 0.8, 6), c.trunk, [x, 0.4 * h, z], [0, 0, 0], h);
-    if (kind === 'pine') for (let j = 0; j < 3; j++) b.add(cone(0.95 - j * 0.24, 1.1, 7), c.leaf, [x, (1.1 + j * 0.62) * h, z], [0, j, 0], h);
-    else b.add(sph(0.5, 7, 6), c.leaf, [x, 1.8 * h, z], [0, 0, 0], [h * 0.9, h * 2.6, h * 0.9]);
-  } else if (kind === 'crater') {
-    if (i % 3) { b.add(cone(0.35, 1.7, 5), i % 2 ? c.leaf : c.trim, [x, 0.7 * h, z], [0.2 * (R() - 0.5), R() * 3, 0.3 * (R() - 0.5)], h); b.add(cone(0.22, 1, 5), c.roof, [x + 0.35 * h, 0.4 * h, z + 0.1], [0, 0, -0.35], h); }
-    else b.add(torus(0.7, 0.22, 10), c.edge, [x, 0, z], [Math.PI / 2, 0, 0], h);
-  } else if (kind === 'rock' && i % 3 === 0) b.add(cone(0.5, 1.9, 5), '#a59c8a', [x, 0.8 * h, z], [0, R() * 3, 0.12], h);
-  else if (kind === 'chimney' && i % 4 === 0) { b.add(cyl(0.28, 0.42, 2.8, 8), c.wall, [x, 1.4 * h, z], [0, 0, 0], h); b.add(cyl(0.34, 0.34, 0.25, 8), c.roof, [x, 2.7 * h, z], [0, 0, 0], h); }
-  else if (kind === 'lamp' && i % 4 === 0) { b.add(cyl(0.06, 0.09, 2.6, 6), '#59636e', [x, 1.3, z]); b.glow(sph(0.24, 8, 6), '#fff3b0', [x, 2.65, z]); }
-  else {
-    b.add(cyl(0.13, 0.2, 1, 6), c.trunk, [x, 0.5 * h, z], [0, 0, 0], h);
-    b.add(ico(0.95), c.leaf, [x, 1.6 * h, z], [R() * 3, R() * 3, 0], h); b.add(ico(0.6), c.leaf, [x + 0.5 * h, 1.25 * h, z + 0.3 * h], [R() * 3, 0, 0], h);
-  }
 }
 
 /* ── 건물 ── */
@@ -150,7 +134,7 @@ export function syncPlots(S) {
     else emptyLot(b, c);
     p.m = b.build({ shadow: true }); p.g.add(p.m); scene.add(p.g);
   }
-  put('hall', [0, 0], `${S.era}|${cityLevel(S)}|${portrait}`, (b, c) => cityHall(b, c, S.era, cityLevel(S), portrait));
+  put('hall', [0, 0], `${S.era}|${cityLevel(S)}`, (b, c) => cityHall(b, c, S.era, cityLevel(S)));
   put('next', nextSpot(S), S.era, nextSign);
   while (plots.length > lotCount(S)) { const p = plots.pop(); disposeGroup(p.m); p.g.removeFromParent(); }
   shadowsDirty();
@@ -197,8 +181,8 @@ export function syncWorkers(S) {
     const p = plots[lot], [sx, sz] = seatPos(S, lot, i), x = p.x + sx, z = p.z + sz; let u = units.get(id);
     if (!u) { u = { j: new Jeongwoo(workerById(S, id), S.era), id }; u.j.g.position.set(p.x + (Math.random() - 0.5) * 2, 0, p.z + 4.9); scene.add(u.j.g); units.set(id, u); }
     if (u.j.era !== S.era && !(u.change > 0)) u.j.setEra(S.era);
-    if (u.x !== x || u.z !== z) { if (u.lot === lot && u.lay !== portrait) u.j.g.position.set(x, 0, z); else u.walk = true; u.x = x; u.z = z; }
-    u.lot = lot; u.wp = type; u.lay = portrait;
+    if (u.x !== x || u.z !== z) { u.walk = true; u.x = x; u.z = z; }
+    u.lot = lot; u.wp = type;
   }
 }
 const lift = { stage: 0.36, plaza: 0.25 };
@@ -224,10 +208,11 @@ export function toScreen(x, y, z) { v3.set(x, y, z).project(camera); return { x:
 export function plotAt(x, y) {
   const g = groundAt(x, y); if (!g) return null;
   const n = plots.findIndex(p => Math.abs(g.x - p.x) < 4.8 && g.z - p.z < 4.6 && g.z - p.z > -5.6); if (n >= 0) return n;
-  if (hallCells().some(([cx, cz]) => Math.abs(g.x - cx) < 5.4 && Math.abs(g.z - cz) < 5.3)) return 'hall';
+  if (HALL_CELLS.some(([cx, cz]) => Math.abs(g.x - cx) < 5.4 && Math.abs(g.z - cz) < 5.3)) return 'hall';
   const e = extra.next; return e?.on && Math.abs(g.x - e.x) < 3.4 && Math.abs(g.z - e.z) < 3.4 ? 'next' : null;
 }
-export const labelAt = n => { const p = plots[n] || extra[n]; return p && p.on !== false && toScreen(p.x, 0, p.z + (n === 'hall' ? portrait ? 9.4 : 4.3 : n === 'next' ? 2.2 : 4.3)); };
+/* 섬 전체가 보일 만큼 멀면 이름표가 겹치므로 숨긴다 */
+export const labelAt = n => { const p = plots[n] || extra[n]; return p && pxUnit() * CW > 44 && p.on !== false && toScreen(p.x, 0, p.z + (n === 'next' ? 2.2 : 4.3)); };
 let onTap = null; export const setTap = f => { onTap = f; }; export const tap = (x, y) => onTap?.(x, y);
 export const plotCenter = (n, y = 1, dz = 0) => { const p = plots[n]; return [p.x, y, p.z + dz]; };
 /* 화면 밖에서 딴짓하는 이정우: 가장자리에 띄울 화살표의 위치와 방향 */
