@@ -46,6 +46,7 @@ ui.init(S, {
   upWhip(id) { if (!M.upWhip(S, id)) return; sfx('buy'); if ((S.whips[id] === 5 || S.whips[id] === 10)) fx.toast(S.whips[id] === 10 ? `${WHIP[id].name} 완성형!` : `${WHIP[id].name}의 능력이 세졌어요!`); },
   onLookClose() { view.scene.add(fx.group); },
   released(n, g) { village.syncWorkers(S); if (n) sfx('home'); if (n) fx.toast(`${n}명이 집에 갔어요. 문명력 +${M.fmt(g)}`); },
+  saved() { save(); },
   reset() { store.wipe(); location.reload(); },
   train(id) { if (M.levelWorker(S, +id)) sfx('buy'); },
   overseer() { if (M.buyOverseer(S)) sfx('buy'); },
