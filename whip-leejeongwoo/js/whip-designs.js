@@ -160,3 +160,23 @@ DESIGN.laser = {
   anim(w) { const o = Math.min(1, w.t / 0.22), e = 1 - (1 - o) ** 3; for (const g of w.wings) g.rotation.z = g.s * ((1 - e) * -1.7 + Math.sin(w.t * 5) * 0.05); },
   hit(at, w, t) { for (let i = 0; i < 3; i++) fx.burst(at, { color: ['#ff2436', '#ff8f98', '#ffffff'][i], n: 6 + t * 2, up: 1.5 + i * 2, speed: 5 - i, g: 0.4, life: 0.45, size: 0.9 }); },
 };
+
+/* ── 블랙홀: 소용돌이치는 구멍, 별자리 줄, 도는 행성 ── */
+const swirl = (r, arms = 2, dots = 34) => part(b => { const C = ['#ffd9a0', '#ff8ad0', '#a34dff', '#5b7bff']; for (let k = 0; k < arms; k++) for (let i = 0; i < dots; i++) { const f = i / dots, a = k / arms * PI * 2 + f * 5.2, R = r * (0.42 + f * 0.75); b.glow(sph(0.055, 5, 4), C[Math.min(3, Math.floor(f * 4))], [Math.cos(a) * R, 0, Math.sin(a) * R], [0, -a, 0], [1.5, 0.5, 1.5 - f * 0.7]); } });
+const hole = r => part(b => { b.glow(sph(r, 18, 12), '#07040d').glow(torus(r * 1.08, r * 0.09, 28), '#c98bff').glow(torus(r * 1.22, r * 0.05, 28), '#6f3bd6'); });
+DESIGN.blackhole = {
+  len: 0.5, wave: 0.2, taper: false, gap: 1, word: '슈우욱!', suck: true, space: true, twist: turn(1.1),
+  seg(b, c, t) { b.glow(cyl(0.075, 0.075, 0.5, 7), c).glow(cyl(0.02, 0.02, 0.52, 4), '#b777ff', [0.08, 0, 0]).glow(cyl(0.02, 0.02, 0.52, 4), '#b777ff', [-0.08, 0, 0]).glow(ico(0.13), '#ffffff', [0, 0.25, 0]).glow(ico(0.06), '#ffd9a0', [0.22, -0.05, 0.05]).glow(cyl(0.01, 0.01, 0.34, 4), '#d9c2ff', [0.12, 0.1, 0.03], [0, 0, 0.75]); },
+  handle(b, c, t, w) {
+    b.add(cyl(0.11, 0.14, 0.7, 8), '#2a1f45', [0, -0.3, 0]); for (let i = 0; i < 3; i++) b.glow(torus(0.14, 0.025, 14), '#a34dff', [0, -0.5 + i * 0.2, 0], [PI / 2, 0, 0]);
+    const r = 0.3 + t * 0.05, o = new THREE.Group(); o.position.y = 0.32; w.hole = hole(r); w.disk = swirl(0.62 + t * 0.12); const tilt = new THREE.Group(); tilt.rotation.x = 0.45; tilt.add(w.disk); o.add(w.hole, tilt);
+    if (t === 2) { w.gal = swirl(1.25, 4, 40); const g2 = new THREE.Group(); g2.rotation.set(-0.35, 0, 0.5); g2.add(w.gal); o.add(g2); }
+    w.planets = [['#ff9d6a', 0.1, 0.85], ['#6fd0ff', 0.13, 1.08], ['#ffe27a', 0.08, 1.3], ['#7be0b5', 0.11, 1.5]].slice(0, 2 + t).map(([k, s, R], i) => { const p = part(q => { q.add(sph(s, 10, 8), k); if (i === 1) q.add(torus(s * 1.6, s * 0.18, 18), '#fff2c9', [0, 0, 0], [1.2, 0.3, 0]); }); p.R = R; p.i = i; o.add(p); return p; }); return o;
+  },
+  tip(b, c, t, w) { const g = new THREE.Group(); w.th = hole(0.17 + t * 0.03); w.td = swirl(0.36 + t * 0.06, 2, 18); w.td.rotation.x = 0.8; g.position.y = 0.15; g.add(w.th, w.td); return g; },
+  anim(w, dt) {
+    const v = w.hitT >= 0 && w.hitT < 1 ? 3 : 1; w.disk.rotation.y -= dt * 4 * v; w.td.rotation.z -= dt * 7 * v; if (w.gal) w.gal.rotation.y -= dt * 1.4 * v;
+    for (const p of w.planets) { const a = w.t * (2.4 - p.i * 0.4) + p.i * 1.9; p.position.set(Math.cos(a) * p.R, Math.sin(a) * 0.3 * (p.i % 2 ? 1 : -1), Math.sin(a) * p.R * 0.8); }
+  },
+  hit(at, w, t) { fx.burst(at, { kind: 'star', color: ['#ffffff', '#b777ff', '#ffd9a0'], n: 18 + t * 6, up: 1, speed: 4, g: -1.5, life: 0.9, size: 1 }); fx.burst(at, { color: ['#14101f', '#6f3bd6'], n: 12, up: 1.5, speed: 2.4, g: -2, life: 0.8, size: 1.6 }); },
+};

@@ -6,6 +6,7 @@ import * as field from './field.js';
 import * as M from './sim.js';
 import * as ui from './ui.js';
 import * as fx from './fx.js';
+import { updateSpace } from './space.js';
 import { tickMaterials } from './jeongwoo.js';
 import { swing, updateSwings, hitWord, hitAfro } from './whips.js';
 import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT, WHIP } from './data.js';
@@ -96,7 +97,7 @@ renderer.setAnimationLoop(now => {
   tickMaterials(dt); fx.update(dt); updateSwings(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); ui.badge('village', view === village ? 0 : Object.keys(S.rt.slack).length); }
   view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt); else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.charging() ? field.gauge() : null, field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
-  renderer.render(view.scene, view.camera);
+  updateSpace(dt, view.scene, view.camera); renderer.render(view.scene, view.camera);
 });
 clearTimeout(window.bootTimer);
 

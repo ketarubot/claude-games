@@ -7,6 +7,7 @@ import { burst } from './fx.js';
 import * as M from './sim.js';
 import { Jeongwoo, SPARK } from './jeongwoo.js';
 import { Whip } from './whips.js';
+import { openSpace } from './space.js';
 
 export const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.3, 260);
 scene.add(new THREE.HemisphereLight('#ffffff', '#b59a78', 1.8)); const sun = new THREE.DirectionalLight('#fff1d6', 2); sun.position.set(-10, 22, 14); scene.add(sun);
@@ -93,7 +94,7 @@ const near = (x, z, max) => { let b = null, bd = max; for (const o of wilds) { c
 export function release() {
   if (chargeT < 0) return; let [x, z] = landAt(gauge()); chargeT = -1; S.stats.throws++;
   if (!S.stats.catches) { const o = near(x, z, 1e9); if (o) { x = o.j.g.position.x; z = o.j.g.position.z; } }   // 첫 시도는 반드시 성공
-  const w = new Whip(S.whip, S.whips[S.whip]); scene.add(w.g);
+  const w = new Whip(S.whip, S.whips[S.whip]); scene.add(w.g); if (w.D.space) openSpace(1.7);
   T = { w, st: 'fly', t: 0, to: new THREE.Vector3(x, 0.9, z), got: [], first: !S.stats.catches };
 }
 function endThrow() { if (!T) return; const t = T; T = null; t.w.dispose(); t.got.forEach(g => g.o.j.dispose()); t.got.forEach(g => { const i = wilds.indexOf(g.o); if (i >= 0) wilds.splice(i, 1); }); if (t.got.length) cb.caught?.(t.got.map(g => g.r)); }
@@ -104,10 +105,11 @@ function land() {
   if (o) { grab(o); if (T.got.length && Math.random() < st.twin) { const n = near(to.x, to.z, R * 2.5); if (n) grab(n); } }
   T.w.strike([to.x, 1, to.z]); cb.land?.(T.got.map(g => g.o)); return T.got.length ? 'grip' : 'back';
 }
-const HAND = new THREE.Vector3(1, 1.1, 1.2), ez = x => x * x * (3 - 2 * x), FLY = 0.42, GRIP = 0.22, PULL = 0.75, BACK = 0.4;
+/* 손잡이는 채찍이 길어져도 화면 오른쪽 아래에 크게 보인다 */
+const HAND = new THREE.Vector3(), hand = () => HAND.set(aspect < 0.9 ? 0.5 : 0.3, aspect < 0.9 ? -0.22 : -0.3, 0.5).unproject(camera).sub(camera.position).normalize().multiplyScalar(9.5).add(camera.position), ez = x => x * x * (3 - 2 * x), FLY = 0.42, GRIP = 0.22, PULL = 0.75, BACK = 0.4;
 function updateThrow(dt) {
   if (chargeT >= 0) chargeT += dt;
-  if (!T) return; T.t += dt; const { w, to } = T; w.h.copy(HAND);
+  if (!T) return; T.t += dt; const { w, to } = T; w.h.copy(hand());
   const next = (st) => { T.st = st; T.t = 0; };
   if (T.st === 'fly') {
     const k = Math.min(1, T.t / FLY), u = k * k; w.e.lerpVectors(HAND, to, u); w.e.y += Math.sin(u * Math.PI) * (1.6 + to.length() * 0.14); w.c.lerpVectors(HAND, to, u * 0.45); w.c.y += 1.5 + to.length() * 0.18 * (1 - u * 0.5);
@@ -121,8 +123,8 @@ function updateThrow(dt) {
     w.e.lerpVectors(to, HAND, u * 0.92); w.e.y += Math.sin(u * Math.PI) * (pull ? 2.4 : 0.6); w.c.lerpVectors(HAND, w.e, 0.5); w.c.y += pull ? 0.4 : 1.2 * (1 - u);
     if (k >= 1) { endThrow(); return; }
   }
-  T.got.forEach(({ o }, i) => { const g = o.j.g; g.position.copy(w.e); g.position.x += i * 1.2; g.position.y = Math.max(0, w.e.y - 1.1 * o.j.scale); g.rotation.y = T.st === 'pull' ? T.t * 11 : 0; g.scale.setScalar(o.j.scale * (T.st === 'pull' ? 1 - 0.45 * Math.min(1, T.t / PULL) : 1)); });
-  w.update(dt); w.shape(1.15 + to.length() * 0.018);
+  T.got.forEach(({ o }, i) => { const g = o.j.g; g.position.copy(w.e); g.position.x += i * 1.2; g.position.y = Math.max(0, w.e.y - 1.1 * o.j.scale); g.rotation.y = T.st === 'pull' ? T.t * 11 : 0; g.scale.setScalar(o.j.scale * (T.st === 'pull' ? 1 - (w.D.suck ? 0.95 : 0.45) * Math.min(1, T.t / PULL) : 1)); });
+  w.update(dt); w.shape(1.15 + to.length() * 0.018, 0.95);
 }
 /* 조준선과 착지 고리 */
 const guide = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false }), 24), ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd84d', transparent: true, opacity: 0.95, depthWrite: false }));

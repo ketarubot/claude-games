@@ -3,6 +3,7 @@ import { THREE, MAT, Builder, disposeGroup, sph, cyl, capsule } from './gfx.js';
 import { WHIP } from './data.js';
 import * as fx from './fx.js';
 import { DESIGN } from './whip-designs.js';
+import { openSpace } from './space.js';
 
 /* 기본 디자인. 채찍별 디자인은 whip-designs.js에 있다 */
 const BASE = {
@@ -38,7 +39,7 @@ export class Whip {
   /* at을 때린 순간 */
   strike(at) { this.hitT = 0; this.D.hit(at, this.w, this.tier, this); }
   /* 손잡이 위치, 휘는 점, 끝 위치로 모양을 잡는다. size는 굵기 */
-  shape(size = 1) {
+  shape(size = 1, hs = size) {
     const { D, h, c, e } = this; let n = D.n;
     if (D.len) { let L = 0; a.copy(h); for (let i = 1; i <= 8; i++) { bez(b, h, c, e, i / 8); L += a.distanceTo(b); a.copy(b); } n = this.rope.count = Math.max(4, Math.min(MAX, Math.ceil(L / (D.len * Math.max(0.5, size) * D.thick)))); }
     for (let i = 0; i < n; i++) {
@@ -48,7 +49,7 @@ export class Whip {
       this.rope.setMatrixAt(i, m.compose(a.add(b).multiplyScalar(0.5), q, s));
     }
     this.rope.instanceMatrix.needsUpdate = true;
-    this.handle.position.copy(h); d.subVectors(c, h).normalize(); this.handle.quaternion.setFromUnitVectors(UP, d); this.handle.scale.setScalar(size * 1.5);
+    this.handle.position.copy(h); d.subVectors(c, h).normalize(); this.handle.quaternion.setFromUnitVectors(UP, d); this.handle.scale.setScalar(hs * 1.5);
     this.tip.position.copy(e); d.subVectors(e, c).normalize(); this.tip.quaternion.setFromUnitVectors(UP, d); this.tip.scale.setScalar(size * 1.4);
   }
   update(dt) { this.t += dt; if (this.hitT >= 0) this.hitT += dt; this.D.anim?.(this, dt); }
@@ -58,7 +59,7 @@ export class Whip {
 /* 마을에서 한 번 휘두르기: 카메라 쪽에서 날아와 at을 치고 돌아간다 */
 const swings = [], ease = x => 1 - (1 - x) ** 3;
 export function swing(scene, id, lv, at, onHit, scale = 1) {
-  const w = new Whip(id, lv); scene.add(w.g); swings.push({ w, at: new THREE.Vector3(...at), t: 0, onHit, scale }); return w;
+  const w = new Whip(id, lv); scene.add(w.g); if (w.D.space) openSpace(0.35); swings.push({ w, at: new THREE.Vector3(...at), t: 0, onHit, scale }); return w;
 }
 const HIT = 0.2, END = 0.62;
 export function updateSwings(dt) {

@@ -18,6 +18,7 @@
 | js/input.js | 탭·드래그·확대 구분 |
 | js/buildings.js | 일터 8곳의 건물과 자리 앞 물건 |
 | js/village.js, js/field.js | 마을 장면, 들판 장면 |
+| js/space.js | 블랙홀 채찍을 쓸 때 우주로 바뀌는 하늘 |
 | js/whips.js, js/whip-designs.js | 채찍 줄 움직임과 휘두르기, 10종 디자인 |
 | js/ui.js, js/audio.js, js/main.js | 화면, 소리, 루프와 입력 |
 | tools/balance-test.mjs | 밸런스 시뮬레이션 |
