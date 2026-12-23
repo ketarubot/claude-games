@@ -228,7 +228,7 @@ export function hidden(S) {
 }
 export function goTo(id) { const u = units.get(id); if (u) { back = null; lookAt(u.x, u.z); } }
 /* 멀리서 보면 이름표를 아이콘과 레벨로 줄인다 */
-export const compact = () => pxUnit() * CW < 96;
+export const cellPx = () => pxUnit() * CW;
 export const headAt = id => { const u = units.get(id); if (!u) return null; const p = u.j.g.position; return toScreen(p.x, p.y + u.j.top + 0.3, p.z); };
 /* 탭한 곳에서 가장 가까운 이정우. 큰 이정우는 판정도 크다 */
 export function unitAt(x, y) {

@@ -12,7 +12,7 @@ import { initAudio, sfx } from './audio.js';
 import { updateSpace } from './space.js';
 import { tickMaterials, trimLooks } from './jeongwoo.js';
 import { swing, updateSwings, hitWord, hitAfro } from './whips.js';
-import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT, WHIP, WP, josa } from './data.js';
+import { HIT_LINES, SULK_LINES, GRADE_COLORS, GIANT, WHIP, WP, wpName, josa } from './data.js';
 
 const canvas = document.getElementById('c');
 let renderer;
@@ -39,10 +39,10 @@ ui.init(S, {
   },
   wpLv(n) {
     const l = S.city.lots[n], was = M.stageOf(l.lv); if (!M.buyWpLv(S, +n)) return; if (M.stageOf(l.lv) === was) return sfx('buy');
-    village.syncPlots(S); village.pop(+n, 0.7); if (view === village) village.focusLot(+n); sfx('grow'); fx.toast(`${WP[l.type].icon} ${WP[l.type].name}${josa(WP[l.type].name, '이', '가')} 더 커졌어요!`);
+    village.syncPlots(S); village.pop(+n, 0.7); if (view === village) village.focusLot(+n); sfx('grow'); fx.toast(`${WP[l.type].icon} ${wpName(l.type, S.era)}${josa(wpName(l.type, S.era), '이', '가')} 더 커졌어요!`);
   },
   seat(n) { if (M.buySeat(S, +n)) { village.syncPlots(S); village.syncWorkers(S); sfx('buy'); } },
-  build(n, type) { if (!M.build(S, +n, type)) return; village.syncPlots(S); village.syncWorkers(S); village.pop(+n); sfx('build'); fx.toast(`${WP[type].icon} ${WP[type].name}${josa(WP[type].name)} 지었어요!`); },
+  build(n, type) { if (!M.build(S, +n, type)) return; village.syncPlots(S); village.syncWorkers(S); village.pop(+n); sfx('build'); fx.toast(`${WP[type].icon} ${wpName(type, S.era)}${josa(wpName(type, S.era))} 지었어요!`); },
   expand() { const k = M.expand(S); if (!k) return; village.buildGround(S, false); village.syncPlots(S); village.syncWorkers(S); sfx('expand'); village.pop('hall', 0.7); if (k === 'lot') { village.pop(M.lotCount(S) - 1); const n = M.lotCount(S) - 1; const home = village.home(); village.focusLot(n, home); ui.openLot(n); } else village.popIsle(S); fx.toast(k === 'lot' ? '도시가 넓어졌어요! 새 터에 지을 건물을 골라 보세요.' : `도시 외곽이 넓어졌어요! 생산량 +${Math.round(B.city.outerBonus * 100)}%`); },
   assign(id, lot, i) { M.assign(S, id, lot, i); village.syncWorkers(S); sfx('put'); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
@@ -134,7 +134,7 @@ renderer.setAnimationLoop(now => {
   for (let left = gap > 3 ? dt : Math.max(dt, Math.min(3, real)); left > 1e-6; left -= 0.1) for (const e of M.tick(S, Math.min(0.1, left))) onEvent(e);
   tickMaterials(dt); fx.update(dt); updateSwings(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); ui.badge('village', view === village ? 0 : Object.keys(S.rt.slack).length); }
-  view.update(dt, S); if (view === village) { ui.placeLabels(village.labelAt, village.compact()); ui.arrows(village.hidden(S)); } else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.charging() ? field.gauge() : null, field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
+  view.update(dt, S); if (view === village) { ui.placeLabels(village.labelAt, village.cellPx()); ui.arrows(village.hidden(S)); } else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.charging() ? field.gauge() : null, field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
   updateSpace(dt, view.scene, view.camera); renderer.render(view.scene, view.camera);
 });
 if (saved.broken) fx.toast('저장을 읽지 못해 새로 시작했어요. 예전 저장은 따로 남겨 두었어요.');

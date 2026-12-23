@@ -42,18 +42,28 @@ export const GIANT = 3;                                     // 이 크기부터 
 export const ZONES = ['풀밭', '숲', '언덕', '협곡', '신비의 땅'];
 
 export const WORKPLACES = [
-  { id: 'farm', name: '농장', job: 'food', era: 0, icon: '🌾', fx: '딴짓이 덜 일어나요' },
-  { id: 'workshop', name: '공방', job: 'craft', era: 0, icon: '🔨', fx: '강화 비용 할인' },
-  { id: 'fishing', name: '낚시터', job: 'food', era: 1, icon: '🎣', fx: '가끔 대어를 낚아요' },
-  { id: 'plaza', name: '광장', job: 'art', era: 1, icon: '📣', fx: '딴짓 잡기 보너스' },
-  { id: 'mine', name: '광산', job: 'craft', era: 2, icon: '⛏️', fx: '많이 벌지만 딴짓이 잦아요' },
-  { id: 'lab', name: '연구소', job: 'study', era: 2, icon: '🔬', fx: '도시 전체 생산량' },
-  { id: 'stage', name: '공연장', job: 'art', era: 3, icon: '🎭', fx: '콤보 유지 시간' },
-  { id: 'observatory', name: '천문대', job: 'study', era: 4, icon: '🔭', fx: '변이 확률' },
+  { id: 'farm', name: '농장', job: 'food', era: 0, icon: '🌾', fx: '딴짓이 덜 일어나요',
+    names: ['채집터', '논밭', '포도밭', '장원 농장', '기계 농장', '스마트팜', '수경 농장', '은하 농원'] },
+  { id: 'workshop', name: '공방', job: 'craft', era: 0, icon: '🔨', fx: '강화 비용 할인',
+    names: ['석기 공방', '목공방', '주조소', '대장간', '공장', '자동차 공장', '로봇 공장', '별 제작소'] },
+  { id: 'fishing', name: '낚시터', job: 'food', era: 1, icon: '🎣', fx: '가끔 대어를 낚아요',
+    names: ['낚시터', '나루터', '부두', '항구', '마리나', '우주 양식장', '별고기 낚시터'] },
+  { id: 'plaza', name: '광장', job: 'art', era: 1, icon: '📣', fx: '딴짓 잡기 보너스',
+    names: ['마을 마당', '아고라', '장터 광장', '시민 광장', '미디어 광장', '홀로그램 광장', '은하 광장'] },
+  { id: 'mine', name: '광산', job: 'craft', era: 2, icon: '⛏️', fx: '많이 벌지만 딴짓이 잦아요',
+    names: ['구리 광산', '은광', '탄광', '중장비 광산', '소행성 광산', '별 광산'] },
+  { id: 'lab', name: '연구소', job: 'study', era: 2, icon: '🔬', fx: '도시 전체 생산량',
+    names: ['현자의 집', '연금술방', '발명소', '연구소', '우주 연구소', '은하 연구소'] },
+  { id: 'stage', name: '공연장', job: 'art', era: 3, icon: '🎭', fx: '콤보 유지 시간',
+    names: ['유랑 극장', '극장', '콘서트홀', '홀로그램 공연장', '은하 공연장'] },
+  { id: 'observatory', name: '천문대', job: 'study', era: 4, icon: '🔭', fx: '변이 확률',
+    names: ['천문대', '전파 천문대', '궤도 관측소', '은하 관측소'] },
 ];
 /* 받침에 맞는 조사. josa('농장') → '을' */
 export const josa = (w, a = '을', b = '를') => { const c = w.charCodeAt(w.length - 1) - 0xac00; return c >= 0 && c < 11172 && c % 28 ? a : b; };
 export const WP = Object.fromEntries(WORKPLACES.map(w => [w.id, w]));
+/* 시대에 맞는 건물 이름. names는 해금 시대부터 차례로 있고, 은하 단계는 마지막 이름을 쓴다 */
+export const wpName = (type, era) => { const d = WP[type]; return d.names[Math.max(0, Math.min(d.names.length - 1, era - d.era))]; };
 
 export const WHIPS = [
   { id: 'vine', name: '덩굴 채찍', era: 0, color: '#4caf50', trail: '#8be78f', ability: '없음' },
