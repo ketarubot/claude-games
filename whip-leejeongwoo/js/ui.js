@@ -268,7 +268,7 @@ export function placeZones(l) { [...$('#zones').children].forEach((e, i) => { co
 export function throwBar(busy) {
   const el = $('#throw'), why = M.throwBlock(S), b = el.querySelector('button'); el.classList.toggle('off', !!cur); b.disabled = !!why || busy; setHtml(b, `던지기 <small>🍱 <b>1</b></small>`);
   const r = M.reach(S), wait = Math.ceil((1 - S.lunch) / M.lunchRate(S) * 60);
-  setHtml(el.querySelector('p'), why === 'bag' ? `보관함이 가득 찼어요 (${B.bag}칸)` : why ? `도시락이 없어요 · <b>${wait}초</b> 뒤에 1개` : S.stats.throws < 3 ? '수풀에 누가 숨어 있을까요? 던져 보세요!' : `💪 ${pct(M.throwPct(S))} · ${r.toFixed(0)}m <b>${ZONES[M.zoneAt(r)]}</b> · ${zoneNote()}`);
+  setHtml(el.querySelector('p'), why === 'bag' ? `보관함이 가득 찼어요 (${B.bag}칸)` : why ? `도시락이 없어요 · <b>${wait}초</b> 뒤에 1개` : S.stats.throws < 3 ? '수풀에 누가 숨어 있을까요? 던져 보세요!' : `💪 ${pct(M.throwPct(S))} · ${r.toFixed(0)}m <b>${ZONES[M.zoneAt(r)]}</b>${M.zoneAt(r) < ZONES.length - 1 ? ' · ' + zoneNote() : ''}`);
 }
 
 /* ── 획득 카드. 여러 명이면 한 장씩 보여 준다 ── */
