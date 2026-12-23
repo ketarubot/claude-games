@@ -1,6 +1,6 @@
 /* 외곽 장식: 내가 짓지 않은 집, 나무, 소품. 자리와 모양을 미리 정해 두고 터와 길에 겹치는 것만 뺀다.
    그래서 도시를 넓혀도 남은 집은 그대로 있다. 누를 수 없고 생산량에 영향이 없다 */
-import { box, sph, cyl, cone, ico, torus, gable } from './gfx.js';
+import { box, sph, cyl, cone, ico, torus, gable, dome, capsule } from './gfx.js';
 import { hall } from './buildings.js';
 const PI = Math.PI;
 export const seeded = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
@@ -21,6 +21,10 @@ const bush = (b, c, q) => { for (const [x, z, r] of [[0, 0, 1], [0.5, 0.15, 0.7]
 
 const cypress = (b, c, q) => { b.add(cyl(0.12, 0.16, 0.7, 6), c.trunk, [0, 0.3, 0]).add(sph(0.5, 7, 6), c.leaf, [0, 1.6, 0], [0, 0, 0], [0.8, 2.5, 0.8]); };
 const pine = (b, c) => { b.add(cyl(0.12, 0.16, 0.8, 6), c.trunk, [0, 0.4, 0]); for (let j = 0; j < 3; j++) b.add(cone(0.95 - j * 0.24, 1.1, 7), c.leaf, [0, 1.1 + j * 0.62, 0], [0, j, 0]); };
+
+const crystal = (b, c, q) => { b.add(cone(0.35, 1.7, 5), q[1] < 0.5 ? c.leaf : c.trim, [0, 0.75, 0], [0.1, q[3] * 5, 0.12]).add(cone(0.22, 1, 5), c.roof, [0.35, 0.4, 0.1], [0, 0, -0.35]).add(cone(0.18, 0.8, 5), c.leaf, [-0.3, 0.32, 0.15], [0, 0, 0.4]); };
+const crater = (b, c) => { b.add(torus(0.7, 0.2, 14), c.edge, [0, 0, 0], [PI / 2, 0, 0]); };
+const glowTree = (b, c, q) => { b.add(cyl(0.07, 0.15, 1.3, 6), c.trunk, [0, 0.65, 0]); for (const [x, y, k] of [[0, 1.6, 1], [0.5, 1.25, 0.6], [-0.45, 1.2, 0.55]]) b.add(sph(0.55, 9, 7), q[1] < 0.6 ? c.leaf : c.roof, [x, y, 0], [0, 0, 0], [k, k * 0.75, k]); b.glow(sph(0.1, 6, 5), '#ffffff', [0.2, 1.75, 0.45]).glow(sph(0.08, 6, 5), '#ffffff', [-0.3, 1.45, 0.42]); };
 
 /* ── 여러 시대가 함께 쓰는 소품 ── */
 const PLANK = ['#c98d55', '#a9764a', '#7fb0a8', '#d9a05e', '#c96f52', '#8fa7bd', '#e0c07a'], TIN = ['#8f9aa3', '#b5623f', '#6f8f9c', '#a3a8a4', '#c08a4a'];
@@ -46,6 +50,15 @@ function avenue(b, c, L) {
 }
 /* 자동차. 앞은 +x */
 export function car(b, c, m) { b.add(box(1.25, 0.32, 0.62), m, [0, 0.32, 0]).add(box(0.68, 0.28, 0.54), '#bfe3f7', [-0.05, 0.6, 0]).add(box(0.7, 0.06, 0.58), m, [-0.05, 0.76, 0]); for (const s of [-1, 1]) for (const e of [-1, 1]) b.add(cyl(0.15, 0.15, 0.1, 9), '#2a2d33', [s * 0.38, 0.16, e * 0.3], [PI / 2, 0, 0]); }
+const lifted = (b, y, f) => { const m = b.base; b.base = m.clone().multiply(m.clone().makeTranslation(0, y, 0)); f(); b.base = m; };
+const pad = (b, c, r) => b.glow(cyl(1, 0.55, 0.12, 14), c.trim, [0, 0.12, 0], [0, 0, 0], [r, 1, r]).add(cyl(1, 0.8, 0.14, 14), c.trunk, [0, 0.34, 0], [0, 0, 0], [r, 1, r]);
+/* 유리 온실: 뼈대만 그려 안의 나무가 보이게 한다 */
+function greenhouse(b, c, q) {
+  b.add(cyl(1.02, 1.08, 0.22, 20), '#8a93b5', [0, 0.11, 0]).add(cyl(0.92, 0.92, 0.08, 20), '#6b4a35', [0, 0.22, 0]); for (let i = 0; i < 4; i++) b.add(torus(0.98, 0.028, 18, PI), '#dfe9ff', [0, 0.22, 0], [0, i * PI / 4, 0], [1, 1.35, 1]); b.glow(torus(0.8, 0.03, 26), c.trim, [0, 1, 0], [PI / 2, 0, 0]);
+  for (const [x, z, k] of [[0, 0, 1], [0.45, 0.25, 0.6], [-0.45, 0.2, 0.65]]) b.add(cyl(0.06, 0.08, 0.5, 5), '#80603f', [x, 0.45 * k + 0.1, z], [0, 0, 0], k).add(ico(0.36), '#58c46a', [x, 0.88 * k, z], [q[1] * 5, 0, 0], k);
+}
+/* 둥근 길을 따라 켜진 유도등 */
+function beacons(b, c, L) { const r = L.ring + 1.2, n = Math.round(r * 0.8); for (let i = 0; i < n; i++) { const a = i / n * PI * 2; b.add(cyl(0.07, 0.1, 0.4, 6), c.trunk, [Math.cos(a) * r, 0.2, Math.sin(a) * r]).glow(sph(0.13, 7, 5), c.trim, [Math.cos(a) * r, 0.48, Math.sin(a) * r]); } }
 /* 줄무늬 천막 가게 */
 function tent(b, c, q, colors) {
   const m = pickOf(colors, q[2]); for (const s of [-1, 1]) for (const e of [-1, 1]) b.add(cyl(0.04, 0.05, 1.3, 5), c.trunk, [s * 0.7, 0.6, e * 0.4]);
@@ -128,12 +141,33 @@ const KITS = [
       [(b) => { b.add(box(1.4, 0.05, 1), '#f2d58a', [0, 0.04, 0]).add(box(0.09, 0.9, 0.09), '#e2589a', [-0.45, 0.45, 0]).add(box(0.5, 0.07, 0.4), '#e2589a', [-0.45, 0.85, 0]).add(box(0.95, 0.06, 0.36), '#ffce3a', [0.15, 0.48, 0], [0, 0, -0.72]); }, 1], [(b, c) => car(b, c, '#e5674b'), 0.8]],
     extra: avenue,
   },
+  { /* 우주: 캡슐 주거지와 온실 */
+    town: 0.66, wood: 0.5, park: 0.08, props: 0.24, tree: [crystal, crystal, crater, rock],
+    house: [[(b, c, q) => {   // 눕힌 캡슐
+      const m = pickOf([c.trim, '#ff9d6a', '#b58cff', '#ffce3a'], q[2]); b.add(capsule(0.62, 1.1, 12), c.wall, [0, 0.75, 0], [0, 0, PI / 2]); for (const x of [-0.5, 0.5]) b.add(torus(0.63, 0.05, 18), m, [x, 0.75, 0], [0, PI / 2, 0]).add(box(0.14, 0.3, 1), '#8a93b5', [x, 0.12, 0]); for (const x of [-0.75, 0.75]) b.glow(sph(0.2, 10, 7), '#9fe9ff', [x, 0.85, 0.5]); b.add(box(0.5, 0.75, 0.1), m, [0, 0.55, 0.6]).glow(box(0.3, 0.2, 0.04), '#fff3b0', [0, 0.75, 0.66]);
+    }, 1.5], [(b, c) => hall(b, c, 6, 0, 0, 1.8, 1.4, 1.1), 2.2], [greenhouse, 1.8]],
+    back: [[(b, c) => { b.add(cyl(0.55, 0.8, 4, 12), c.wall, [0, 2, 0]); for (const y of [1.2, 2.3, 3.4]) b.glow(torus(0.68, 0.06, 24), c.trim, [0, y, 0], [PI / 2, 0, 0]); b.add(cyl(1.5, 0.7, 0.7, 16), '#cfd6ea', [0, 4.2, 0]).add(dome(1.45, 18, 7), c.roof, [0, 4.5, 0]); for (let i = 0; i < 6; i++) b.glow(sph(0.14, 7, 5), '#fff3b0', [Math.cos(i) * 1.32, 4.35, Math.sin(i) * 1.32]); }, 6],
+      [(b, c) => { b.add(cyl(0.5, 0.55, 3.4, 12), '#f4f6ff', [0, 2.2, 0]).add(cone(0.5, 1.2, 12), '#ff6b6b', [0, 4.5, 0]).glow(sph(0.24, 10, 7), '#9fe9ff', [0, 3.1, 0.42]); for (let i = 0; i < 3; i++) { const a = i * 2.1 + 0.5; b.add(box(0.1, 1.1, 0.7), '#ff6b6b', [Math.sin(a) * 0.7, 0.9, Math.cos(a) * 0.7], [0, a, 0]); } b.add(cyl(1.2, 1.3, 0.2, 16), '#8a93b5', [0, 0.1, 0]).add(box(0.2, 3.4, 0.2), '#ffce3a', [-1.05, 1.7, 0]).add(box(0.8, 0.1, 0.16), '#ffce3a', [-0.7, 2.8, 0]); }, 5.2]],
+    prop: [[(b, c) => { b.add(cyl(0.05, 0.08, 1.2, 6), '#8a93b5', [0, 0.6, 0]).add(cone(0.6, 0.32, 14), c.wall, [0, 1.35, 0.1], [2.4, 0, 0]).glow(sph(0.09, 7, 5), '#ff5c5c', [0, 1.6, 0.35]); }, 1.8], [(b) => { for (const s of [-1, 1]) { b.add(box(0.75, 0.05, 0.9), '#2f4fae', [s * 0.42, 0.65, 0], [0.5, 0, 0]).add(box(0.77, 0.03, 0.05), '#cfd6ea', [s * 0.42, 0.68, 0], [0.5, 0, 0]); } b.add(cyl(0.05, 0.05, 0.65, 5), '#8a93b5', [0, 0.32, 0]); }, 1],
+      [(b, c) => { b.add(cyl(0.05, 0.07, 1.1, 6), '#8a93b5', [0, 0.55, 0]).glow(torus(0.26, 0.05, 16), c.trim, [0, 1.35, 0]); }, 1.6]],
+    extra: beacons,
+  },
 ];
+/* 은하: 땅에서 살짝 떠 있는 집과 탑. 모양은 단계마다 달라지는 hall을 쓰고 색은 palette가 정한다 */
+const GALAXY = {
+  town: 0.66, wood: 0.62, park: 0.12, props: 0.2, tree: [glowTree, glowTree, crystal, crystal, crater],
+  house: [[(b, c, q, era) => { pad(b, c, 0.95); lifted(b, 0.45, () => hall(b, c, era, 0, 0, 1.8, 1.4, 1)); }, 2.6], [(b, c, q) => { pad(b, c, 0.8); const m = q[2] < 0.5 ? c.roof : c.wall; b.add(sph(0.72, 14, 9), m, [0, 1.2, 0], [0, 0, 0], [1, 0.85, 1]).glow(torus(0.86, 0.045, 26), c.trim, [0, 1.2, 0], [1.35, q[1], 0]).glow(cyl(0.2, 0.2, 0.05, 12), '#ffffff', [0, 1.25, 0.7], [PI / 2, 0, 0]); }, 2]],
+  back: [[(b, c) => { pad(b, c, 1.2); for (let i = 0; i < 4; i++) { const k = 1 - i * 0.2; b.add(cyl(0.8, 0.95, 1, 6), i % 2 ? c.roof : c.wall, [0, 1.1 + i * 1.25, 0], [0, i * 0.5, 0], [k, 1, k]).glow(cyl(0.9, 0.9, 0.08, 6), c.trim, [0, 1.72 + i * 1.25, 0], [0, i * 0.5, 0], [k, 1, k]); } b.glow(ico(0.35), '#ffffff', [0, 6.1, 0], [0, 0, 0], [0.8, 1.6, 0.8]); }, 6.6],
+    [(b, c) => { b.add(torus(1.7, 0.2, 30), c.trunk, [0, 2, 0]).glow(torus(1.45, 0.05, 30), c.trim, [0, 2, 0]).glow(cyl(1.42, 1.42, 0.04, 28), c.leaf, [0, 2, -0.05], [PI / 2, 0, 0]).add(box(2.2, 0.35, 1), c.roof, [0, 0.17, 0]); }, 3.9]],
+  prop: [[(b, c) => { b.add(cyl(0.05, 0.09, 1.2, 6), c.trunk, [0, 0.6, 0]).glow(ico(0.24), c.trim, [0, 1.45, 0], [0, 0, 0], [1, 1.4, 1]); }, 1.8], [(b, c) => { for (const [x, y, k] of [[0, 0.9, 1], [0.55, 1.3, 0.6], [-0.5, 1.15, 0.5]]) b.add(box(0.5, 0.5, 0.5), k > 0.9 ? c.wall : c.roof, [x, y, 0], [0.6, 0.7 + x, 0.3], k); }, 1.8]],
+  extra: beacons,
+};
+export const kitOf = era => KITS[era] || GALAXY;
 const ROW = [0, 0, 0, 0.12, -0.12, 0.25, -0.25];              // 집은 대체로 앞을 보고 조금씩만 비스듬하다
 
 /* L: { R 섬 반지름, ring 둥근 길, free(x, z, r) 비어 있는지, room(x, z, w) 뒤의 터를 가리지 않는 최대 높이 } */
 export function drawScenery(b, c, era, grow, L) {
-  const kit = KITS[era]; if (!kit) return plain(b, c, era, grow, L);
+  const kit = kitOf(era);
   const used = [], town = Math.min(0.96, kit.town + grow * 0.03);
   const draw = ([f, h], s, k) => { const top = L.room(s.x, s.z, 1.1), z = Math.min(k, top / h); if (z < 0.62) return false; b.at(s.x, 0, s.z, pickOf(ROW, s.q[3]), z); f(b, c, s.q, era); b.at(); return true; };
   for (const s of HOUSES) {
@@ -151,37 +185,4 @@ export function drawScenery(b, c, era, grow, L) {
     b.at(s.x, 0, s.z, s.q[3] * 6, k); pickOf(kit.tree, s.q[2] * 0.999)(b, c, s.q); b.at();
   }
   kit.extra?.(b, c, L);
-}
-/* 아직 마을을 만들지 않은 시대 */
-function plain(b, c, era, grow, L) {
-  const used = [], town = Math.min(0.85, 0.12 + era * 0.07 + grow * 0.025);
-  for (const s of HOUSES) {
-    const near = 1 - Math.max(0, s.d - L.ring) / (L.R - L.ring) * 0.75;
-    if (s.q[0] > town * near || s.d > L.R - 2.2 || !L.free(s.x, s.z, 1.15)) continue;
-    const top = L.room(s.x, s.z, 1); if (top < 1.6) continue;
-    hall(b, c, era, s.x, s.z, 1.9, 1.5, Math.min(1.1, top * 0.5)); used.push(s);
-  }
-  for (const s of TREES) {
-    if (s.d > L.R - 0.9 || !L.free(s.x, s.z, 0.55) || used.some(u => Math.abs(u.x - s.x) < 1.9 && Math.abs(u.z - s.z) < 1.7)) continue;
-    const top = L.room(s.x, s.z, 0.6), edge = s.d > L.ring + 1; if (s.q[0] > (edge ? 0.8 : 0.5)) continue;
-    deco(b, c, seeded(s.id * 71 + 13), s.id, s.x, s.z, Math.min(0.75 + s.q[1] * 0.55, top / 2.6));
-  }
-}
-function deco(b, c, R, i, x, z, h) {
-  const kind = c.deco;
-  if (i % 5 === 4) b.add(ico(0.55), c.edge, [x, 0.25, z], [R() * 3, R() * 3, 0], [h * 1.2, h * 0.8, h]);
-  else if (kind === 'cypress' || kind === 'pine') {
-    b.add(cyl(0.12, 0.16, 0.8, 6), c.trunk, [x, 0.4 * h, z], [0, 0, 0], h);
-    if (kind === 'pine') for (let j = 0; j < 3; j++) b.add(cone(0.95 - j * 0.24, 1.1, 7), c.leaf, [x, (1.1 + j * 0.62) * h, z], [0, j, 0], h);
-    else b.add(sph(0.5, 7, 6), c.leaf, [x, 1.8 * h, z], [0, 0, 0], [h * 0.9, h * 2.6, h * 0.9]);
-  } else if (kind === 'crater') {
-    if (i % 3) { b.add(cone(0.35, 1.7, 5), i % 2 ? c.leaf : c.trim, [x, 0.7 * h, z], [0.2 * (R() - 0.5), R() * 3, 0.3 * (R() - 0.5)], h); b.add(cone(0.22, 1, 5), c.roof, [x + 0.35 * h, 0.4 * h, z + 0.1], [0, 0, -0.35], h); }
-    else b.add(torus(0.7, 0.22, 10), c.edge, [x, 0, z], [PI / 2, 0, 0], h);
-  } else if (kind === 'rock' && i % 3 === 0) b.add(cone(0.5, 1.9, 5), '#a59c8a', [x, 0.8 * h, z], [0, R() * 3, 0.12], h);
-  else if (kind === 'chimney' && i % 4 === 0) { b.add(cyl(0.28, 0.42, 2.8, 8), c.wall, [x, 1.4 * h, z], [0, 0, 0], h); b.add(cyl(0.34, 0.34, 0.25, 8), c.roof, [x, 2.7 * h, z], [0, 0, 0], h); }
-  else if (kind === 'lamp' && i % 4 === 0) { b.add(cyl(0.06, 0.09, 2.6, 6), '#59636e', [x, 1.3, z]); b.glow(sph(0.24, 8, 6), '#fff3b0', [x, 2.65, z]); }
-  else {
-    b.add(cyl(0.13, 0.2, 1, 6), c.trunk, [x, 0.5 * h, z], [0, 0, 0], h);
-    b.add(ico(0.95), c.leaf, [x, 1.6 * h, z], [R() * 3, R() * 3, 0], h); b.add(ico(0.6), c.leaf, [x + 0.5 * h, 1.25 * h, z + 0.3 * h], [R() * 3, 0, 0], h);
-  }
 }
