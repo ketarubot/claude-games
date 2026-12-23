@@ -87,7 +87,7 @@ export function whipStats(S, id = S.whip) {
   const W = B.whip, i = WHIPS.findIndex(w => w.id === id), lv = S.whips[id] || 0, k = lv >= 10 ? 2 : lv >= 5 ? 1.5 : 1;
   const has = n => id === n ? k : 0;
   return {
-    i, lv,
+    i, lv, k,                                               // k: 고유 능력의 강화 단계(1, 1.5, 2)
     len: Math.min(B.fieldEnd, W.len * W.lenGrowth ** i * (1 + W.perLv * lv)),
     bonus: (1 + W.bonus * i) * (1 + W.bonusPerLv * lv) * (1 + W.bronze * has('bronze')),
     gaugeTime: B.gaugeTime * (1 + W.gauge * has('leather')),
