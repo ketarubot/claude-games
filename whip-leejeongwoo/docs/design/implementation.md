@@ -14,6 +14,7 @@
 | js/jeongwoo.js | 이정우 모델과 동작 |
 | js/palette.js | 시대별 마을 색, 은하 단계 자동 색 |
 | js/input.js | 탭·드래그·확대 구분 |
+| js/buildings.js | 일터 8곳의 건물과 자리 앞 물건 |
 | js/village.js, js/field.js | 마을 장면, 들판 장면 |
 | js/whips.js | 채찍 모델과 휘두르기 |
 | js/ui.js, js/audio.js, js/main.js | 화면, 소리, 루프와 입력 |
