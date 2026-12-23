@@ -71,3 +71,8 @@ button { font: inherit; color: inherit; cursor: pointer; }
 .tab u { position: absolute; right: 3px; top: 3px; min-width: 18px; height: 18px; border-radius: 9px; background: var(--accent); color: #fff; font-size: 11px; line-height: 18px; text-decoration: none; padding: 0 4px; }
 .ic { font-size: 26px; width: 38px; text-align: center; flex: none; } #panel h3 { margin: 14px 0 0; font-size: 14px; }
 #zones { position: absolute; inset: 0; overflow: hidden; } .zone { position: absolute; left: 0; top: 0; font-size: 13px; color: #fff; -webkit-text-stroke: 4px var(--ink); paint-order: stroke fill; white-space: nowrap; }
+#throw { position: absolute; left: 50%; bottom: calc(70px + env(safe-area-inset-bottom)); transform: translateX(-50%); width: min(300px, 80vw); text-align: center; } #throw.off { display: none; }
+#throw .btn { pointer-events: auto; width: 100%; font-size: 20px; min-height: 60px; touch-action: none; border-width: 3px; }
+#throw p { display: inline-block; margin: 0 0 6px; padding: 3px 10px; font-size: 12px; background: var(--paper); border: 2px solid var(--line); border-radius: 8px; }
+.gauge { height: 18px; margin-bottom: 6px; border: 3px solid var(--line); border-radius: 9px; background: linear-gradient(90deg, #7cc957, #f2c23a 55%, #e2503a); overflow: hidden; }
+.gauge i { display: block; width: 100%; height: 100%; border-left: 6px solid var(--ink); margin-left: -3px; }

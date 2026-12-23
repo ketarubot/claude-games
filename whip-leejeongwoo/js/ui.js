@@ -22,6 +22,9 @@ export function init(state, actions) {
   for (const d of WORKPLACES) { const e = html(`<button class="lab" data-id="${d.id}"></button>`); e.onclick = () => openWorkplace(d.id); $('#labels').append(e); labels[d.id] = e; }
   $('#ui').append(html(`<section id="panel" class="card" hidden><header><h2></h2><button class="btn x" aria-label="닫기">✕</button></header><div class="body"></div></section>`));
   $('#ui').append(html(`<nav id="nav">${TABS.map(([k, i, n]) => `<button class="tab" data-a="tab:${k}" data-k="${k}"><i>${i}</i>${n}<u hidden></u></button>`).join('')}</nav>`));
+  $('#ui').append(html('<div id="throw" hidden><p></p><div class="gauge"><i></i></div><button class="btn go">던지기</button></div>'));
+  const tb = $('#throw button'); tb.addEventListener('pointerdown', e => { e.preventDefault(); try { tb.setPointerCapture(e.pointerId); } catch (_) { /* 합성 이벤트 */ } act.charge(); });
+  tb.addEventListener('pointerup', () => act.throwIt()); tb.addEventListener('pointercancel', () => act.throwCancel()); tb.addEventListener('contextmenu', e => e.preventDefault());
   $('#panel .x').onclick = close; $('#ui').addEventListener('click', onAction);
 }
 /* 1초에 10번쯤 부른다 */
@@ -105,5 +108,11 @@ ACT.leave = id => act.unassign(+id);
 export function placeLabels(at) {
   for (const d of WORKPLACES) { const p = at(d.id), e = labels[d.id]; if (!p) continue; const o = M.wpOpen(S, d.id); const t = o ? `${d.icon} ${d.name} <small>${S.wp[d.id].lv}</small>` : `🔒 ${eraName(d.era)}`; if (e._t !== t) { e.innerHTML = e._t = t; e.classList.toggle('off', !o); } e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; }
 }
-export function setView(k) { $('#labels').hidden = k !== 'village'; $('#zones').hidden = k !== 'field'; tab = k; marks(); }
+export function setView(k) { $('#labels').hidden = k !== 'village'; $('#zones').hidden = $('#throw').hidden = k !== 'field'; tab = k; marks(); }
 export function placeZones(l) { [...$('#zones').children].forEach((e, i) => { const z = l[i]; e.hidden = !(z.ok && z.on && z.y > 60); e.style.transform = `translate(${z.x.toFixed(1)}px,${z.y.toFixed(1)}px) translate(-50%,-50%)`; }); }
+/* 던지기 버튼과 게이지. g는 0~1, 누르고 있지 않으면 null */
+export function throwBar(g, busy) {
+  const el = $('#throw'), full = M.bagFull(S), b = el.querySelector('button'); el.classList.toggle('off', !!cur);
+  el.querySelector('i').style.transform = `translateX(${(g ?? 0) * 100}%)`; el.querySelector('.gauge').style.visibility = g == null ? 'hidden' : 'visible'; b.disabled = full || busy;
+  const t = full ? `보관함이 가득 찼어요 (${B.bag}칸)` : g != null ? '노란 고리가 이정우에게 닿을 때 떼세요' : S.stats.throws < 3 ? '버튼을 꾹 눌렀다 떼면 채찍이 날아가요' : ''; const p = el.querySelector('p'); if (p.textContent !== t) p.textContent = t; p.hidden = !t;
+}

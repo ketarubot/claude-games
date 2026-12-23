@@ -5,6 +5,7 @@ import { BAL as B } from './balance.js';
 import { ZONES } from './data.js';
 import * as M from './sim.js';
 import { Jeongwoo } from './jeongwoo.js';
+import { Whip } from './whips.js';
 
 export const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.3, 260);
 scene.add(new THREE.HemisphereLight('#ffffff', '#b59a78', 1.8)); const sun = new THREE.DirectionalLight('#fff1d6', 2); sun.position.set(-10, 22, 14); scene.add(sun);
@@ -15,7 +16,7 @@ let S = null, ground = null, aspect = 1;
 export function resize(w, h) { aspect = w / h; camera.aspect = aspect; camera.fov = aspect < 0.9 ? 58 : 44; camera.updateProjectionMatrix(); }
 
 export function build(state) {
-  S = state; clearWilds(); if (ground) disposeGroup(ground);
+  S = state; endThrow(); clearWilds(); if (ground) disposeGroup(ground);
   const c = palette(S.era), b = new Builder(), col = new THREE.Color(), far = new THREE.Color('#3a2c78'); let sd = 11 + S.era;
   const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   const zoneCol = i => '#' + col.set(c.ground).lerp(far, i * 0.17).getHexString();
@@ -48,8 +49,8 @@ function moveCam(dt) {
   const k = 1 - Math.exp(-dt * 5); look.lerp(tl, k); pos.lerp(tp, k); camera.position.copy(pos); camera.lookAt(look);
 }
 /* ── 야생 이정우 ── */
-const PER = [5, 5, 4, 4, 5], wilds = [], rnd = (a, b) => a + Math.random() * (b - a);
-const spot = i => { const z = rnd(Math.max(4.2, zoneZ(i) + 1), Math.min(zEnd, zoneZ(i + 1) - 0.8)), h = halfW(z) * 0.85; return [rnd(-h, h), -z]; };
+const PER = () => aspect < 0.9 ? [3, 4, 3, 3, 4] : [5, 5, 4, 4, 5], wilds = [], rnd = (a, b) => a + Math.random() * (b - a);
+const spot = i => { const z = rnd(Math.max(3, zoneZ(i) + 0.6), Math.min(zEnd, zoneZ(i + 1) - 0.8)), h = halfW(z) * 0.85; return [rnd(-h, h), -z]; };
 function spawn(i) {
   const w = M.rollWild(S, i), j = new Jeongwoo(w, S.era), [x, z] = spot(i);
   j.g.position.set(x, 0, z); j.g.rotation.y = rnd(0, 6); scene.add(j.g);
@@ -57,7 +58,7 @@ function spawn(i) {
 }
 export const wildList = () => wilds;
 function clearWilds() { wilds.forEach(o => o.j.dispose()); wilds.length = 0; }
-function refill() { for (let i = 0; i < 5; i++) for (let n = wilds.filter(o => o.zone === i).length; n < PER[i]; n++) spawn(i); }
+function refill() { const per = PER(); for (let i = 0; i < 5; i++) for (let n = wilds.filter(o => o.zone === i).length; n < per[i]; n++) spawn(i); }
 const FUN = ['idle', 'idle', 'dance', 'snack', 'nap'];
 function updateWilds(dt) {
   for (let i = wilds.length - 1; i >= 0; i--) {
@@ -73,8 +74,58 @@ function updateWilds(dt) {
   }
   refill();
 }
-export function update(dt) { moveCam(dt); updateWilds(dt); }
+/* ── 던지기: 누르면 게이지가 왕복하고, 떼면 날아가 가장 가까운 이정우를 끌어온다 ── */
+let chargeT = -1, T = null, cb = {};
+export const setCallbacks = o => { cb = o; };
+export const charging = () => chargeT >= 0;
+export const busy = () => !!T;
+/* 0~1을 왕복. 가까운 쪽에서 시작한다 */
+export const gauge = () => { const k = chargeT / M.whipStats(S).gaugeTime % 2; return k > 1 ? 2 - k : k; };
+const landAt = g => { const d = reach() * (B.throwMin + (1 - B.throwMin) * g); return [Math.sin(aim) * d, -Math.cos(aim) * d]; };
+export function charge() { if (T || chargeT >= 0 || M.bagFull(S)) return false; chargeT = 0; return true; }
+export function cancel() { chargeT = -1; }
+const near = (x, z, max) => { let b = null, bd = max; for (const o of wilds) { const p = o.j.g.position, d = Math.hypot(p.x - x, p.z - z); if (!o.held && o.life > 0 && d < bd) { bd = d; b = o; } } return b; };
+export function release() {
+  if (chargeT < 0) return; let [x, z] = landAt(gauge()); chargeT = -1; S.stats.throws++;
+  if (!S.stats.catches) { const o = near(x, z, 1e9); if (o) { x = o.j.g.position.x; z = o.j.g.position.z; } }   // 첫 시도는 반드시 성공
+  const w = new Whip(S.whip, S.whips[S.whip]); scene.add(w.g);
+  T = { w, st: 'fly', t: 0, to: new THREE.Vector3(x, 0.9, z), got: [], first: !S.stats.catches };
+}
+function endThrow() { if (!T) return; const t = T; T = null; t.w.dispose(); t.got.forEach(g => g.o.j.dispose()); t.got.forEach(g => { const i = wilds.indexOf(g.o); if (i >= 0) wilds.splice(i, 1); }); if (t.got.length) cb.caught?.(t.got.map(g => g.r)); }
+function grab(o) { const r = M.catchWild(S, o.w); if (!r) return; o.held = true; o.j.icon(null); o.j.setPose('hit'); o.from = o.j.g.position.clone(); T.got.push({ o, r }); }
+function land() {
+  const { to } = T, o = near(to.x, to.z, T.first ? 1e9 : M.whipStats(S).radius * U); if (o) grab(o);
+  T.w.D.hit([to.x, 1, to.z], T.w.w, T.w.tier); cb.land?.(T.got.map(g => g.o));
+}
+const HAND = new THREE.Vector3(1, 1.1, 1.2), ez = x => x * x * (3 - 2 * x), FLY = 0.42, GRIP = 0.22, PULL = 0.75, BACK = 0.4;
+function updateThrow(dt) {
+  if (chargeT >= 0) chargeT += dt;
+  if (!T) return; T.t += dt; const { w, to } = T; w.h.copy(HAND);
+  const next = (st) => { T.st = st; T.t = 0; };
+  if (T.st === 'fly') {
+    const k = Math.min(1, T.t / FLY), u = k * k; w.e.lerpVectors(HAND, to, u); w.e.y += Math.sin(u * Math.PI) * (1.6 + to.length() * 0.14); w.c.lerpVectors(HAND, to, u * 0.45); w.c.y += 1.5 + to.length() * 0.18 * (1 - u * 0.5);
+    if (k >= 1) { land(); next(T.got.length ? 'grip' : 'back'); }
+  } else if (T.st === 'grip') { w.e.copy(to).y += Math.sin(T.t * 60) * 0.05; w.c.lerpVectors(HAND, to, 0.5); w.c.y += 0.6; if (T.t >= GRIP) next('pull'); }
+  else {
+    const pull = T.st === 'pull', k = Math.min(1, T.t / (pull ? PULL : BACK)), u = ez(k);
+    w.e.lerpVectors(to, HAND, u * 0.92); w.e.y += Math.sin(u * Math.PI) * (pull ? 2.4 : 0.6); w.c.lerpVectors(HAND, w.e, 0.5); w.c.y += pull ? 0.4 : 1.2 * (1 - u);
+    if (k >= 1) { endThrow(); return; }
+  }
+  T.got.forEach(({ o }, i) => { const g = o.j.g; g.position.copy(w.e); g.position.x += i * 1.2; g.position.y = Math.max(0, w.e.y - 1.1 * o.j.scale); g.rotation.y = T.st === 'pull' ? T.t * 11 : 0; g.scale.setScalar(o.j.scale * (T.st === 'pull' ? 1 - 0.45 * Math.min(1, T.t / PULL) : 1)); });
+  w.update(dt); w.shape(1.15 + to.length() * 0.018);
+}
+/* 조준선과 착지 고리 */
+const guide = new THREE.InstancedMesh(new THREE.CircleGeometry(0.13, 10).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffffff', transparent: true, opacity: 0.8, depthWrite: false }), 24), ring = new THREE.Mesh(new THREE.RingGeometry(0.9, 1, 40).rotateX(-Math.PI / 2), new THREE.MeshBasicMaterial({ color: '#ffd84d', transparent: true, opacity: 0.95, depthWrite: false }));
+guide.frustumCulled = false; scene.add(guide, ring); const gm = new THREE.Matrix4();
+function updateGuide() {
+  guide.visible = !T; ring.visible = !T && chargeT >= 0; if (T) return; const r = reach();
+  for (let i = 0; i < 24; i++) { const d = r * (i + 1) / 24, k = 0.7 + d * 0.05; gm.makeScale(k, 1, k).setPosition(Math.sin(aim) * d, 0.06, -Math.cos(aim) * d); guide.setMatrixAt(i, gm); }
+  guide.instanceMatrix.needsUpdate = true;
+  if (ring.visible) { const [x, z] = landAt(gauge()), k = M.whipStats(S).radius * U; ring.position.set(x, 0.09, z); ring.scale.set(k, 1, k); }
+}
+export function update(dt) { moveCam(dt); updateWilds(dt); updateThrow(dt); updateGuide(); }
 const v = new THREE.Vector3();
 export function toScreen(x, y, z) { v.set(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, ok: v.z < 1 }; }
 /* 구역 이름표 자리 */
 export const zoneLabels = () => ZONES.map((n, i) => ({ n, ...toScreen(0, 0, -(i ? zoneZ(i) + 0.9 : 1.2)), on: zoneZ(i) < reach() * 1.25 }));
+export const landScreen = () => T ? toScreen(T.to.x, 1.6, T.to.z) : null;

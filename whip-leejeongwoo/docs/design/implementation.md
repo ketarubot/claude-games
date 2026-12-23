@@ -13,6 +13,8 @@
 | js/gfx.js | 렌더러, 재질, 정점 색을 합치는 `Builder`, 파티클 |
 | js/jeongwoo.js | 이정우 모델과 동작 |
 | js/palette.js | 시대별 마을 색, 은하 단계 자동 색 |
+| js/portrait.js | 이정우 초상화 이미지 |
+| js/fx.js | 파티클, 떠오르는 글자, 알림 |
 | js/input.js | 탭·드래그·확대 구분 |
 | js/buildings.js | 일터 8곳의 건물과 자리 앞 물건 |
 | js/village.js, js/field.js | 마을 장면, 들판 장면 |

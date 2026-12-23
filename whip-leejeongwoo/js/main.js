@@ -7,7 +7,7 @@ import * as M from './sim.js';
 import * as ui from './ui.js';
 import * as fx from './fx.js';
 import { swing, updateSwings } from './whips.js';
-import { HIT_LINES, SULK_LINES } from './data.js';
+import { HIT_LINES, SULK_LINES, workerName } from './data.js';
 
 const canvas = document.getElementById('c');
 let renderer;
@@ -31,11 +31,22 @@ ui.init(S, {
   seat(id) { if (M.buySeat(S, id)) { village.syncPlots(S); village.syncWorkers(S); } },
   assign(id, wp, i) { M.assign(S, id, wp, i); village.syncWorkers(S); },
   unassign(id) { M.unassign(S, id); village.syncWorkers(S); },
-  go(k) { view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
+  charge() { if (!field.charge() && M.bagFull(S)) fx.toast('보관함이 가득 찼어요'); }, throwIt() { field.release(); }, throwCancel() { field.cancel(); },
+  go(k) { field.cancel(); view = k === 'field' ? field : village; view.scene.add(fx.group); ui.setView(k); },
   overseer() { M.buyOverseer(S); },
   auto() { M.autoAssign(S); village.syncWorkers(S); },
 });
 village.setTap((x, y) => { const u = village.unitAt(x, y); if (u) return crack(u); const id = village.plotAt(x, y); if (id) ui.openWorkplace(id); else ui.close(); });
+
+/* 스페이스로 던지고 좌우 화살표로 조준한다 */
+const keys = {};
+addEventListener('keydown', e => { if (view !== field || ui.isOpen()) return; if (e.code === 'Space') { e.preventDefault(); if (!e.repeat) field.charge(); } keys[e.code] = true; });
+addEventListener('keyup', e => { keys[e.code] = false; if (e.code === 'Space' && view === field) { e.preventDefault(); field.release(); } });
+addEventListener('blur', () => { field.cancel(); for (const k in keys) keys[k] = false; });
+field.setCallbacks({
+  land(got) { if (!got.length) fx.floatText('빈손!', field.landScreen()); },
+  caught(list) { for (const r of list) fx.toast(`${workerName(r.w)} 획득!`); },
+});
 
 village.scene.add(fx.group);
 const pick = a => a[Math.floor(Math.random() * a.length)];
@@ -66,7 +77,7 @@ renderer.setAnimationLoop(now => {
   for (const e of M.tick(S, dt)) onEvent(e);
   fx.update(dt); updateSwings(dt);
   if ((uiT -= dt) <= 0) { uiT = 0.1; ui.refresh(); ui.badge('village', view === village ? 0 : Object.keys(S.rt.slack).length); }
-  view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt); else ui.placeZones(field.zoneLabels());
+  view.update(dt, S); if (view === village) ui.placeLabels(village.labelAt); else { ui.placeZones(field.zoneLabels()); ui.throwBar(field.charging() ? field.gauge() : null, field.busy()); const k = (keys.ArrowRight ? 1 : 0) - (keys.ArrowLeft ? 1 : 0); if (k) field.drag(k * dt * 260); }
   renderer.render(view.scene, view.camera);
 });
 clearTimeout(window.bootTimer);
