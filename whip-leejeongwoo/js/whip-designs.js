@@ -57,3 +57,42 @@ DESIGN.straw = {
   },
   hit(at, w, t) { fx.burst(at, { kind: 'leaf', color: ['#e2c46c', '#fff0b0', '#c9a548'], n: 16 + t * 5, up: 3, speed: 2.4, g: 4, life: 1, size: 0.9 }); },
 };
+
+/* ── 청동: 비늘 마디로 이어진 용. 맞으면 덥석 문다 ── */
+const COPPER = '#c8743a';
+const dragon = c => {                                       // +y가 앞쪽. 아래턱은 따로 움직인다
+  const g = part(b => {
+    b.add(sph(0.24, 10, 8), c, [0, 0.08, 0], [0, 0, 0], [1, 1.05, 0.95]).add(box(0.3, 0.34, 0.16), c, [0, 0.36, 0.07]).add(box(0.24, 0.06, 0.1), COPPER, [0, 0.52, 0.12]);
+    for (const s of [-1, 1]) b.add(sph(0.075, 8, 6), '#ffe27a', [s * 0.15, 0.2, 0.19]).add(sph(0.035, 6, 5), '#1d1a1c', [s * 0.16, 0.225, 0.25]).add(cone(0.06, 0.4, 6), COPPER, [s * 0.15, -0.14, 0.24], [PI + 0.6, 0, s * -0.3]).add(cone(0.03, 0.12, 4), '#fff', [s * 0.1, 0.48, -0.04], [-PI / 2, 0, 0]).add(cone(0.08, 0.26, 4), COPPER, [s * 0.27, -0.02, 0], [0, 0, s * -2.2]);
+    for (let i = 0; i < 3; i++) b.add(cone(0.06, 0.18, 4), COPPER, [0, 0.12 - i * 0.14, 0.28 - i * 0.03], [PI / 2 - 0.5, 0, 0]);
+  });
+  const jaw = part(b => { b.add(box(0.26, 0.36, 0.08), c, [0, 0.18, 0]).add(box(0.18, 0.28, 0.03), '#d8432f', [0, 0.17, 0.05]); for (const s of [-1, 1]) b.add(cone(0.028, 0.1, 4), '#fff', [s * 0.09, 0.3, 0.08], [PI / 2, 0, 0]); });
+  jaw.position.set(0, 0.17, -0.1); g.add(jaw); g.jaw = jaw; return g;
+};
+DESIGN.bronze = {
+  len: 0.27, thick: 1.1, word: '덥석!',
+  seg(b, c, t) { b.add(cone(0.15, 0.36, 7), c, [0, 0.03, 0], [PI, 0, 0]).add(torus(0.11, 0.028, 9), COPPER, [0, 0.12, 0], [PI / 2, 0, 0]).add(cone(0.05, 0.17, 4), COPPER, [0, 0.08, 0.14], [0.9, 0, 0]); },
+  handle(b, c, t, w) {
+    b.add(cyl(0.12, 0.15, 0.85, 8), COPPER); for (let i = 0; i < 4; i++) b.add(torus(0.15, 0.03, 10), c, [0, -0.32 + i * 0.18, 0], [PI / 2, 0, 0]); b.add(sph(0.17, 9, 7), c, [0, -0.5, 0]);
+    if (t) b.add(sph(0.09, 8, 6), '#ff5c4a', [0, -0.5, 0.14]);
+    w.hh = dragon(c); w.hh.position.y = 0.42; w.hh.scale.setScalar(0.85); return w.hh;
+  },
+  tip(b, c, t, w) { w.heads = (t === 2 ? [0, -1, 1] : [0]).map(s => { const g = dragon(c); g.position.set(s * 0.36, s ? -0.12 : 0, 0); g.rotation.z = s * -0.45; g.scale.setScalar(s ? 0.8 : 1.1 + t * 0.15); return g; }); return w.heads; },
+  anim(w) { const k = w.hitT < 0 ? 0.55 + Math.sin(w.t * 9) * 0.12 : w.hitT < 0.09 ? 0.95 * (1 - w.hitT / 0.09) : 0.06 + Math.max(0, Math.sin(w.hitT * 26)) * 0.35 * Math.exp(-w.hitT * 4); for (const h of w.heads) h.jaw.rotation.x = -k; w.hh.jaw.rotation.x = -0.15 - Math.max(0, Math.sin(w.t * 4)) * 0.25; },
+  hit(at, w, t) { fx.burst(at, { color: ['#3f9c86', '#d28a4a', '#ffe27a'], n: 14 + t * 5, up: 4, speed: 3.4, size: 1.1 }); fx.burst(at, { kind: 'star', color: '#fff', n: 5, up: 2, speed: 2 }); },
+};
+
+/* ── 비단: 천사 날개 손잡이, 리본 줄 ── */
+const wing = (s, k) => { const p = new THREE.Group(); p.add(part(b => { b.add(sph(0.16, 9, 7), '#ffffff', [s * 0.12, 0, 0], [0, 0, 0], [1.2, 0.8, 0.4]); for (let i = 0; i < 6; i++) { const L = (0.95 - i * 0.12) * k, a = 0.75 - i * 0.33; b.add(sph(0.5, 8, 6), i % 2 ? '#ffffff' : '#ffeaf5', [s * (0.12 + Math.cos(a) * L * 0.5), Math.sin(a) * L * 0.5 - i * 0.03, -0.02 * i], [0, 0, s * a], [L, 0.2, 0.08]); } })); p.s = s; return p; };
+DESIGN.silk = {
+  len: 0.3, wave: 0.24, taper: false, gap: 1.12, twist: i => new THREE.Quaternion().setFromAxisAngle(Y, Math.sin(i * 0.33) * 0.75),
+  seg(b, c, t) { b.add(box(0.36, 0.31, 0.03), c).add(box(0.05, 0.31, 0.04), t === 2 ? '#ffe27a' : '#ffb3da', [0.17, 0, 0]).add(box(0.05, 0.31, 0.04), t === 2 ? '#ffe27a' : '#ffb3da', [-0.17, 0, 0]); },
+  handle(b, c, t, w) {
+    b.add(cyl(0.09, 0.09, 0.95, 9), '#fff4fa').add(sph(0.14, 10, 8), '#ffd84d', [0, -0.52, 0]).add(sph(0.15, 10, 8), c, [0, 0.46, 0]); for (let i = 0; i < 5; i++) b.add(torus(0.1, 0.025, 9), c, [0, -0.32 + i * 0.15, 0], [PI / 2 + 0.4, 0, 0]);
+    if (t === 2) for (let i = 0; i < 1; i++) b.glow(torus(0.34, 0.035, 26), '#ffe99a', [0, 0.95, 0], [PI / 2 - 0.35, 0, 0]);
+    w.wings = []; for (let k = 0; k < (t === 2 ? 2 : 1); k++) for (const s of [-1, 1]) { const g = wing(s, 1 + t * 0.2 - k * 0.3); g.position.set(s * 0.08, 0.2 - k * 0.42, 0.05); g.k = k; w.wings.push(g); } return w.wings;
+  },
+  tip(b, c, t) { for (const s of [-1, 1]) b.add(sph(0.2, 10, 7), c, [s * 0.2, 0.1, 0], [0, 0, s * 0.5], [1.1, 0.75, 0.4]).add(box(0.12, 0.42, 0.03), '#ff7abf', [s * 0.12, 0.42, 0], [0, 0, s * -0.3]); b.add(sph(0.11, 8, 6), '#ffd84d', [0, 0.1, 0.04]); },
+  anim(w) { const f = w.hitT >= 0 && w.hitT < 0.5 ? 26 : 9; for (const g of w.wings) { const a = Math.sin(w.t * f - g.k * 0.7); g.rotation.z = g.s * a * 0.38; g.rotation.y = g.s * a * -0.35; } },
+  hit(at, w, t) { fx.burst([at[0], at[1] + 0.8, at[2]], { kind: 'leaf', color: ['#ffffff', '#ffeaf5', '#ffb3da'], n: 14 + t * 6, up: 1.6, speed: 1.7, g: 1.1, life: 1.5, size: 1.3, spread: 1.2 }); },
+};
