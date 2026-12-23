@@ -65,6 +65,14 @@ export function cityHall(b, c, era, L, tall) {
   const n = Math.min(12, L); for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, j = i >> 1, x = tall ? s * 4.3 : s * (1 + j * 1.55), Z = tall ? 8 - j * 1.7 : 3.55; b.add(cyl(0.035, 0.035, 1.3, 5), c.trunk, [x, 0.65, Z]); b.add(box(0.5, 0.34, 0.04), ['#d8432f', '#f2a516', '#2f8f5b', '#4a7fd8'][j % 4], [x + 0.27, 1.1, Z]); }
   if (L > 7) { b.glow(torus(1, 0.03, 40), c.trim, [0, h + 2.6, z], [PI / 2 - 0.25, 0, 0], 2.6 + Math.min(8, L - 7) * 0.18); for (let i = 0; i < Math.min(8, L - 7); i++) { const a = i / Math.min(8, L - 7) * PI * 2; b.glow(sph(0.16, 8, 6), '#fff', [Math.cos(a) * 2.9, h + 2.6 + Math.sin(a) * 0.7, z + Math.sin(a) * 2.7]); } }
 }
+/* 아직 짓지 않은 터: 줄을 친 땅과 자재 */
+export function emptyLot(b, c) {
+  b.add(box(8.8, 0.06, 7.2), c.path, [0, 0.02, -0.3]).add(box(7.6, 0.06, 6), c.ground, [0, 0.04, -0.3]);
+  for (const s of [-1, 1]) { for (const e of [-1, 1]) b.add(cyl(0.1, 0.12, 1, 6), c.trunk, [s * 4.1, 0.5, -0.3 + e * 3.3]).add(sph(0.16, 8, 6), '#d8432f', [s * 4.1, 1.08, -0.3 + e * 3.3]); b.add(box(8.2, 0.06, 0.06), '#fff6e0', [0, 0.8, -0.3 + s * 3.3]).add(box(0.06, 0.06, 6.6), '#fff6e0', [s * 4.1, 0.8, -0.3]); }
+  for (let i = 0; i < 6; i++) b.add(box(2.4, 0.22, 0.34), i % 2 ? '#c98d55' : '#a9764a', [-2.1, 0.18 + (i >> 1) * 0.24, -2.2 + (i % 2) * 0.42]);
+  for (let i = 0; i < 5; i++) b.add(ico(0.36), '#a59c8a', [2.2 + (i % 3) * 0.55, 0.26 + (i > 2 ? 0.4 : 0), -2.1 + (i % 2) * 0.4], [i, i, 0]);
+  b.add(box(0.95, 0.05, 0.28), '#2f8f5b', [0, 0.12, 0.6], [0, 0, 0], [2, 1, 1.6]).add(box(0.28, 0.05, 0.95), '#2f8f5b', [0, 0.12, 0.6], [0, 0, 0], [1.6, 1, 2]);
+}
 /* 다음 확장 자리: 떨어져 있는 작은 땅과 표지판 */
 export function nextSign(b, c) {
   b.add(slab(3, 2.7, 0.7), c.ground).add(slab(2.8, 2.5, 1.8), c.edge, [0, -0.7, 0]);

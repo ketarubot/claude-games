@@ -1,7 +1,7 @@
 /* 마을 장면 */
 import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, setSky, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
-import { BUILD, SEAT_X, SEAT_Z, hall, cityHall, nextSign } from './buildings.js';
+import { BUILD, SEAT_X, SEAT_Z, hall, cityHall, nextSign, emptyLot } from './buildings.js';
 import { SIZE_SCALE, SLACKS } from './data.js';
 import { Jeongwoo, SPARK } from './jeongwoo.js';
 import { placed, workerById, lotCount, cityLevel, nextExpand } from './sim.js';
@@ -35,6 +35,8 @@ export function drag(dx, dy) {
   cam.x = clamp(cam.x - dx * k, x - w, x + w); cam.z = clamp(cam.z - dy * k / Math.sin(cam.pitch), z - d, z + d);
 }
 export function zoom(f) { goal = null; cam.dist = clamp(cam.dist * f, cam.min, cam.max); }
+/* 새 터를 잠깐 가까이 보여 준다. 패널이 가리지 않게 살짝 비켜 잡는다 */
+export function focusLot(n) { const [x, z] = plotPos(n), d = Math.min(cam.full, portrait ? 58 : 46); lookAt(x + (portrait ? 0 : d * 0.12), z + (portrait ? d * 0.2 : 0), d); }
 export function lookAt(x, z, dist = cam.dist) { goal = { x, z, dist: clamp(dist, cam.min, cam.max) }; }
 const shakeV = { t: 0, p: 0 };
 export function shake(p) { shakeV.t = 0.35; shakeV.p = p; }
@@ -124,11 +126,7 @@ export function syncPlots(S) {
     if (p.m) disposeGroup(p.m);
     const b = new Builder(), c = palette(S.era);
     if (l) BUILD[l.type](b, c, S.era, n);
-    else {                                                  // 빈 터: 울타리와 표지판
-      b.add(box(8.8, 0.06, 7.2), c.edge, [0, 0.02, -0.3]);
-      for (const s of [-1, 1]) for (let k = 0; k < 6; k++) { b.add(cyl(0.08, 0.1, 0.8, 5), c.trunk, [-4.2 + k * 1.68, 0.4, -0.3 + s * 3.4]); if (k < 4) b.add(cyl(0.08, 0.1, 0.8, 5), c.trunk, [s * 4.2, 0.4, -2.6 + k * 1.5]); }
-      b.add(box(0.2, 1.6, 0.2), c.trunk, [0, 0.8, 0]).add(box(2.2, 1, 0.16), c.trim, [0, 1.7, 0.05]); b.add(torus(0.17, 0.05, 10, Math.PI), '#5b5552', [0, 1.8, 0.18]).add(box(0.5, 0.36, 0.14), '#f2a516', [0, 1.62, 0.18]);
-    }
+    else emptyLot(b, c);
     p.m = b.build({ shadow: true }); p.g.add(p.m); scene.add(p.g);
   }
   put('hall', [0, 0], `${S.era}|${cityLevel(S)}|${portrait}`, (b, c) => cityHall(b, c, S.era, cityLevel(S), portrait));
@@ -192,7 +190,7 @@ export function toScreen(x, y, z) { v3.set(x, y, z).project(camera); return { x:
 export function plotAt(x, y) {
   const g = groundAt(x, y); if (!g) return null;
   const n = plots.findIndex(p => Math.abs(g.x - p.x) < 4.8 && g.z - p.z < 4.6 && g.z - p.z > -5.6); if (n >= 0) return n;
-  if (hallCells().some(([cx, cz]) => Math.abs(g.x - cx) < 5.3 && Math.abs(g.z - cz) < 5.2)) return 'hall';
+  if (hallCells().some(([cx, cz]) => Math.abs(g.x - cx) < 5.4 && Math.abs(g.z - cz) < 5.3)) return 'hall';
   const e = extra.next; return e?.on && Math.abs(g.x - e.x) < 3.4 && Math.abs(g.z - e.z) < 3.4 ? 'next' : null;
 }
 export const labelAt = n => { const p = plots[n] || extra[n]; return p && p.on !== false && toScreen(p.x, 0, p.z + (n === 'hall' ? portrait ? 9.4 : 4.3 : n === 'next' ? 2.2 : 4.3)); };
