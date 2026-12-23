@@ -1,10 +1,10 @@
 /* 마을 장면 */
 import { THREE, Builder, box, sph, cyl, cone, ico, torus, slab, superPt, disposeGroup, setSky, shadowsDirty } from './gfx.js';
 import { palette } from './palette.js';
-import { BUILD, SEAT_X, SEAT_Z, hall } from './buildings.js';
+import { BUILD, SEAT_X, SEAT_Z, hall, cityHall, nextSign } from './buildings.js';
 import { SIZE_SCALE, SLACKS } from './data.js';
 import { Jeongwoo, SPARK } from './jeongwoo.js';
-import { placed, workerById, lotCount, cityLevel } from './sim.js';
+import { placed, workerById, lotCount, cityLevel, nextExpand } from './sim.js';
 import { sparkle } from './field.js';
 import { burst } from './fx.js';
 
@@ -69,11 +69,13 @@ const hallCells = () => portrait ? [[0, -CD / 2], [0, CD / 2]] : [[-CW / 2, 0], 
 let ground = null;
 const seeded = s => () => { s = (s * 16807) % 2147483647; return s / 2147483647; };
 const RX = 6.9, RZ = 6.8, inside = (x, z, [cx, cz], k) => Math.abs((x - cx) / RX) ** 4 + Math.abs((z - cz) / RZ) ** 4 < k ** 4;
+/* 다음에 넓힐 수 있는 터의 자리. 지금 살 수 없으면 null */
+const nextSpot = S => { const x = nextExpand(S); return x.kind === 'lot' && x.cost < Infinity ? plotPos(lotCount(S)) : null; };
 /* now: 카메라를 바로 옮긴다. 아니면 새 땅이 보이게 천천히 물러난다 */
 export function buildGround(S, now = true) {
   if (ground) disposeGroup(ground);
   const era = S.era, c = palette(era), b = new Builder(), R = seeded(97 + era * 31), cells = [...hallCells(), ...Array.from({ length: lotCount(S) }, (_, i) => plotPos(i))];
-  const xs = cells.map(p => p[0]), zs = cells.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
+  const more = nextSpot(S), all = more ? [...cells, more] : cells, xs = all.map(p => p[0]), zs = all.map(p => p[1]), x0 = Math.min(...xs), x1 = Math.max(...xs), z0 = Math.min(...zs), z1 = Math.max(...zs);
   area = { x: (x0 + x1) / 2, z: (z0 + z1) / 2, w: (x1 - x0) / 2 + 6.2, d: (z1 - z0) / 2 + 6.4 }; fit(now);
   /* 집이 들어설 자리의 비율. 시대가 바뀌고 확장할수록 나무 사이에 집이 늘어난다 */
   const homes = Math.min(0.5, 0.05 + era * 0.04 + cityLevel(S) * 0.025);
@@ -129,8 +131,18 @@ export function syncPlots(S) {
     }
     p.m = b.build({ shadow: true }); p.g.add(p.m); scene.add(p.g);
   }
+  put('hall', [0, 0], `${S.era}|${cityLevel(S)}|${portrait}`, (b, c) => cityHall(b, c, S.era, cityLevel(S), portrait));
+  put('next', nextSpot(S), S.era, nextSign);
   while (plots.length > lotCount(S)) { const p = plots.pop(); disposeGroup(p.m); p.g.removeFromParent(); }
   shadowsDirty();
+}
+
+/* 회관과 확장 표지판 */
+const extra = {};
+function put(k, at, key, draw) {
+  const p = extra[k] ||= { g: new THREE.Group() }; if (!at) { if (p.m) disposeGroup(p.m); p.m = null; p.key = null; p.on = false; return; }
+  p.on = true; [p.x, p.z] = at; p.g.position.set(p.x, 0, p.z); scene.add(p.g); if (p.key === key) return; p.key = key; if (p.m) disposeGroup(p.m);
+  const b = new Builder(); draw(b, palette(+String(key).split('|')[0])); p.m = b.build({ shadow: true }); p.g.add(p.m);
 }
 
 /* ── 일하는 이정우 ── */
@@ -179,9 +191,11 @@ export function groundAt(x, y) { ray.setFromCamera(v2.set(x / innerWidth * 2 - 1
 export function toScreen(x, y, z) { v3.set(x, y, z).project(camera); return { x: (v3.x + 1) / 2 * innerWidth, y: (1 - v3.y) / 2 * innerHeight, ok: v3.z < 1 }; }
 export function plotAt(x, y) {
   const g = groundAt(x, y); if (!g) return null;
-  const n = plots.findIndex(p => Math.abs(g.x - p.x) < 4.8 && g.z - p.z < 4.6 && g.z - p.z > -5.6); return n < 0 ? null : n;
+  const n = plots.findIndex(p => Math.abs(g.x - p.x) < 4.8 && g.z - p.z < 4.6 && g.z - p.z > -5.6); if (n >= 0) return n;
+  if (hallCells().some(([cx, cz]) => Math.abs(g.x - cx) < 5.3 && Math.abs(g.z - cz) < 5.2)) return 'hall';
+  const e = extra.next; return e?.on && Math.abs(g.x - e.x) < 3.4 && Math.abs(g.z - e.z) < 3.4 ? 'next' : null;
 }
-export const labelAt = n => { const p = plots[n]; return p && toScreen(p.x, 0, p.z + 4.3); };
+export const labelAt = n => { const p = plots[n] || extra[n]; return p && p.on !== false && toScreen(p.x, 0, p.z + (n === 'hall' ? portrait ? 9.4 : 4.3 : n === 'next' ? 2.2 : 4.3)); };
 let onTap = null; export const setTap = f => { onTap = f; }; export const tap = (x, y) => onTap?.(x, y);
 export const plotCenter = (n, y = 1, dz = 0) => { const p = plots[n]; return [p.x, y, p.z + dz]; };
 export const headAt = id => { const u = units.get(id); if (!u) return null; const p = u.j.g.position; return toScreen(p.x, p.y + u.j.top + 0.3, p.z); };

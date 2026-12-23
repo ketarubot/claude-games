@@ -9,7 +9,7 @@ import { sfx } from './audio.js';
 const $ = s => document.querySelector(s);
 export const html = s => { const t = document.createElement('template'); t.innerHTML = s.trim(); return t.content.firstElementChild; };
 let S, act, cur = null, sig = '';
-const labels = [];
+const labels = [], more = {};
 
 export function init(state, actions) {
   S = state; act = actions;
@@ -22,6 +22,7 @@ export function init(state, actions) {
   $('#ui').prepend(html('<div id="labels"></div>')); $('#ui').prepend(html('<div id="zones" hidden></div>'));
   for (const z of ZONES) $('#zones').append(html(`<span class="zone">${z}</span>`));
   for (let n = 0; n < B.city.lots; n++) { const e = html('<button class="lab"></button>'); e.onclick = () => openLot(n); $('#labels').append(e); labels[n] = e; }
+  for (const k of ['hall', 'next']) { const e = html(`<button class="lab ${k}"></button>`); e.onclick = openHall; $('#labels').append(e); more[k] = e; }
   $('#ui').append(html(`<section id="panel" class="card" hidden><header><h2></h2><button class="btn x" aria-label="닫기">✕</button></header><div class="body"></div></section>`));
   $('#ui').append(html(`<nav id="nav">${TABS.map(([k, i, n]) => `<button class="tab" data-a="tab:${k}" data-k="${k}"><i>${i}</i>${n}<u hidden></u></button>`).join('')}</nav>`));
   $('#ui').append(html('<div id="throw" hidden><p></p><div class="gauge"><i></i></div><button class="btn go">던지기</button></div>'));
@@ -218,9 +219,20 @@ function picker(b, n) {
 ACT.pick = i => { pick = i === '' ? null : +i; };
 ACT.put = (n, w) => { act.assign(+w, +n, pick); pick = null; };
 ACT.leave = id => act.unassign(+id);
+/* 이름표: at(번호)는 화면 좌표. 보이지 않으면 null */
+function label(e, p, t) { e.hidden = !p; if (!p) return; if (e._t !== t) e.innerHTML = e._t = t; e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; }
 export function placeLabels(at) {
-  const open = M.lotCount(S);
-  labels.forEach((e, n) => { e.hidden = n >= open; if (e.hidden) return; const p = at(n); if (!p) return; const l = M.lotAt(S, n), d = l && WP[l.type]; const t = l ? `${d.icon} ${d.name} <small>${l.lv}</small>` : '＋ 짓기'; if (e._t !== t) { e.innerHTML = e._t = t; e.classList.toggle('new', !l); } e.style.transform = `translate(${p.x.toFixed(1)}px,${p.y.toFixed(1)}px) translate(-50%,-50%)`; });
+  const open = M.lotCount(S), x = M.nextExpand(S);
+  labels.forEach((e, n) => { const l = M.lotAt(S, n), d = l && WP[l.type]; label(e, n < open && at(n), l ? `${d.icon} ${d.name} <small>${l.lv}</small>` : '＋ 짓기'); e.classList.toggle('new', !l); });
+  label(more.hall, at('hall'), '🏛️ 도시 회관'); label(more.next, at('next'), `넓히기 <small>${M.fmt(x.cost)}</small>`); more.next.classList.toggle('new', x.cost <= S.power);
+}
+/* 도시 회관: 지금 도시의 크기와 다음 확장 */
+export function openHall() {
+  open('🏛️ 도시 회관', () => {
+    const n = M.lotCount(S), l = lots(), seat = l.reduce((a, [b]) => a + b.seats.length, 0), empty = n - l.length;
+    return `<div class="facts"><div><b>${n}</b><small>터</small></div><div><b>${l.length}</b><small>건물</small></div><div><b>${M.placed(S).size}/${seat}</b><small>일하는 이정우</small></div></div>${empty ? `<p>빈 터가 ${empty}곳 있어요. 붉은 ‘짓기’를 눌러 건물을 지어 보세요.</p>` : ''}` + expandLine()
+      + `<p class="dim">${n < B.city.lots ? '시대가 바뀔 때마다 터가 하나씩 저절로 늘고, 시대마다 한 번씩 더 넓힐 수 있어요.' : '터는 모두 열렸어요. 은하 단계마다 외곽을 한 번씩 넓힐 수 있어요.'}</p>` + '<button class="btn wide" data-a="auto">자동 배치 (도시 전체)</button>';
+  });
 }
 export function setView(k) { $('#labels').hidden = k !== 'village'; $('#zones').hidden = $('#throw').hidden = k !== 'field'; tab = k; marks(); }
 export function placeZones(l) { [...$('#zones').children].forEach((e, i) => { const z = l[i]; e.hidden = !(z.ok && z.on && z.y > 60); e.style.transform = `translate(${z.x.toFixed(1)}px,${z.y.toFixed(1)}px) translate(-50%,-50%)`; }); }

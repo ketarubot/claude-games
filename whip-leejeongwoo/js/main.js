@@ -55,7 +55,7 @@ ui.init(S, {
   overseer() { if (M.buyOverseer(S)) sfx('buy'); },
   auto() { M.autoAssign(S); village.syncWorkers(S); sfx('put'); },
 });
-village.setTap((x, y) => { const u = village.unitAt(x, y); if (u) return crack(u); const n = village.plotAt(x, y); if (n != null) ui.openLot(n); else ui.close(); });
+village.setTap((x, y) => { const u = village.unitAt(x, y); if (u) return crack(u); const n = village.plotAt(x, y); if (n === 'hall' || n === 'next') ui.openHall(); else if (n != null) ui.openLot(n); else ui.close(); });
 
 function throwNow() { if (field.charging()) sfx('swoosh'); field.release(); }
 /* 스페이스로 던지고 좌우 화살표로 조준한다 */

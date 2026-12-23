@@ -1,6 +1,6 @@
 /* 일터 건물. 원점은 터의 가운데, 건물은 뒤쪽(-z), 일꾼 자리는 앞쪽(z=SEAT_Z) */
 import { galaxyNo } from './data.js';
-import { box, sph, dome, cyl, cone, ico, torus, capsule, pyr, gable } from './gfx.js';
+import { box, sph, dome, cyl, cone, ico, torus, capsule, pyr, gable, slab } from './gfx.js';
 export const SEAT_Z = 1.5, SEAT_X = [-2.75, 0, 2.75];
 const PI = Math.PI;
 
@@ -45,6 +45,32 @@ const GALAXY_HALLS = [
 export const hall = (b, c, era, ...a) => (era < HALLS.length ? HALLS[era] : GALAXY_HALLS[(galaxyNo(era) - 1) % 3])(b, c, ...a);
 const flat = (c, era) => era >= 5 ? c.wall : c.trim;            // 밝은 시대에는 바닥이 튀지 않게 한다
 const pad = (b, c, color) => b.add(box(9.2, 0.08, 7.6), color, [0, 0.03, -0.3]);
+/* 도시 회관. L은 지금까지 확장한 횟수. 확장할 때마다 본채가 커지고 깃발이 하나씩, 정해진 단계마다 분수, 등, 별채, 탑이 는다 */
+export function cityHall(b, c, era, L, tall) {
+  const k = Math.min(1, L / 7), W = tall ? 9.4 : 19.8, D = tall ? 19.4 : 9, z = tall ? -5.4 : -1.6, w = 4.2 + k * 3, h = 2.1 + k * 1.3, d = 2.6 + k * 0.9;
+  b.add(box(1, 0.08, 1), c.path, [0, 0.03, -0.3], [0, 0, 0], [W, 1, D - 1]); b.add(box(1, 0.08, 1), flat(c, era), [0, 0.05, -0.3], [0, 0, 0], [W - 1.2, 1, D - 2.2]);
+  b.add(box(1, 0.4, 1), c.trim, [0, 0.2, z], [0, 0, 0], [w + 1.6, 1, d + 1.6]); b.add(box(1, 0.2, 1), c.trim, [0, 0.1, z + d / 2 + 1], [0, 0, 0], [w * 0.6, 1, 1]);
+  hall(b, c, era, 0, z, w, d, h);
+  const top = h + 1.2; b.add(cyl(0.06, 0.06, 2.4, 6), c.trunk, [0, top + 1.1, z - 0.3]); b.add(box(1.3, 0.75, 0.06), '#d8432f', [0.68, top + 1.9, z - 0.3]); b.add(sph(0.12, 8, 6), '#f2c94c', [0, top + 2.35, z - 0.3]);
+  if (L >= 4) for (const s of [-1, 1]) hall(b, c, era, s * (tall ? 3.1 : 6.4), z + (tall ? 3.6 : 0), tall ? 2 : 3, 1.8, 1.5);
+  if (L >= 6) for (const s of [-1, 1]) { const x = s * (tall ? 3.8 : 4.4), Z = z - (tall ? 1.6 : 0.9); b.add(cyl(0.5, 0.62, h + 1.6, 10), c.wall, [x, (h + 1.6) / 2, Z]); b.add(cone(0.78, 1.3, 10), c.roof, [x, h + 2.2, Z]); b.glow(box(0.3, 0.5, 0.06), '#ffe27a', [x, h + 0.7, Z + 0.55]); }
+  /* 앞마당: 분수와 등 */
+  const f = tall ? [[0, 4.6]] : [[-6.6, 1.9], [6.6, 1.9]];
+  for (const [x, Z] of f) {
+    const r = tall ? 2.1 : 1.35; b.add(cyl(1, 1.06, 0.4, 24), c.wall, [x, 0.22, Z], [0, 0, 0], [r, 1, r]);
+    if (L >= 2) { b.add(cyl(1, 1, 0.06, 24), '#5fb7e0', [x, 0.42, Z], [0, 0, 0], [r * 0.85, 1, r * 0.85]); b.add(cyl(0.22, 0.32, 1.1, 10), c.trim, [x, 0.8, Z]).add(cyl(0.7, 0.3, 0.22, 14), c.trim, [x, 1.4, Z]).add(sph(0.3, 10, 7), '#bfe8fa', [x, 1.65, Z], [0, 0, 0], [1, 1.5, 1]); }
+    else b.add(cyl(1, 1, 0.1, 18), '#7a5a3a', [x, 0.4, Z], [0, 0, 0], [r * 0.85, 1, r * 0.85]).add(ico(0.7), c.leaf, [x, 0.95, Z]);
+  }
+  if (L >= 3) for (const s of [-1, 1]) for (const e of [0, 1]) { const x = tall ? s * 3.6 : s * (2.6 + e * 6.6), Z = tall ? 2.2 + e * 4.8 : 2.9; b.add(cyl(0.06, 0.09, 1.7, 6), c.trunk, [x, 0.85, Z]); b.glow(sph(0.2, 8, 6), '#fff0a8', [x, 1.8, Z]); }
+  const n = Math.min(12, L); for (let i = 0; i < n; i++) { const s = i % 2 ? 1 : -1, j = i >> 1, x = tall ? s * 4.3 : s * (1 + j * 1.55), Z = tall ? 8 - j * 1.7 : 3.55; b.add(cyl(0.035, 0.035, 1.3, 5), c.trunk, [x, 0.65, Z]); b.add(box(0.5, 0.34, 0.04), ['#d8432f', '#f2a516', '#2f8f5b', '#4a7fd8'][j % 4], [x + 0.27, 1.1, Z]); }
+  if (L > 7) { b.glow(torus(1, 0.03, 40), c.trim, [0, h + 2.6, z], [PI / 2 - 0.25, 0, 0], 2.6 + Math.min(8, L - 7) * 0.18); for (let i = 0; i < Math.min(8, L - 7); i++) { const a = i / Math.min(8, L - 7) * PI * 2; b.glow(sph(0.16, 8, 6), '#fff', [Math.cos(a) * 2.9, h + 2.6 + Math.sin(a) * 0.7, z + Math.sin(a) * 2.7]); } }
+}
+/* 다음 확장 자리: 떨어져 있는 작은 땅과 표지판 */
+export function nextSign(b, c) {
+  b.add(slab(3, 2.7, 0.7), c.ground).add(slab(2.8, 2.5, 1.8), c.edge, [0, -0.7, 0]);
+  b.add(cyl(0.12, 0.14, 1.9, 6), c.trunk, [0, 0.95, 0]).add(box(2.3, 1.2, 0.16), '#fff6e0', [0, 1.9, 0.08]).add(box(0.8, 0.2, 0.08), '#2f8f5b', [0, 1.9, 0.2]).add(box(0.2, 0.8, 0.08), '#2f8f5b', [0, 1.9, 0.2]);
+  for (const x of [-1.6, 1.6]) { b.add(cone(0.3, 0.8, 8), '#f07a28', [x, 0.42, 0.9]).add(cyl(0.22, 0.25, 0.14, 8), '#fff', [x, 0.42, 0.9]); }
+}
 /* 자리마다 앞에 놓는 물건 */
 const each = (n, f) => { for (let i = 0; i < n; i++) f(SEAT_X[i], i); };
 
