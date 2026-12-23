@@ -238,32 +238,55 @@ export function bestSeat(S, id) {
   }));
   return best;
 }
-/* 총생산량이 가장 커지게 채운다. 강한 순서로 넣은 뒤, 맞바꿔서 늘면 채택한다. 바뀌는 값만 다시 계산한다 */
+/* 자리마다 한 명씩, 점수 합이 가장 큰 배정(헝가리안 방법). score[자리][사람], 사람 수 ≥ 자리 수 */
+function bestMatch(score) {
+  const n = score.length, m = score[0].length, u = new Float64Array(n + 1), v = new Float64Array(m + 1), own = new Int32Array(m + 1), way = new Int32Array(m + 1);
+  for (let i = 1; i <= n; i++) {
+    own[0] = i; let j0 = 0; const low = new Float64Array(m + 1).fill(Infinity), done = new Uint8Array(m + 1);
+    do {
+      done[j0] = 1; const i0 = own[j0], row = score[i0 - 1]; let d = Infinity, j1 = 0;
+      for (let j = 1; j <= m; j++) if (!done[j]) { const c = -row[j - 1] - u[i0] - v[j]; if (c < low[j]) { low[j] = c; way[j] = j0; } if (low[j] < d) { d = low[j]; j1 = j; } }
+      for (let j = 0; j <= m; j++) if (done[j]) { u[own[j]] += d; v[j] -= d; } else low[j] -= d;
+      j0 = j1;
+    } while (own[j0]);
+    do { const j1 = way[j0]; own[j0] = own[j1]; j0 = j1; } while (j0);
+  }
+  const r = new Array(n); for (let j = 1; j <= m; j++) if (own[j]) r[own[j] - 1] = j - 1; return r;
+}
+/* 자동 배치: 도시 전체의 초당 생산량이 가장 큰 배치를 찾는다.
+   생산량 = 자리 합계 × (1 + 연구소 효과). 연구소 효과를 얼마나 쳐줄지(k)를 바꿔 가며 최적 배정을 풀고 가장 좋은 것을 고른다 */
 export function autoAssign(S) {
-  const seats = []; eachLot(S, (l, at) => l.seats.forEach((_, i) => seats.push({ at, type: l.type, i, k: lotMul(l), fx: l.type === 'lab' ? fxMul(l) : 0 })));
-  const base = new Map(S.workers.map(w => [w, workerBase(w)])), top = [...S.workers].sort((a, b) => base.get(b) - base.get(a)).slice(0, seats.length + 8), cur = seats.map(() => null);
-  const val = (w, s) => w ? base.get(w) * (isMatch(w, s.type) ? B.worker.match : 1) * s.k : 0, fx = (w, s) => w && s.fx ? fxPart(w, s.type) * s.fx : 0;
-  const total = (v, q) => v * (1 + Math.min(B.fx.lab.cap, q));
-  let V = 0, Q = 0;
-  for (const w of top) {
-    let best = -1, bv = -1; seats.forEach((s, i) => { if (!cur[i]) { const v = val(w, s); if (v > bv) { bv = v; best = i; } } });
-    if (best >= 0) { cur[best] = w; V += bv; Q += fx(w, seats[best]); }
+  const seats = []; eachLot(S, (l, at) => l.seats.forEach((id, i) => seats.push({ at, type: l.type, i, id, k: lotMul(l), fx: l.type === 'lab' ? fxMul(l) : 0 })));
+  if (!seats.length || !S.workers.length) return;
+  /* 같은 직업·등급이면 기본 생산량이 높은 사람만 있으면 된다. 자리 수보다 뒤에 있으면 뽑힐 일이 없다 */
+  const seen = {}, base = new Map(S.workers.map(w => [w, workerBase(w)])), pool = [...S.workers].sort((a, b) => base.get(b) - base.get(a)).filter(w => { const k = SP[w.sp].job + w.grade; return (seen[k] = (seen[k] || 0) + 1) <= seats.length; });
+  const top = base.get(pool[0]) * Math.max(...seats.map(s => s.k)) * B.worker.match, val = seats.map(s => pool.map(w => base.get(w) * (isMatch(w, s.type) ? B.worker.match : 1) * s.k / top)), fx = seats.map(s => pool.map(w => s.fx ? fxPart(w, s.type) * s.fx : 0));
+  const people = pool.length; while (pool.length < seats.length) { pool.push(null); val.forEach(r => r.push(0)); fx.forEach(r => r.push(0)); }
+  const score = c => { let v = 0, q = 0; c.forEach((j, i) => { v += val[i][j]; q += fx[i][j]; }); return { c, v, q, t: v * (1 + Math.min(B.fx.lab.cap, q)) }; };
+  const at = new Map(pool.map((w, j) => [w?.id, j])), stay = seats.map(s => at.get(s.id) ?? -1);
+  /* 점수가 같으면 지금 자리에 그대로 둔다 */
+  const solve = k => score(bestMatch(val.map((r, i) => r.map((x, j) => (x + k * fx[i][j]) * (stay[i] === j ? 1 + 1e-10 : 1)))));
+  let best = solve(0);
+  if (seats.some(s => s.fx)) {
+    const cap = B.fx.lab.cap, l = [best], add = k => { const r = solve(k); l.push(r); return r; }; let lo = 0, hi = best.v;
+    if (add(hi).q > cap) for (let n = 0; n < 10; n++) { const k = (lo + hi) / 2; if (add(k).q > cap) hi = k; else lo = k; }
+    add(best.v / (1 + Math.min(cap, l[1].q))); l.sort((a, b) => b.t - a.t);
+    /* 효과가 상한 근처면 작은 차이가 남는다. 좋은 후보 몇 개와 지금 배치를 맞바꾸기로 다듬어 고른다 */
+    const from = l.filter((r, i) => i === 0 || r.t < l[i - 1].t).slice(0, 4); if (stay.every(j => j >= 0)) from.push(score([...stay]));
+    for (const r of from) { polish(r); if (r.t > best.t * (1 + 1e-9)) best = r; }
   }
-  const used = new Set(cur.filter(Boolean));
-  const keep = (v, q) => { if (total(V + v, Q + q) > total(V, Q) * (1 + 1e-9)) { V += v; Q += q; return true; } return false; };
-  for (let pass = 0; pass < 8; pass++) {
-    let better = false;
-    for (let a = 0; a < seats.length; a++) {
-      const A = seats[a];
-      for (let b = a + 1; b < seats.length; b++) {
-        const D = seats[b], x = cur[a], y = cur[b]; if (x === y || A.at === D.at) continue;
-        if (keep(val(y, A) + val(x, D) - val(x, A) - val(y, D), fx(y, A) + fx(x, D) - fx(x, A) - fx(y, D))) { cur[a] = y; cur[b] = x; better = true; }
+  function polish(r) {
+    const c = r.c, own = new Int32Array(pool.length).fill(-1); c.forEach((j, i) => { own[j] = i; });
+    for (let again = true, n = 0; again && n < 6; n++) {
+      again = false;
+      for (let a = 0; a < c.length; a++) for (let j = 0; j < pool.length; j++) {
+        const x = c[a], b = own[j]; if (x === j) continue;
+        const v = r.v + val[a][j] - val[a][x] + (b < 0 ? 0 : val[b][x] - val[b][j]), q = r.q + fx[a][j] - fx[a][x] + (b < 0 ? 0 : fx[b][x] - fx[b][j]), t = v * (1 + Math.min(B.fx.lab.cap, q));
+        if (t > r.t * (1 + 1e-9)) { c[a] = j; own[j] = a; own[x] = b; if (b >= 0) c[b] = x; Object.assign(r, { v, q, t }); again = true; }
       }
-      for (const w of top) { const x = cur[a]; if (used.has(w)) continue; if (keep(val(w, A) - val(x, A), fx(w, A) - fx(x, A))) { used.delete(x); used.add(w); cur[a] = w; better = true; } }
     }
-    if (!better) break;
   }
-  seats.forEach((s, i) => { S.city.lots[s.at].seats[s.i] = cur[i] ? cur[i].id : null; });
+  best.c.forEach((j, i) => { S.city.lots[seats[i].at].seats[seats[i].i] = j < people ? pool[j].id : null; });
   const p = placed(S); for (const w of S.workers) if (!p.has(w.id)) clearRt(S, w.id);
 }
 export function release(S, id) {
