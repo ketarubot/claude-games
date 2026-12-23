@@ -32,7 +32,7 @@
 | 남은 작업 | docs/design/tasks.md |
 | 변경 이력 | docs/design/changelog.md |
 | 실행, 브랜치, 커밋 방법 | CONTRIBUTING.md |
-| 종류·채찍·일터·시대 추가 절차 | .claude/skills/whip-jeongwoo-dev/SKILL.md |
+| 종류·채찍·건물·시대 추가 절차 | .claude/skills/whip-jeongwoo-dev/SKILL.md |
 
 ## 작업 규칙
 관련 문서 읽기 → 구현 → 문서와 `tasks.md` 갱신 → 검증 스킬 → 커밋. 세부 작업 하나에 커밋 하나.

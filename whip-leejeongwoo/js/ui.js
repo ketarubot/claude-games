@@ -240,7 +240,7 @@ export function openHall() {
   open('🏛️ 도시 회관', () => {
     const n = M.lotCount(S), l = lots(), seat = l.reduce((a, [b]) => a + b.seats.length, 0), empty = n - l.length;
     return `<div class="facts"><div><b>${n}</b><small>터</small></div><div><b>${l.length}</b><small>건물</small></div><div><b>${M.placed(S).size}/${seat}</b><small>일하는 이정우</small></div></div>${empty ? `<p>빈 터가 ${empty}곳 있어요. 붉은 ‘짓기’를 눌러 건물을 지어 보세요.</p>` : ''}` + expandLine()
-      + `<p class="dim">${n < B.city.lots ? '시대가 바뀔 때마다 터가 하나씩 저절로 늘고, 시대마다 한 번씩 더 넓힐 수 있어요.' : '터는 모두 열렸어요. 은하 단계마다 외곽을 한 번씩 넓힐 수 있어요.'}</p>` + '<button class="btn wide" data-a="auto">자동 배치 (도시 전체)</button>';
+      + `<p class="dim" style="margin-top:10px">${n < B.city.lots ? '시대가 바뀔 때마다 터가 하나씩 저절로 늘고, 시대마다 한 번씩 더 넓힐 수 있어요.' : '터는 모두 열렸어요. 은하 단계마다 외곽을 한 번씩 넓힐 수 있어요.'}</p>` + '<button class="btn wide" data-a="auto">자동 배치 (도시 전체)</button>';
   });
 }
 export function setView(k) { $('#labels').hidden = k !== 'village'; $('#zones').hidden = $('#throw').hidden = k !== 'field'; tab = k; marks(); }

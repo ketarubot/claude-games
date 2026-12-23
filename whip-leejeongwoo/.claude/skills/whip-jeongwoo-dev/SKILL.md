@@ -1,6 +1,6 @@
 ---
 name: whip-jeongwoo-dev
-description: 이정우 문명 타이쿤(whip-leejeongwoo)에 이정우 종류, 채찍, 일터, 시대, 변이를 추가하거나 고칠 때 쓰는 절차와 점검표.
+description: 이정우 문명 타이쿤(whip-leejeongwoo)에 이정우 종류, 채찍, 건물, 시대, 변이를 추가하거나 고칠 때 쓰는 절차와 점검표.
 ---
 
 # 이정우 문명 타이쿤 콘텐츠 추가
@@ -19,7 +19,7 @@ description: 이정우 문명 타이쿤(whip-leejeongwoo)에 이정우 종류, �
 3. `js/whips.js`에 모델과 연출을, `js/audio.js`에 타격음을 만든다. 기존 채찍과 색, 모양, 소리가 겹치면 안 된다.
 4. 앞 채찍 +7과 새 채찍 +0의 세기가 비슷한지 확인한다.
 
-## 일터
+## 건물
 1. `docs/design/workplaces.md`에 직업, 해금, 고유 효과, 동작을 적는다.
 2. `js/data.js`의 `WORKPLACES`, `js/balance.js`의 효과(상한 포함), `js/sim.js`의 계산을 고친다.
 3. `js/buildings.js`의 `BUILD`에 성장 4단계 모양과 자리 앞 물건을 그린다. 터(9.4×9) 밖으로 나가지 않아야 한다. 규칙은 `docs/design/city.md`에 있다.
