@@ -4,6 +4,7 @@ import { palette, hsl } from './palette.js';
 import { BAL as B } from './balance.js';
 import { ZONES } from './data.js';
 import * as M from './sim.js';
+import { Jeongwoo } from './jeongwoo.js';
 
 export const scene = new THREE.Scene(), camera = new THREE.PerspectiveCamera(46, 1, 0.3, 260);
 scene.add(new THREE.HemisphereLight('#ffffff', '#b59a78', 1.8)); const sun = new THREE.DirectionalLight('#fff1d6', 2); sun.position.set(-10, 22, 14); scene.add(sun);
@@ -14,7 +15,7 @@ let S = null, ground = null, aspect = 1;
 export function resize(w, h) { aspect = w / h; camera.aspect = aspect; camera.fov = aspect < 0.9 ? 58 : 44; camera.updateProjectionMatrix(); }
 
 export function build(state) {
-  S = state; if (ground) disposeGroup(ground);
+  S = state; clearWilds(); if (ground) disposeGroup(ground);
   const c = palette(S.era), b = new Builder(), col = new THREE.Color(), far = new THREE.Color('#3a2c78'); let sd = 11 + S.era;
   const R = () => { sd = (sd * 16807) % 2147483647; return sd / 2147483647; };
   const zoneCol = i => '#' + col.set(c.ground).lerp(far, i * 0.17).getHexString();
@@ -46,7 +47,33 @@ function moveCam(dt) {
   const r = reach(); tl.set(0, 0, -r * 0.5); tp.set(0, 5 + r * 0.42, 7 + r * 0.16);
   const k = 1 - Math.exp(-dt * 5); look.lerp(tl, k); pos.lerp(tp, k); camera.position.copy(pos); camera.lookAt(look);
 }
-export function update(dt) { moveCam(dt); }
+/* ── 야생 이정우 ── */
+const PER = [5, 5, 4, 4, 5], wilds = [], rnd = (a, b) => a + Math.random() * (b - a);
+const spot = i => { const z = rnd(Math.max(4.2, zoneZ(i) + 1), Math.min(zEnd, zoneZ(i + 1) - 0.8)), h = halfW(z) * 0.85; return [rnd(-h, h), -z]; };
+function spawn(i) {
+  const w = M.rollWild(S, i), j = new Jeongwoo(w, S.era), [x, z] = spot(i);
+  j.g.position.set(x, 0, z); j.g.rotation.y = rnd(0, 6); scene.add(j.g);
+  wilds.push({ w, j, zone: i, tx: x, tz: z, wait: rnd(0, 3), life: rnd(45, 90), born: 0 });
+}
+export const wildList = () => wilds;
+function clearWilds() { wilds.forEach(o => o.j.dispose()); wilds.length = 0; }
+function refill() { for (let i = 0; i < 5; i++) for (let n = wilds.filter(o => o.zone === i).length; n < PER[i]; n++) spawn(i); }
+const FUN = ['idle', 'idle', 'dance', 'snack', 'nap'];
+function updateWilds(dt) {
+  for (let i = wilds.length - 1; i >= 0; i--) {
+    const o = wilds[i], g = o.j.g; o.born += dt;
+    if (o.held) { o.j.update(dt); continue; }
+    o.life -= dt; if (o.life <= 0 && o.w.size < 3) { g.scale.multiplyScalar(1 - Math.min(1, dt * 6)); if (g.scale.x < 0.05) { o.j.dispose(); wilds.splice(i, 1); } continue; }
+    g.scale.setScalar(o.j.scale * Math.min(1, o.born * 2.5));
+    const dx = o.tx - g.position.x, dz = o.tz - g.position.z, d = Math.hypot(dx, dz);
+    if (d > 0.1) { const v = Math.min(d, 1.5 * dt); g.position.x += dx / d * v; g.position.z += dz / d * v; g.rotation.y = Math.atan2(dx, dz); o.j.setPose('walk'); }
+    else if ((o.wait -= dt) <= 0) { [o.tx, o.tz] = spot(o.zone); const r = Math.min(1, 4 / Math.hypot(o.tx - g.position.x, o.tz - g.position.z)); o.tx = g.position.x + (o.tx - g.position.x) * r; o.tz = g.position.z + (o.tz - g.position.z) * r; o.wait = rnd(1.5, 5); o.fun = FUN[Math.floor(rnd(0, FUN.length))]; }
+    else { o.j.setPose(o.fun || 'idle'); g.rotation.y += (0 - g.rotation.y) * Math.min(1, dt * 4); }
+    o.j.update(dt, 0.6);
+  }
+  refill();
+}
+export function update(dt) { moveCam(dt); updateWilds(dt); }
 const v = new THREE.Vector3();
 export function toScreen(x, y, z) { v.set(x, y, z).project(camera); return { x: (v.x + 1) / 2 * innerWidth, y: (1 - v.y) / 2 * innerHeight, ok: v.z < 1 }; }
 /* 구역 이름표 자리 */
