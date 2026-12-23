@@ -1,0 +1,36 @@
+# 구현
+
+빌드 도구 없는 ES 모듈이다. 외부 의존은 CDN의 three@0.160.0과 Galmuri 글꼴뿐이고, 그림과 소리는 코드로 만든다.
+
+| 파일 | 역할 |
+|---|---|
+| index.html, style.css | 화면 뼈대, HUD, 탭 |
+| package.json | Node에서 ES 모듈로 읽기 위한 표시(의존성 없음) |
+| js/balance.js | 모든 수치의 원본 |
+| js/data.js | 시대, 28종, 일터, 채찍, 딴짓, 대사 |
+| js/sim.js | 규칙 계산. DOM과 THREE에 의존하지 않고 난수를 바꿔 끼울 수 있다 |
+| js/save.js | 저장, 불러오기, 버전 처리 |
+| js/gfx.js | 렌더러, 재질, 정점 색을 합치는 `Builder`, 파티클 |
+| js/jeongwoo.js | 이정우 모델과 동작 |
+| js/village.js, js/field.js | 마을 장면, 들판 장면 |
+| js/whips.js | 채찍 모델과 휘두르기 |
+| js/ui.js, js/audio.js, js/main.js | 화면, 소리, 루프와 입력 |
+| tools/balance-test.mjs | 밸런스 시뮬레이션 |
+| tools/smoke.mjs | 헤드리스 Chrome으로 열어 오류 확인과 스크린샷 |
+
+## 상태(S)
+```
+{ v, power, total, era, nextId,
+  workers: [{ id, sp, gen, grade, color, size, lv, lock }],   // 보유 전원
+  wp: { farm: { lv, seats: [id|null, …] }, … },               // 배치
+  whip, whips: { vine: 0, … }, overseer, dex: {}, stats, settings }
+```
+딴짓, 콤보, 가속 같은 순간 상태는 `S.rt`에 두고 저장하지 않는다.
+
+## 규칙
+- 모델은 몸체 + 시대 옷차림 층 + 종류 소품 층 + 변이 재질의 조합이다. 부위별로 지오메트리를 하나로 합치고 외형별로 캐시한다.
+- 마을과 들판은 한 번에 하나만 그린다. 들판에 있어도 시뮬레이션은 계속된다.
+- 탭과 드래그는 이동 거리로 구분하고, 대상은 화면 좌표에서 가장 가까운 이정우로 고른다.
+- 탭이 숨겨졌다 돌아오면 경과 시간을 오프라인 공식으로 정산한다.
+- 저장은 10초마다, 그리고 `visibilitychange`와 `pagehide` 때 한다.
+- 주소에 `?dev`를 붙이면 확인용으로 `window.WJ`가 열린다.
