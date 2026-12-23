@@ -17,12 +17,13 @@
 | js/fx.js | 파티클, 떠오르는 글자, 알림 |
 | js/input.js | 탭·드래그·확대 구분 |
 | js/buildings.js | 건물 8종, 도시 회관, 빈 터 |
+| js/scenery.js, js/residents.js | 외곽의 집·나무·소품 / 길을 다니는 주민과 탈것 |
 | js/village.js, js/field.js | 도시 장면, 들판 장면 |
 | js/space.js | 블랙홀 채찍을 쓸 때 우주로 바뀌는 하늘 |
 | js/whips.js, js/whip-designs.js | 채찍 줄 움직임과 휘두르기, 10종 디자인 |
 | js/ui.js, js/audio.js, js/main.js | 화면, 소리, 루프와 입력 |
 | tools/balance-test.mjs | 밸런스 시뮬레이션 |
-| tools/gallery.html | 이정우와 채찍을 늘어놓고 외형을 확인하는 화면 |
+| tools/gallery.html | 이정우, 채찍, 건물, 외곽 장식을 늘어놓고 외형을 확인하는 화면 |
 | tools/smoke.mjs | 헤드리스 Chrome으로 열어 오류 확인과 스크린샷 |
 
 ## 상태(S)
